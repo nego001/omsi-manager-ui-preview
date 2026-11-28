@@ -3,6 +3,7 @@
 import {createHash} from 'node:crypto';
 import {bindFixtureNativeObservation} from './runtime-native-evidence.mjs';
 import {bindFixtureResourceObservation} from './runtime-resource-evidence.mjs';
+import {validateFixtureRecoveryEvidence} from './runtime-recovery-evidence.mjs';
 import {consolidateFixtureSecurityEvidence} from './runtime-security-evidence.mjs';
 const refuse=()=>{throw Error('CORE_SECURITY_VERSION_REFUSED');};
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -63,6 +64,51 @@ export function consolidateVersionedFixtureSecurityEvidence(input){
    checkoutAttested:false,scriptManifestAttested:false,nativeAttestationVerified:false,
    independentCiVerification:false,osIsolationVerified:false,readerIntegrated:false,
    operationsEnabled:false,realReadsPerformed:false,releaseAuthorized:false,decision:'deny-real-access'};
+  return Object.freeze({...body,evidenceDigest:hash(body)});
+ }catch{refuse();}
+}
+
+// Fixed source roles, not a complete transitive dependency manifest.
+const recoverySources=Object.freeze(['supervisor','worker','validator']);
+export function bindFixtureRecoveryObservation(input){
+ try{
+  const x=record(input,['scope','platform','checkoutSha','sourceManifest','diagnostics']);
+  if(x.scope!=='synthetic-fixture'||!['linux','win32'].includes(x.platform)||!sha(x.checkoutSha))refuse();
+  const manifest=Object.freeze(record(x.sourceManifest,recoverySources));
+  if(!recoverySources.every(k=>digest(manifest[k])))refuse();
+  const evidence=validateFixtureRecoveryEvidence(x.diagnostics);
+  const body={schemaVersion:1,scope:x.scope,platform:x.platform,checkoutSha:x.checkoutSha,
+   sourceManifest:manifest,evidence,contractValidated:true,checkoutAttested:false,
+   sourceManifestAttested:false,transitiveDependenciesVerified:false,independentCiVerification:false,
+   nativeAttestationVerified:false,readerIntegrated:false,operationsEnabled:false,realReadsPerformed:false,
+   releaseAuthorized:false,decision:'deny-real-access'};
+  return Object.freeze({...body,bindingDigest:hash(body)});
+ }catch{refuse();}
+}
+export function consolidateBoundFixtureSecurityEvidence(input){
+ try{
+  const x=record(input,['scope','checkoutSha','scriptManifest','observations','recoveryManifest','recovery']);
+  if(x.scope!=='synthetic-fixture'||!sha(x.checkoutSha))refuse();
+  const manifest=record(x.recoveryManifest,recoverySources);
+  if(!recoverySources.every(k=>digest(manifest[k])))refuse();
+  let binding=null;
+  if(x.recovery!==null){
+   const e=record(x.recovery,['platform','checkoutSha','sourceManifest','diagnostics','bindingDigest']);
+   const supplied=record(e.sourceManifest,recoverySources);
+   if(e.checkoutSha!==x.checkoutSha||!recoverySources.every(k=>supplied[k]===manifest[k])||!digest(e.bindingDigest))refuse();
+   binding=bindFixtureRecoveryObservation({scope:x.scope,platform:e.platform,checkoutSha:e.checkoutSha,sourceManifest:supplied,diagnostics:e.diagnostics});
+   if(binding.bindingDigest!==e.bindingDigest)refuse();
+  }
+  const central=consolidateVersionedFixtureSecurityEvidence({scope:x.scope,checkoutSha:x.checkoutSha,
+   scriptManifest:x.scriptManifest,observations:x.observations,recovery:binding===null?null:binding.evidence.snapshot});
+  const body={schemaVersion:2,scope:x.scope,checkoutSha:x.checkoutSha,nativeEvidence:central,
+   recoveryManifestDigest:hash(manifest),recoveryBinding:binding,
+   recoveryVersionBound:binding!==null,allDeclaredEvidenceVersionBound:binding!==null&&central.nativeBindingContractsComplete,
+   fixtureContractsComplete:binding!==null&&central.centralEvidence.fixtureContractsComplete,
+   checkoutAttested:false,sourceManifestAttested:false,transitiveDependenciesVerified:false,
+   independentCiVerification:false,nativeAttestationVerified:false,osIsolationVerified:false,
+   readerIntegrated:false,operationsEnabled:false,realReadsPerformed:false,releaseAuthorized:false,
+   decision:'deny-real-access'};
   return Object.freeze({...body,evidenceDigest:hash(body)});
  }catch{refuse();}
 }
