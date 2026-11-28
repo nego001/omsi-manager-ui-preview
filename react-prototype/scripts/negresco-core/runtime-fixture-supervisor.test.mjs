@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {spawnSync,ChildProcess} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {bindFixtureRecoveryObservation} from './runtime-security-version.mjs';
 import {createFixtureProcessSupervisor as create} from './runtime-fixture-supervisor.mjs';
 const request=(scenario='missing-reference')=>({scope:'synthetic-fixture',scenario});
 const refuse=/CORE_RUNTIME_WORKER_REFUSED/;
@@ -191,6 +193,16 @@ test('owned worker abrupt termination discards partial output and permits a fres
   const result=await next;assert.equal(result.state,'fixture-worker-report');
   assert.equal(result.report.jobId,id);assert.deepEqual(result.report.findings,[]);
   assert.equal(s.status().acceptedJobs,2);assert.equal(s.dispose(),true);
+  const git=spawnSync('git',['rev-parse','HEAD'],{cwd:new URL('../../..',import.meta.url),encoding:'utf8',timeout:5000,maxBuffer:4096,windowsHide:true});
+  assert.equal(git.error,undefined);assert.equal(git.status,0,git.stderr);assert.equal(git.stderr,'');
+  const checkoutSha=git.stdout.trim();
+  if(process.env.GITHUB_ACTIONS==='true')assert.equal(checkoutSha,process.env.GITHUB_SHA);
+  const sourceManifest=Object.fromEntries(Object.entries({supervisor:'runtime-fixture-supervisor.mjs',worker:'runtime-fixture-worker.mjs',validator:'runtime-recovery-evidence.mjs'}).map(([role,file])=>[role,createHash('sha256').update(readFileSync(new URL('./'+file,import.meta.url))).digest('hex')]));
+  const binding=bindFixtureRecoveryObservation({scope:'synthetic-fixture',platform:process.platform,checkoutSha,sourceManifest,diagnostics:s.diagnostics()});
+  assert.equal(binding.evidence.snapshot.history[0].reason,'worker-exit');
+  assert.equal(binding.evidence.snapshot.history[1].outcome,'fixture-worker-report');
+  assert.equal(binding.releaseAuthorized,false);
+  t.diagnostic('Native recovery binding: '+JSON.stringify(binding));
  }finally{
   mock.mock.restore();
   if(owned&&owned.exitCode===null&&owned.signalCode===null)owned.kill('SIGKILL');
