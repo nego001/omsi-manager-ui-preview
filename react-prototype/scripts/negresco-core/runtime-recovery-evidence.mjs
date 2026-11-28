@@ -61,7 +61,7 @@ export function validateFixtureRecoveryEvidence(input){
  if(x.history.length!==x.acceptedJobs||x.consecutiveFailures!==failures||x.circuitOpen!==circuit||x.quarantined!==quarantine)refuse();
  const last=x.history.at(-1);
  x.lateClosureSequences=dense(x.lateClosureSequences,1,v=>{
-  if(!quarantine||v!==last.sequence)return refuse();
+  if(!quarantine||!last.cleanupPendingAtOutcome||last.closeObservedAtOutcome||v!==last.sequence)return refuse();
   return v;
  });
  const late=x.lateClosureSequences.length===1;
