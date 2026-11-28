@@ -69,6 +69,7 @@ test('recovery evidence distinguishes pending quarantine, late closure and alrea
  assert.throws(()=>validate(reseal({...late,lateClosureSequences:[2]})),refuse);
  assert.throws(()=>validate(snapshot(history.concat(terminal(2,null,0)))),refuse);
  assert.equal(validate(snapshot([terminal(1,'termination-unconfirmed',1,true,true)])).noPendingCleanup,true);
+ assert.throws(()=>validate(snapshot([terminal(1,'termination-unconfirmed',1,true,true)],{lateClosureSequences:[1]})),refuse);
  assert.throws(()=>validate(snapshot([terminal(1,'cancelled',0)],{lateClosureSequences:[1]})),refuse);
 });
 test('recovery evidence refuses tampering, unknown fields, getters and sparse history',()=>{
