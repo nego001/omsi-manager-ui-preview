@@ -32,6 +32,7 @@ export function consolidateFixtureSecurityEvidence(input){
    const evidence=validators[domain](value);
    const gaps=domain==='nativeReads'?[]:domain==='recovery'?
     [...(evidence.snapshot.history.length===0?['no-terminal-jobs']:[]),
+     ...(!evidence.snapshot.history.some((e,i,h)=>e.outcome==='fixture-worker-report'&&h.slice(0,i).some(p=>p.outcome==='fixture-worker-failed'&&p.reason!=='cancelled'))?['no-recovery-after-technical-failure']:[]),
      ...(evidence.snapshot.cleanupPending?['cleanup-pending']:[]),
      ...(evidence.snapshot.quarantined?['quarantined']:[]),
      ...(evidence.snapshot.circuitOpen?['circuit-open']:[])]:
