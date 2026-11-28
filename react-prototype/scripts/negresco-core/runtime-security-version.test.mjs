@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {bindFixtureNativeObservation} from './runtime-native-evidence.mjs';
 import {bindFixtureResourceObservation} from './runtime-resource-evidence.mjs';
-import {consolidateVersionedFixtureSecurityEvidence as consolidate} from './runtime-security-version.mjs';
+import {consolidateVersionedFixtureSecurityEvidence as consolidate,bindFixtureRecoveryObservation as bindRecovery,consolidateBoundFixtureSecurityEvidence as consolidateBound} from './runtime-security-version.mjs';
 // Static contract samples, NOT attestation. Resource samples derived from run 46194419771.
 // Windows network sample is intentionally synthetic: that native test has NOT passed.
 const reports=()=>({
@@ -491,4 +491,39 @@ test('tampered reports, omitted slots, foreign fields and accessors refuse',()=>
  const z=fixture();z.scriptManifest.extra='0'.repeat(64);assert.throws(()=>consolidate(z),refuse);
  const a=fixture();let invoked=false;Object.defineProperty(a.observations,'linuxAddress',{enumerable:true,get(){invoked=true;return null;}});
  assert.throws(()=>consolidate(a),refuse);assert.equal(invoked,false);
+});
+
+function boundFixture(){
+ const x=fixture();
+ const sourceManifest={supervisor:'1'.repeat(64),worker:'2'.repeat(64),validator:'3'.repeat(64)};
+ const diagnostics=x.recovery;
+ const b=bindRecovery({scope:x.scope,platform:'linux',checkoutSha:x.checkoutSha,sourceManifest,diagnostics});
+ return {...x,recoveryManifest:sourceManifest,recovery:{platform:'linux',checkoutSha:x.checkoutSha,sourceManifest:{...sourceManifest},diagnostics,bindingDigest:b.bindingDigest}};
+}
+test('bound central evidence checks all 21 native observations and recovery source identities without authority',()=>{
+ const x=boundFixture(),r=consolidateBound(x);
+ assert.equal(r.schemaVersion,2);assert.equal(r.recoveryVersionBound,true);
+ assert.equal(r.allDeclaredEvidenceVersionBound,true);assert.equal(r.fixtureContractsComplete,true);
+ assert.equal(r.recoveryBinding.evidence.snapshot.history.length,2);
+ assert.equal(r.recoveryBinding.contractValidated,true);
+ assert.ok(Object.isFrozen(r.recoveryBinding.sourceManifest)&&Object.isFrozen(r.recoveryBinding.evidence.snapshot.history));
+ for(const k of ['checkoutAttested','sourceManifestAttested','transitiveDependenciesVerified','independentCiVerification','nativeAttestationVerified','readerIntegrated','operationsEnabled','releaseAuthorized'])assert.equal(r[k],false);
+ assert.equal(r.decision,'deny-real-access');assert.deepEqual(consolidateBound(x),r);
+ const {evidenceDigest,...body}=r;assert.equal(evidenceDigest,hash(body));
+});
+test('bound central evidence rejects mixed recovery checkout and source hashes even with valid recomputed bindings',()=>{
+ for(const field of ['checkoutSha','supervisor','worker','validator']){
+  const x=boundFixture(),e=x.recovery;
+  if(field==='checkoutSha')e.checkoutSha='c'.repeat(40);else e.sourceManifest[field]='d'.repeat(64);
+  e.bindingDigest=bindRecovery({scope:x.scope,platform:e.platform,checkoutSha:e.checkoutSha,sourceManifest:e.sourceManifest,diagnostics:e.diagnostics}).bindingDigest;
+  assert.throws(()=>consolidateBound(x),refuse);
+ }
+ const x=boundFixture();x.recovery.bindingDigest='0'.repeat(64);assert.throws(()=>consolidateBound(x),refuse);
+});
+test('missing recovery binding or native network evidence remains incomplete',()=>{
+ const x=boundFixture();x.recovery=null;
+ const r=consolidateBound(x);assert.equal(r.recoveryVersionBound,false);assert.equal(r.allDeclaredEvidenceVersionBound,false);assert.equal(r.fixtureContractsComplete,false);
+ assert.ok(r.nativeEvidence.centralEvidence.missingDomains.includes('recovery'));
+ const y=boundFixture();y.observations.windowsAppContainerNetwork=null;
+ const b=consolidateBound(y);assert.equal(b.recoveryVersionBound,true);assert.equal(b.allDeclaredEvidenceVersionBound,false);assert.equal(b.fixtureContractsComplete,false);
 });
