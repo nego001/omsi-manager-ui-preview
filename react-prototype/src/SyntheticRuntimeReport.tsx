@@ -1,11 +1,11 @@
-import {useState} from 'react';
+import {memo,useMemo,useState} from 'react';
 import {scenarios,domains,recommendations,describeScenario,domainDeclared,type Scenario} from './synthetic-runtime-scenarios';
 
-export default function SyntheticRuntimeReport({scenario}:{scenario:Scenario}){
+export default memo(function SyntheticRuntimeReport({scenario}:{scenario:Scenario}){
  const [reference,setReference]=useState<Scenario>(scenario==='missing'?'complete':'missing');
  const active=describeScenario(scenario),other=describeScenario(reference);
  const changed=domains.filter(domain=>domainDeclared(scenario,domain)!==domainDeclared(reference,domain)).length;
- const report={schema:'negresco.synthetic-diagnostic.v1',source:'synthetic',scenario,reference,declared:active.declared,pending:active.pending,verified:0,operationsEnabled:false,runtimeConnected:false,domains:domains.map(domain=>({domain,state:domainDeclared(scenario,domain)?'declared_unverified':'pending'})),comparison:{declared:other.declared,pending:other.pending,verified:0,differentDomains:changed}};
+ const reportJson=useMemo(()=>JSON.stringify({schema:'negresco.synthetic-diagnostic.v1',source:'synthetic',scenario,reference,declared:active.declared,pending:active.pending,verified:0,operationsEnabled:false,runtimeConnected:false,domains:domains.map(domain=>({domain,state:domainDeclared(scenario,domain)?'declared_unverified':'pending'})),comparison:{declared:other.declared,pending:other.pending,verified:0,differentDomains:changed}},null,2),[scenario,reference,active.declared,active.pending,other.declared,other.pending,changed]);
  return <section className="reader-resource-preview reader-report-preview" aria-label="Relatório de diagnóstico simulado" data-source="synthetic" data-operations-enabled="false">
   <h4>Central de relatórios</h4>
   <p>Prévia estruturada de exemplos fixos. Não é uma auditoria, atestação, medição ou autorização real.</p>
@@ -26,7 +26,7 @@ export default function SyntheticRuntimeReport({scenario}:{scenario:Scenario}){
    </table>
   </div>
   <p>Atual: {scenarios[scenario].label} · Referência: {scenarios[reference].label}</p>
-  <details className="reader-report-json"><summary>Prévia JSON demonstrativa</summary><pre aria-label="JSON do relatório sintético">{JSON.stringify(report,null,2)}</pre></details>
+  <details className="reader-report-json"><summary>Prévia JSON demonstrativa</summary><pre aria-label="JSON do relatório sintético">{reportJson}</pre></details>
   <p className="reader-resource-note">Acesso real bloqueado. Sem exportação, armazenamento, coleta de dados, IPC ou alteração de permissões.</p>
  </section>;
-}
+});

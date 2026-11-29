@@ -329,3 +329,55 @@ test('reader quality audit checks focus visibility and tab relationships',async(
  await expect(panel).toHaveAttribute('data-operations-enabled','false');
  await expect(panel).toHaveAttribute('data-runtime-connected','false');
 });
+
+test('reader dashboard repeated tab navigation preserves mounted panels and bounded DOM',async({page})=>{
+ const {panel}=await openPreview(page);
+ const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ const tabs=panel.getByRole('tablist',{name:'Painéis do Intelligent Reader'});
+ await chooser.selectOption('quarantine');
+ await tabs.getByRole('tab',{name:'Eventos'}).click();
+ const eventPanel=panel.getByRole('region',{name:'Histórico de eventos simulados'});
+ await eventPanel.getByRole('button',{name:'Erros (1)',exact:true}).click();
+ await tabs.getByRole('tab',{name:'Relatórios'}).click();
+ const report=panel.getByRole('region',{name:'Relatório de diagnóstico simulado'});
+ await report.getByRole('button',{name:'Todos os contratos declarados',exact:true}).click();
+ const initial=await panel.evaluate(root=>({nodes:root.querySelectorAll('*').length,ids:[...root.querySelectorAll('[role=tabpanel]')].map(el=>el.id)}));
+ const handles=await panel.locator('[role=tabpanel]').elementHandles();
+ expect(handles).toHaveLength(4);
+ for(let i=0;i<12;i++){
+  for(const label of ['Segurança','Recursos','Eventos','Relatórios']){
+   await tabs.getByRole('tab',{name:label,exact:true}).click();
+   await expect(panel.getByRole('tabpanel',{name:label,exact:true})).toBeVisible();
+   await expect(panel.getByRole('tabpanel')).toHaveCount(1);
+  }
+ }
+ const final=await panel.evaluate(root=>({nodes:root.querySelectorAll('*').length,ids:[...root.querySelectorAll('[role=tabpanel]')].map(el=>el.id)}));
+ expect(final).toEqual(initial);
+ for(const handle of handles){expect(await handle.evaluate(el=>el.isConnected)).toBe(true);await handle.dispose();}
+ await expect(report.getByRole('button',{name:'Todos os contratos declarados',exact:true})).toHaveAttribute('aria-pressed','true');
+ await tabs.getByRole('tab',{name:'Eventos'}).click();
+ await expect(eventPanel.getByRole('button',{name:'Erros (1)',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(panel).toHaveAttribute('data-operations-enabled','false');
+});
+test('reader dashboard repeated scenario changes reset local state without accumulating events',async({page})=>{
+ const {panel}=await openPreview(page);
+ const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ const tabs=panel.getByRole('tablist',{name:'Painéis do Intelligent Reader'});
+ const sizes=new Map<string,number>();
+ for(let cycle=0;cycle<5;cycle++){
+  for(const [id,count] of [['missing',3],['network',4],['cpu',3],['quarantine',4],['complete',3]] as const){
+   await chooser.selectOption(id);
+   await tabs.getByRole('tab',{name:'Eventos'}).click();
+   const events=panel.getByRole('region',{name:'Histórico de eventos simulados'});
+   await expect(events.locator('article')).toHaveCount(count);
+   await expect(events.getByRole('button',{name:'Todos ('+count+')',exact:true})).toHaveAttribute('aria-pressed','true');
+   await tabs.getByRole('tab',{name:'Relatórios'}).click();
+   const report=panel.getByRole('region',{name:'Relatório de diagnóstico simulado'});
+   await expect(report.getByRole('button',{name:id==='missing'?'Todos os contratos declarados':'Sem evidências',exact:true})).toHaveAttribute('aria-pressed','true');
+   const nodes=await panel.evaluate(el=>el.querySelectorAll('*').length);
+   if(cycle===0)sizes.set(id,nodes);else expect(nodes).toBe(sizes.get(id));
+   await expect(panel).toHaveAttribute('data-runtime-connected','false');
+   await expect(panel).toHaveAttribute('data-operations-enabled','false');
+  }
+ }
+});

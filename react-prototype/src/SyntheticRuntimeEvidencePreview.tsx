@@ -1,4 +1,4 @@
-import {useId,useRef,useState} from 'react';
+import {memo,useId,useRef,useState} from 'react';
 import {LockKeyhole,ShieldAlert} from 'lucide-react';
 import './synthetic-runtime-preview.css';
 import SyntheticRuntimeEventTimeline from './SyntheticRuntimeEventTimeline';
@@ -8,6 +8,20 @@ import SyntheticRuntimeReport from './SyntheticRuntimeReport';
 
 const tabs=[{id:'security',label:'Segurança'},{id:'resources',label:'Recursos'},{id:'events',label:'Eventos'},{id:'reports',label:'Relatórios'}] as const;
 type Tab=typeof tabs[number]['id'];
+
+const SyntheticRuntimeResources=memo(function SyntheticRuntimeResources({scenario}:{scenario:Scenario}){
+ return <section className="reader-resource-preview" aria-label="Recursos e recuperação simulados">
+    <h4>Recursos e recuperação</h4>
+    <p>Dados demonstrativos · não há telemetria ativa, limites medidos ou processo conectado.</p>
+    <dl className="reader-resource-grid">
+     <div><dt>Memória</dt><dd>{scenario==='missing'?'Sem evidência':'Limite declarado · não verificado'}</dd><small>Consumo real: indisponível</small></div>
+     <div><dt>CPU</dt><dd>{scenario==='cpu'?'Amostra inválida':scenario==='missing'?'Sem evidência':'Limite declarado · não verificado'}</dd><small>Utilização real: indisponível</small></div>
+     <div><dt>Ciclo de vida</dt><dd>{scenario==='missing'?'Sem evidência':'Contrato declarado · não verificado'}</dd><small>Processo real: não conectado</small></div>
+     <div><dt>Recuperação</dt><dd>{scenario==='quarantine'?'Quarentena simulada':scenario==='missing'?'Sem evidência':'Contrato declarado · não verificado'}</dd><small>{scenario==='quarantine'?'Encerramento pendente no exemplo':'Nenhuma recuperação real executada'}</small></div>
+    </dl>
+    <p className="reader-resource-note">Ações de recuperação, reinício e leitura real indisponíveis nesta demonstração.</p>
+   </section>;
+});
 
 export default function SyntheticRuntimeEvidencePreview(){
  const [scenario,setScenario]=useState<Scenario>('missing');
@@ -62,17 +76,7 @@ export default function SyntheticRuntimeEvidencePreview(){
    </ul>
    </div>
    <div className="reader-dashboard-panel" role="tabpanel" id={tabPrefix+'-panel-resources'} aria-labelledby={tabPrefix+'-tab-resources'} hidden={tab!=='resources'} tabIndex={0}>
-   <section className="reader-resource-preview" aria-label="Recursos e recuperação simulados">
-    <h4>Recursos e recuperação</h4>
-    <p>Dados demonstrativos · não há telemetria ativa, limites medidos ou processo conectado.</p>
-    <dl className="reader-resource-grid">
-     <div><dt>Memória</dt><dd>{scenario==='missing'?'Sem evidência':'Limite declarado · não verificado'}</dd><small>Consumo real: indisponível</small></div>
-     <div><dt>CPU</dt><dd>{scenario==='cpu'?'Amostra inválida':scenario==='missing'?'Sem evidência':'Limite declarado · não verificado'}</dd><small>Utilização real: indisponível</small></div>
-     <div><dt>Ciclo de vida</dt><dd>{scenario==='missing'?'Sem evidência':'Contrato declarado · não verificado'}</dd><small>Processo real: não conectado</small></div>
-     <div><dt>Recuperação</dt><dd>{scenario==='quarantine'?'Quarentena simulada':scenario==='missing'?'Sem evidência':'Contrato declarado · não verificado'}</dd><small>{scenario==='quarantine'?'Encerramento pendente no exemplo':'Nenhuma recuperação real executada'}</small></div>
-    </dl>
-    <p className="reader-resource-note">Ações de recuperação, reinício e leitura real indisponíveis nesta demonstração.</p>
-   </section>
+    <SyntheticRuntimeResources scenario={scenario}/>
    </div>
    <div className="reader-dashboard-panel" role="tabpanel" id={tabPrefix+'-panel-events'} aria-labelledby={tabPrefix+'-tab-events'} hidden={tab!=='events'} tabIndex={0}>
     <SyntheticRuntimeEventTimeline key={scenario} scenario={scenario}/>

@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {memo,useState} from 'react';
 
 type Severity='info'|'warning'|'error';
 import type {Scenario} from './synthetic-runtime-scenarios';
@@ -17,7 +17,7 @@ const examples:Readonly<Record<Scenario,readonly Event[]>>={
  complete:[{id:'declared',severity:'info',title:'Seis domínios declarados',detail:'Completude fictícia não comprova isolamento.'}]
 };
 
-export default function SyntheticRuntimeEventTimeline({scenario}:{scenario:Scenario}){
+export default memo(function SyntheticRuntimeEventTimeline({scenario}:{scenario:Scenario}){
  const [filter,setFilter]=useState<Filter>('all');
  const events=[start,...examples[scenario],blocked];
  const visible=events.map((event,index)=>({event,position:index+1})).filter(({event})=>filter==='all'||event.severity===filter);
@@ -37,4 +37,4 @@ export default function SyntheticRuntimeEventTimeline({scenario}:{scenario:Scena
   </div>
   <p className="reader-resource-note">Trocar de cenário substitui a sequência e reinicia o filtro. Nenhum histórico real é armazenado.</p>
  </section>;
-}
+});

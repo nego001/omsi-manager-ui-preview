@@ -1,0 +1,3 @@
+# F4.03A.9 — Bounded UI stability candidate
+
+Memoize the resource, event and report components so unrelated parent tab changes can skip their renders; memoize report serialization on scenario/reference inputs. Keep all four panels mounted and preserve existing key-based scenario reset. Add two Playwright tests for 48 repeated tab changes and 25 scenario changes, node identity/count and state consistency. DOM counts are not heap measurements and memoization is not a measured speedup. No timing threshold, IPC, telemetry, native changes, permissions or release approval. Existing visual inventory remains eight screenshots per platform. Exact report admission requires 15 browser tests. Candidate requires successful prior focus matrix and its own CI.
