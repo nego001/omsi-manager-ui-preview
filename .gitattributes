@@ -1,2 +1,5 @@
 /react-prototype/package.json text eol=lf
 /react-prototype/package-lock.json text eol=lf
+
+# Negresco Core: identical working-tree source bytes on Windows and Linux.
+/react-prototype/scripts/negresco-core/**/*.mjs text eol=lf
