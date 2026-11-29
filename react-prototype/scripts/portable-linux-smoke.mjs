@@ -10,6 +10,7 @@ import {verifyBuildManifest} from './portable-build-manifest.mjs';
 import {verifyPackagedCSPRuntime} from './verify-packaged-csp-runtime.mjs';
 import {verifyHomeLayout} from './desktop-layout-contract.mjs';
 import {probePackagedRendererKernelEvidence,PACKAGED_RENDERER_REFUSAL_REASONS,COMMAND_LINE_SHAPES} from './electron-renderer-kernel-evidence.mjs';
+import {matchedTabMetricPair,reviewRendererIdentity} from './electron-renderer-identity-review.mjs';
 import {beginRendererActivitySample,finishRendererActivitySample,classifyRendererActivity} from './electron-renderer-activity-correlation.mjs';
 import {observeRendererThreadGroup,classifyWindowSecuritySample} from './electron-renderer-thread-group.mjs';
 import {observeRendererThreadRoles} from './electron-renderer-thread-observation.mjs';
@@ -162,6 +163,7 @@ try{
  const rendererPid=rendererSample.pid;
  const packagedMainPid=await application.evaluate(()=>process.pid);
  const m50MainProof=await beginM50ProcessPair(packagedMainPid,rendererPid);
+ const reviewPair=await beginM50ProcessPair(packagedMainPid,rendererPid);
  // Supplemental native experiment executes before the existing strict gate.
  const linkage=await observePackagedRendererLinkage(packagedMainPid,rendererPid,executable).catch(()=>null);
  const threadObservation=await observeRendererThreadRoles(packagedMainPid,rendererPid).catch(()=>null);
@@ -213,6 +215,16 @@ try{
  const activity=activityTrials?classifyRendererActivity(activityTrials,metricStable):null;
  console.log('NEGRESCO_RENDERER_ACTIVITY_CORRELATION',JSON.stringify({scenario:'linux-packaged-main',observation:activity,
   originalGateWaived:false,operationsEnabled:false}));
+ const rendererSurface=await window.evaluate(()=>({
+  nodeRequireAbsent:typeof window.require==='undefined',nodeProcessAbsent:typeof window.process==='undefined',
+  gameOperationsDisabled:window.omsiPreview?.runtime?.gameOperations==='disabled'&&
+   window.omsiPreview?.capabilities?.readGameFiles===false&&window.omsiPreview?.capabilities?.installMods===false&&
+   window.omsiPreview?.capabilities?.uninstallMods===false&&window.omsiPreview?.capabilities?.executeCommands===false
+ })).catch(()=>null);
+ const wholeContinuity=await finishM50ProcessPair(reviewPair,packagedMainPid,rendererPid).catch(()=>null);
+ const review=reviewRendererIdentity({metricPairMatched:matchedTabMetricPair({mainPid:packagedMainPid,...rendererSample},linkageAfter),
+  continuity:wholeContinuity,linkage,threadObservation,threadGroup,windowSecurity,activity,rendererSurface});
+ console.log('NEGRESCO_RENDERER_IDENTITY_REVIEW',JSON.stringify(review));
  const kernelEvidence=await requireRendererKernelEvidence(rendererSample,'linux-packaged-main');
  // Compare namespace identities only. They never leave the test runner.
  const m48MainRelation=await probeM48NamespaceRelation(packagedMainPid,rendererPid);
