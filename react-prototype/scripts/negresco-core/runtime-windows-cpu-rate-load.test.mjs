@@ -17,7 +17,7 @@ test('Windows private job CPU rate cap reduces observed CPU use and restoring ra
  const before=r.beforeCpuTicks/r.beforeWallTicks,limited=r.limitedCpuTicks/r.limitedWallTicks,after=r.afterCpuTicks/r.afterWallTicks;
  assert.ok(before>=0.5&&after>=0.5);
  assert.ok(limited<=Math.min(before,after)*0.5);
- assert.equal(r.limitedRate,Math.floor(1000/r.logicalProcessors));
+ assert.equal(r.limitedRate,Math.floor(2000/r.logicalProcessors));
  assert.ok(limited<=r.logicalProcessors*r.limitedRate/10000+0.15);
  assert.deepEqual(r,{
   scope:'disposable-windows-cpu-rate-load',mechanism:'JobObjectCpuRateControlInformation',
