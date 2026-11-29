@@ -1,7 +1,7 @@
 import {useState} from 'react';
 
 type Severity='info'|'warning'|'error';
-type Scenario='missing'|'network'|'cpu'|'quarantine'|'complete';
+import type {Scenario} from './synthetic-runtime-scenarios';
 type Event=Readonly<{id:string;severity:Severity;title:string;detail:string}>;
 const labels={info:'Informação',warning:'Aviso',error:'Erro'} as const;
 const filters=['all','info','warning','error'] as const;

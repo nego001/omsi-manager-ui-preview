@@ -114,3 +114,49 @@ test('timeline replaces scenarios and preserves fail-closed evidence at responsi
   await events.screenshot({path:testInfo.outputPath('reader-events-'+width+'.png'),animations:'disabled'});
  }
 });
+
+test('synthetic report reconciles all domains without claiming verification',async({page})=>{
+ const {panel}=await openPreview(page);
+ const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ const report=panel.getByRole('region',{name:'Relatório de diagnóstico simulado'});
+ const table=report.getByRole('table',{name:'Comparação de domínios fictícios'});
+ await expect(table.getByRole('row')).toHaveCount(7);
+ for(const [id,declared] of [['missing',0],['network',5],['cpu',5],['quarantine',5],['complete',6]] as const){
+  await chooser.selectOption(id);
+  await expect(report.locator('[data-field=declared]')).toHaveText(declared+'/6');
+  await expect(report.locator('[data-field=pending]')).toHaveText((6-declared)+'/6');
+  await expect(report.locator('[data-field=verified]')).toHaveText('0/6');
+  await expect(report).toHaveAttribute('data-operations-enabled','false');
+  await expect(panel).toHaveAttribute('data-runtime-connected','false');
+  await expect(report).toContainText('Acesso real bloqueado');
+  await report.getByText('Prévia JSON demonstrativa',{exact:true}).click();
+  const json=JSON.parse(await report.locator('pre').innerText());
+  expect(json).toMatchObject({source:'synthetic',scenario:id,declared,pending:6-declared,verified:0,operationsEnabled:false,runtimeConnected:false});
+  expect(json.domains).toHaveLength(6);
+  expect(json.domains.filter((d:{state:string})=>d.state==='pending')).toHaveLength(6-declared);
+  await report.getByText('Prévia JSON demonstrativa',{exact:true}).click();
+ }
+});
+test('report compares scenario declarations and resets reference on scenario change',async({page},testInfo)=>{
+ const {panel}=await openPreview(page);
+ const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ const report=panel.getByRole('region',{name:'Relatório de diagnóstico simulado'});
+ await chooser.selectOption('network');
+ await expect(report).toContainText('5 de 6 domínios com declaração diferente');
+ const options=report.getByRole('group',{name:'Cenário de referência do relatório'});
+ await options.getByRole('button',{name:'Amostra de CPU inválida',exact:true}).click();
+ await expect(report).toContainText('2 de 6 domínios com declaração diferente');
+ await expect(options.getByRole('button',{name:'Amostra de CPU inválida',exact:true})).toHaveAttribute('aria-pressed','true');
+ await options.getByRole('button',{name:'Rede Windows inconclusiva',exact:true}).click();
+ await expect(report).toContainText('0 de 6 domínios com declaração diferente');
+ await chooser.selectOption('complete');
+ await expect(options.getByRole('button',{name:'Sem evidências',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(report).toContainText('6 de 6 domínios com declaração diferente');
+ await expect(report.locator('[data-field=verified]')).toHaveText('0/6');
+ for(const width of [1440,800]){
+  await page.setViewportSize({width,height:1000});
+  await expect(report).toBeVisible();
+  expect(await report.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await report.screenshot({path:testInfo.outputPath('reader-report-'+width+'.png'),animations:'disabled'});
+ }
+});

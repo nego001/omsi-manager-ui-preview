@@ -22,3 +22,11 @@
 .reader-event-severity{font-size:11px;font-weight:700;color:#c8ddff}
 .reader-event-item[data-severity=warning] .reader-event-severity{color:#ffe0a8}
 .reader-event-item[data-severity=error] .reader-event-severity{color:#ffb5b5}
+
+/* F4.03A.4: deterministic synthetic comparison and report. */
+.reader-report-table-wrap{max-width:100%;overflow-x:auto}
+.reader-report-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;color:#e7effb}
+.reader-report-table th,.reader-report-table td{text-align:left;vertical-align:top;padding:9px 6px;border-bottom:1px solid #52647b;overflow-wrap:anywhere}
+.reader-report-table thead th{color:#c8ddff}
+.reader-report-json{margin:12px 0}
+.reader-report-json pre{max-width:100%;min-width:0;max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.6;background:#172131;padding:12px;border-radius:8px;color:#d4ddea}

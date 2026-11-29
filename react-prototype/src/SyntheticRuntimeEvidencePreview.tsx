@@ -3,15 +3,8 @@ import {LockKeyhole,ShieldAlert} from 'lucide-react';
 import './synthetic-runtime-preview.css';
 import SyntheticRuntimeEventTimeline from './SyntheticRuntimeEventTimeline';
 
-const scenarios={
- missing:{label:'Sem evidências',missing:['Leitura nativa','Memória','CPU','Ciclo de vida','Rede e permissões','Recuperação'],notice:'Nenhum relatório apresentado.'},
- network:{label:'Rede Windows inconclusiva',missing:['Rede e permissões'],notice:'Timeout não comprova recusa explícita de conexão.'},
- cpu:{label:'Amostra de CPU inválida',missing:['CPU'],notice:'Uma medição zerada não comprova o limite de CPU.'},
- quarantine:{label:'Supervisor em quarentena',missing:['Recuperação'],notice:'Encerramento pendente. A quarentena não pode ser removida automaticamente.'},
- complete:{label:'Todos os contratos declarados',missing:[],notice:'Completude fictícia não comprova isolamento nem concede autoridade.'}
-} as const;
-type Scenario=keyof typeof scenarios;
-const domains=['Leitura nativa','Memória','CPU','Ciclo de vida','Rede e permissões','Recuperação'] as const;
+import {scenarios,domains,type Scenario} from './synthetic-runtime-scenarios';
+import SyntheticRuntimeReport from './SyntheticRuntimeReport';
 
 export default function SyntheticRuntimeEvidencePreview(){
  const [scenario,setScenario]=useState<Scenario>('missing');
@@ -56,6 +49,7 @@ export default function SyntheticRuntimeEvidencePreview(){
     <p className="reader-resource-note">Ações de recuperação, reinício e leitura real indisponíveis nesta demonstração.</p>
    </section>
    <SyntheticRuntimeEventTimeline key={scenario} scenario={scenario}/>
+   <SyntheticRuntimeReport key={scenario} scenario={scenario}/>
    <p className="synthetic-gate-warning"><LockKeyhole size={15} aria-hidden="true"/>
     Sem atestação independente, sem isolamento comprovado e sem autorização operacional.</p>
   </details>
