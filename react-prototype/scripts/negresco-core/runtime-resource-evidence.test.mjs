@@ -108,3 +108,14 @@ test('CPU rate load evidence independently checks differential, host rate and re
  }
  x.windowsCpuRateLoad=null;assert.deepEqual(consolidateCpu(x).missing,['windowsCpuRateLoad']);
 });
+
+test('CPU rate evidence accepts only historical and current experimental profiles with positive differential',()=>{
+ const legacy=cpuReports().windowsCpuRateLoad;
+ const current={...legacy,limitedRate:500,limitedCpuTicks:7812500};
+ assert.equal(normalize('windowsCpuRateLoad',legacy).report.limitedRate,250);
+ assert.equal(normalize('windowsCpuRateLoad',current).report.limitedRate,500);
+ for(const patch of [{limitedRate:499},{limitedRate:501},{limitedCpuTicks:0},{limitedCpuTicks:20000000},{limitedCpuTicks:15000000},{afterCpuTicks:10000000}]){
+  assert.throws(()=>normalize('windowsCpuRateLoad',{...current,...patch}),refusal);
+ }
+ assert.throws(()=>normalize('windowsCpuRateLoad',{...legacy,limitedCpuTicks:7812500*2}),refusal);
+});
