@@ -25,6 +25,15 @@ test('CI collector reconstructs historical bindings across four matrices and pre
  const {evidenceDigest,...body}=r;
  assert.equal(evidenceDigest,createHash('sha256').update(JSON.stringify(body)).digest('hex'));
  assert.deepEqual(r,collect(fixture()));
+ const source=fixture();
+ assert.ok(source.logs.coreWindows.endsWith('\r'));
+ const original=source.logs.coreWindows;
+ assert.equal(r.matrices.coreWindows.logDigest,createHash('sha256').update(original).digest('hex'));
+ source.logs.coreWindows=original+'\n';
+ const completeLine=collect(source);
+ assert.deepEqual(completeLine.total,r.total);
+ assert.deepEqual(completeLine.matrices.coreWindows.bindings,r.matrices.coreWindows.bindings);
+ assert.notEqual(completeLine.matrices.coreWindows.logDigest,r.matrices.coreWindows.logDigest);
 });
 test('CI collector rejects mixed checkout, duplicate diagnostics, altered binding and foreign platform',()=>{
  const x=fixture();x.checkoutSha='a'.repeat(40);assert.throws(()=>collect(x),refuse);
