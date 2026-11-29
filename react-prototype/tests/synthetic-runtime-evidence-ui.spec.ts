@@ -35,6 +35,7 @@ test('runtime preview changes synthetic scenario without granting real authority
 
 test('resource preview never invents telemetry and preserves the blocked state',async({page})=>{
  const {panel}=await openPreview(page);
+ await panel.getByRole('tab',{name:'Recursos',exact:true}).click();
  const resources=panel.getByRole('region',{name:'Recursos e recuperação simulados'});
  await expect(resources).toBeVisible();
  await expect(resources.getByText('Sem evidência',{exact:true})).toHaveCount(4);
@@ -58,6 +59,7 @@ test('resource preview never invents telemetry and preserves the blocked state',
 });
 test('resource cards fit narrow and wide panels and capture synthetic previews',async({page},testInfo)=>{
  const {panel}=await openPreview(page);
+ await panel.getByRole('tab',{name:'Recursos',exact:true}).click();
  const resources=panel.getByRole('region',{name:'Recursos e recuperação simulados'});
  const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
  await chooser.selectOption('quarantine');
@@ -72,6 +74,7 @@ test('resource cards fit narrow and wide panels and capture synthetic previews',
 test('synthetic event timeline filters severity without changing sequence or granting authority',async({page})=>{
  const {panel}=await openPreview(page);
  const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ await panel.getByRole('tab',{name:'Eventos',exact:true}).click();
  const events=panel.getByRole('region',{name:'Histórico de eventos simulados'});
  await expect(events).toHaveAttribute('data-source','synthetic');
  await expect(events.locator('article')).toHaveCount(3);
@@ -95,6 +98,7 @@ test('synthetic event timeline filters severity without changing sequence or gra
 test('timeline replaces scenarios and preserves fail-closed evidence at responsive widths',async({page},testInfo)=>{
  const {panel}=await openPreview(page);
  const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ await panel.getByRole('tab',{name:'Eventos',exact:true}).click();
  const events=panel.getByRole('region',{name:'Histórico de eventos simulados'});
  for(const [id,title,count] of [['network','Timeout de rede',4],['cpu','Amostra de CPU inválida',3],['complete','Seis domínios declarados',3]] as const){
   await chooser.selectOption(id);
@@ -118,6 +122,7 @@ test('timeline replaces scenarios and preserves fail-closed evidence at responsi
 test('synthetic report reconciles all domains without claiming verification',async({page})=>{
  const {panel}=await openPreview(page);
  const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ await panel.getByRole('tab',{name:'Relatórios',exact:true}).click();
  const report=panel.getByRole('region',{name:'Relatório de diagnóstico simulado'});
  const table=report.getByRole('table',{name:'Comparação de domínios fictícios'});
  await expect(table.getByRole('row')).toHaveCount(7);
@@ -140,6 +145,7 @@ test('synthetic report reconciles all domains without claiming verification',asy
 test('report compares scenario declarations and resets reference on scenario change',async({page},testInfo)=>{
  const {panel}=await openPreview(page);
  const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ await panel.getByRole('tab',{name:'Relatórios',exact:true}).click();
  const report=panel.getByRole('region',{name:'Relatório de diagnóstico simulado'});
  await chooser.selectOption('network');
  await expect(report).toContainText('5 de 6 domínios com declaração diferente');
@@ -158,5 +164,67 @@ test('report compares scenario declarations and resets reference on scenario cha
   await expect(report).toBeVisible();
   expect(await report.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await report.screenshot({path:testInfo.outputPath('reader-report-'+width+'.png'),animations:'disabled'});
+ }
+});
+
+test('dashboard keyboard navigation exposes only the selected panel and retains the global safety state',async({page})=>{
+ const {panel}=await openPreview(page);
+ const tabs=panel.getByRole('tablist',{name:'Painéis do Intelligent Reader'});
+ const security=tabs.getByRole('tab',{name:'Segurança'});
+ const resources=tabs.getByRole('tab',{name:'Recursos'});
+ const events=tabs.getByRole('tab',{name:'Eventos'});
+ const reports=tabs.getByRole('tab',{name:'Relatórios'});
+ await expect(tabs.getByRole('tab')).toHaveCount(4);
+ await expect(security).toHaveAttribute('aria-selected','true');
+ await expect(panel.getByRole('tabpanel')).toHaveCount(1);
+ await security.focus();
+ await page.keyboard.press('ArrowRight');
+ await expect(resources).toBeFocused();
+ await expect(resources).toHaveAttribute('aria-selected','true');
+ await expect(panel.getByRole('tabpanel',{name:'Recursos'})).toBeVisible();
+ await expect(security).toHaveAttribute('tabindex','-1');
+ await page.keyboard.press('End');
+ await expect(reports).toBeFocused();
+ await page.keyboard.press('ArrowRight');
+ await expect(security).toBeFocused();
+ await page.keyboard.press('ArrowLeft');
+ await expect(reports).toBeFocused();
+ await page.keyboard.press('Home');
+ await expect(security).toBeFocused();
+ await events.click();
+ await expect(panel.getByRole('tabpanel')).toHaveCount(1);
+ await expect(panel.getByRole('status')).toContainText('Acesso real bloqueado');
+ await expect(panel).toHaveAttribute('data-runtime-connected','false');
+ await expect(panel).toHaveAttribute('data-operations-enabled','false');
+});
+test('dashboard keeps local tab state across navigation and resets scenario-specific controls',async({page},testInfo)=>{
+ const {panel}=await openPreview(page);
+ const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ const tabs=panel.getByRole('tablist',{name:'Painéis do Intelligent Reader'});
+ await chooser.selectOption('quarantine');
+ await tabs.getByRole('tab',{name:'Eventos'}).click();
+ const events=panel.getByRole('region',{name:'Histórico de eventos simulados'});
+ await events.getByRole('button',{name:'Erros (1)',exact:true}).click();
+ await tabs.getByRole('tab',{name:'Relatórios'}).click();
+ const report=panel.getByRole('region',{name:'Relatório de diagnóstico simulado'});
+ await report.getByRole('button',{name:'Todos os contratos declarados',exact:true}).click();
+ await tabs.getByRole('tab',{name:'Eventos'}).click();
+ await expect(events.getByRole('button',{name:'Erros (1)',exact:true})).toHaveAttribute('aria-pressed','true');
+ await tabs.getByRole('tab',{name:'Relatórios'}).click();
+ await expect(report.getByRole('button',{name:'Todos os contratos declarados',exact:true})).toHaveAttribute('aria-pressed','true');
+ await chooser.selectOption('complete');
+ await expect(report.getByRole('button',{name:'Sem evidências',exact:true})).toHaveAttribute('aria-pressed','true');
+ await tabs.getByRole('tab',{name:'Eventos'}).click();
+ await expect(events.getByRole('button',{name:'Todos (3)',exact:true})).toHaveAttribute('aria-pressed','true');
+ for(const width of [1440,800]){
+  await page.setViewportSize({width,height:1000});
+  for(const label of ['Segurança','Recursos','Eventos','Relatórios']){
+   await tabs.getByRole('tab',{name:label,exact:true}).click();
+   const active=panel.getByRole('tabpanel',{name:label,exact:true});
+   await expect(active).toBeVisible();
+   expect(await active.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+   await expect(panel.getByRole('status')).toContainText('Acesso real bloqueado');
+  }
+  await panel.screenshot({path:testInfo.outputPath('reader-dashboard-'+width+'.png'),animations:'disabled'});
  }
 });

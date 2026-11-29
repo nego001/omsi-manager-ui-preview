@@ -30,3 +30,13 @@
 .reader-report-table thead th{color:#c8ddff}
 .reader-report-json{margin:12px 0}
 .reader-report-json pre{max-width:100%;min-width:0;max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.6;background:#172131;padding:12px;border-radius:8px;color:#d4ddea}
+
+/* F4.03A.5: accessible, synthetic-only dashboard navigation. */
+.reader-dashboard-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr));gap:6px;margin:16px 0 10px;min-width:0}
+.reader-dashboard-tabs button{font:inherit;font-size:12px;min-height:42px;color:#d4ddea;background:#283449;border:1px solid #61718b;border-radius:8px;padding:8px 10px;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.reader-dashboard-tabs button[aria-selected=true]{color:#f1f5fb;background:#405677;border-color:#a5c8fb;font-weight:700}
+.reader-dashboard-tabs button:focus-visible,.reader-dashboard-panel:focus-visible{outline:2px solid #a5c8fb;outline-offset:3px}
+.reader-dashboard-panel{min-width:0}
+.reader-dashboard-panel[hidden]{display:none!important}
+.reader-dashboard-panel>h4{font-size:14px;margin:14px 0 8px}
+.reader-dashboard-panel>.reader-resource-preview{margin-top:10px}
