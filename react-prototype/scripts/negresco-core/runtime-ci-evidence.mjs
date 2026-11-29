@@ -28,7 +28,7 @@ function parse(log,platform,checkoutSha){
  if(typeof log!=='string'||log.length>4*1024*1024||!log.length)refuse();
  const tally={},slots=new Map();
  for(const line of log.split(/\r?\n/)){
-  const body=line.replace(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z /,'');
+  const body=line.replace(/\r$/,'').replace(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z /,'');
   const count=body.match(/^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$/);
   if(count){
    const n=Number(count[2]);
