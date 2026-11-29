@@ -2,9 +2,7 @@
 import {createHash} from 'node:crypto';
 import {scopedInventory as inventoryFixtureOmsiMod} from './omsi-evidence-scope.mjs';
 import {scopedDependencies as analyzeFixtureOmsiDependencies} from './omsi-evidence-scope.mjs';
-import {inspectFixtureO3d} from '../negresco-reader/o3d.mjs';
-import {inspectFixtureTexture} from '../negresco-reader/texture.mjs';
-import {inspectFixtureAudio} from '../negresco-reader/audio.mjs';
+import {inspectIncrementalFixtureAsset} from './omsi-incremental.mjs';
 const refuse=()=>{throw Error('NEGRESCO_OMSI_ASSETS_REFUSED');};
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -56,9 +54,7 @@ export function analyzeFixtureOmsiAssets(input){
     affectedVariants:node?.affectedVariants??[],reachability:node?'matched-graph':'not-reached',status:'invalid-or-unsupported',metrics:null};
    const base={scope:x.scope,path:f.path,bytes:byPath.get(f.path).bytes};let p;
    try{
-    if(type==='model')p=inspectFixtureO3d({...base,limits:{maxBytes:16*1024*1024,maxVertices:250000,maxTriangles:500000,maxMaterials:4096,maxTextureBytes:240}});
-    else if(type==='texture')p=inspectFixtureTexture({...base,limits:{maxBytes:16*1024*1024,maxDimension:16384,maxPixels:67108864,maxChunks:4096,maxMipmaps:15}});
-    else p=inspectFixtureAudio({...base,limits:{maxBytes:16*1024*1024,maxChunks:4096,maxChannels:8,maxSampleRate:384000,maxSamples:2**32}});
+    p=inspectIncrementalFixtureAsset(type,base);
    }catch(e){
     if(!['READER_FIXTURE_O3D_REFUSED','READER_FIXTURE_TEXTURE_REFUSED','READER_FIXTURE_AUDIO_REFUSED'].includes(e?.message))throw e;
    }
