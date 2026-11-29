@@ -48,7 +48,7 @@ test('texture search unresolved remains unknown without guessed destination',()=
 });
 test('ambiguous texture candidates remain visible without choosing a winner',()=>{
  const n=Buffer.from('body.dds'),o3d=Buffer.concat([Buffer.from([0x84,0x19,1,0x17,1,0]),Buffer.alloc(32),Buffer.from([0x49,0,0,0x26,1,0]),Buffer.alloc(44),Buffer.from([n.length]),n,Buffer.from([0x79]),Buffer.alloc(64)]);
- const fs=[f('a.bus','[model]\nModel/a.cfg'),f('Model/a.cfg','[mesh]\nbody.o3d','model'),f('Model/body.o3d',o3d),f('Texture/body.dds'),f('Other/body.dds')];
+ const fs=[f('a.bus','[model]\nModel/a.cfg'),f('Model/a.cfg','[mesh]\nbody.o3d','model'),f('Model/body.o3d',o3d),f('Texture/body.dds',Buffer.alloc(1)),f('Other/body.dds',Buffer.alloc(1))];
  const d=find(run(fs,{textureRoots:[p+'Texture',p+'Other']}),'AMBIGUOUS_REFERENCE');assert.deepEqual(d.detail.candidates,[p+'Other/body.dds',p+'Texture/body.dds']);assert.equal(d.detail.target,null);
 });
 test('duplicate declarations and structural findings preserve static evidence',()=>{
