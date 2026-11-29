@@ -300,7 +300,10 @@ test('reader quality audit checks focus visibility and tab relationships',async(
  const {panel}=await openPreview(page);
  const tabs=panel.getByRole('tablist',{name:'Painéis do Intelligent Reader'});
  const security=tabs.getByRole('tab',{name:'Segurança'});
- await security.focus();
+ const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ await chooser.focus();
+ await page.keyboard.press('Tab');
+ await expect(security).toBeFocused();
  for(let i=0;i<4;i++){
   const active=tabs.locator('[aria-selected=true]');
   await expect(active).toBeFocused();
@@ -308,9 +311,16 @@ test('reader quality audit checks focus visibility and tab relationships',async(
   const visible=panel.getByRole('tabpanel');
   await expect(visible).toHaveAttribute('id',ids.panel!);
   await expect(visible).toHaveAttribute('aria-labelledby',ids.tab);
-  expect(await active.evaluate(el=>{const s=getComputedStyle(el);return s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=2;})).toBe(true);
+  const focusStyle=await active.evaluate(el=>{const s=getComputedStyle(el);return {style:s.outlineStyle,width:parseFloat(s.outlineWidth),offset:parseFloat(s.outlineOffset),color:s.outlineColor,keyboard:el.matches(':focus-visible')};});
+  expect(focusStyle.keyboard).toBe(true);
+  expect(focusStyle.style).toBe('solid');
+  expect(focusStyle.width).toBeGreaterThanOrEqual(2);
+  expect(focusStyle.offset).toBeGreaterThanOrEqual(2);
+  expect(focusStyle.color).toBe('rgb(165, 200, 251)');
   await page.keyboard.press('Tab');
   await expect(visible).toBeFocused();
+  const panelFocus=await visible.evaluate(el=>{const s=getComputedStyle(el);return el.matches(':focus-visible')&&s.outlineStyle==='solid'&&parseFloat(s.outlineWidth)>=2;});
+  expect(panelFocus).toBe(true);
   await page.keyboard.press('Shift+Tab');
   await expect(active).toBeFocused();
   await page.keyboard.press('ArrowRight');

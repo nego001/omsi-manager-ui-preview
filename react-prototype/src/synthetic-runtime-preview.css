@@ -49,3 +49,6 @@
 .reader-runtime-dashboard select{min-height:44px;min-width:24px;font-size:13px;color:#f1f5fb}
 .reader-runtime-dashboard button:focus-visible,.reader-runtime-dashboard select:focus-visible,.reader-runtime-dashboard summary:focus-visible,.reader-runtime-dashboard [role=tabpanel]:focus-visible{outline:2px solid #a5c8fb;outline-offset:3px}
 .reader-runtime-dashboard .reader-dashboard-panel li{overflow-wrap:anywhere}
+
+/* F4.03A.8-R: show a focus indicator even when focus originates from a pointer or script. */
+.reader-runtime-dashboard button:focus,.reader-runtime-dashboard select:focus,.reader-runtime-dashboard summary:focus,.reader-runtime-dashboard [role=tabpanel]:focus{outline:2px solid #a5c8fb;outline-offset:3px}
