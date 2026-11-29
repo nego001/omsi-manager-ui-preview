@@ -11,6 +11,7 @@ import {verifyPackagedCSPRuntime} from './verify-packaged-csp-runtime.mjs';
 import {verifyHomeLayout} from './desktop-layout-contract.mjs';
 import {probePackagedRendererKernelEvidence,PACKAGED_RENDERER_REFUSAL_REASONS,COMMAND_LINE_SHAPES} from './electron-renderer-kernel-evidence.mjs';
 import {matchedTabMetricPair,reviewRendererIdentity} from './electron-renderer-identity-review.mjs';
+import {runBoundedRendererWorkload,classifyRendererWorkloadResult} from './electron-renderer-workload.mjs';
 import {beginRendererActivitySample,finishRendererActivitySample,classifyRendererActivity} from './electron-renderer-activity-correlation.mjs';
 import {observeRendererThreadGroup,classifyWindowSecuritySample} from './electron-renderer-thread-group.mjs';
 import {observeRendererThreadRoles} from './electron-renderer-thread-observation.mjs';
@@ -184,15 +185,10 @@ try{
    await new Promise(resolve=>setTimeout(resolve,250));
    const idle=await finishRendererActivitySample(idleStart,packagedMainPid,rendererPid);
    const activeStart=await beginRendererActivitySample(packagedMainPid,rendererPid);
-   const completed=await window.evaluate(()=>{
-    const start=performance.now();let value=1,iterations=0;
-    while(performance.now()-start<250&&iterations<50000000){
-     for(let j=0;j<256;j++)value=(Math.imul(value,1664525)+1013904223)|0;
-     iterations+=256;
-    }
-    const elapsed=performance.now()-start;
-    return elapsed>=250&&elapsed<1500&&Number.isInteger(value);
-   });
+   const workload=await window.evaluate(runBoundedRendererWorkload);
+   const workloadCategory=classifyRendererWorkloadResult(workload);
+   const completed=workloadCategory==='duration-completed';
+   console.log('NEGRESCO_RENDERER_WORKLOAD_STATUS',JSON.stringify({trial:i+1,category:workloadCategory,operationsEnabled:false}));
    const active=await finishRendererActivitySample(activeStart,packagedMainPid,rendererPid);
    trials.push({idle,active,workloadCompleted:completed===true});
   }

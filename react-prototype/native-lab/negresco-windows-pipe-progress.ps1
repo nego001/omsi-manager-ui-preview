@@ -127,9 +127,9 @@ public static class NegrescoAppContainerFixture{
     handleList=Marshal.AllocHGlobal(IntPtr.Size);Marshal.WriteIntPtr(handleList,writer);
     Need(UpdateProcThreadAttribute(list,0,new IntPtr(0x00020002),handleList,new IntPtr(IntPtr.Size),IntPtr.Zero,IntPtr.Zero),"pipe-handle-list");
     if(sid!=IntPtr.Zero){
-    Caps c=new Caps();c.sid=sid;int bytes=Marshal.SizeOf(typeof(Caps));cap=Marshal.AllocHGlobal(bytes);
+    Caps c=new Caps();c.sid=sid;int capBytes=Marshal.SizeOf(typeof(Caps));cap=Marshal.AllocHGlobal(capBytes);
     Marshal.StructureToPtr(c,cap,false);
-    Need(UpdateProcThreadAttribute(list,0,new IntPtr(0x00020009),cap,new IntPtr(bytes),IntPtr.Zero,IntPtr.Zero),"security-capabilities");
+    Need(UpdateProcThreadAttribute(list,0,new IntPtr(0x00020009),cap,new IntPtr(capBytes),IntPtr.Zero,IntPtr.Zero),"security-capabilities");
     }
     start.attributes=list;
    }

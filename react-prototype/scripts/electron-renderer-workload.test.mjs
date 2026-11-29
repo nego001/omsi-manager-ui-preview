@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {runBoundedRendererWorkload as run,classifyRendererWorkloadResult as classify} from './electron-renderer-workload.mjs';
+const good=()=>({elapsed:251,iterations:4096,value:-123});
+test('bounded elapsed work satisfies original minimum and maximum duration',()=>{assert.equal(classify(good()),'duration-completed');assert.equal(classify({...good(),elapsed:250}),'duration-completed');});
+test('iteration cap does not qualify an early return',()=>assert.equal(classify({...good(),elapsed:100,iterations:1073741824}),'iteration-cap-reached'));
+test('short elapsed and excessive duration remain incomplete',()=>{assert.equal(classify({...good(),elapsed:249}),'duration-incomplete');assert.equal(classify({...good(),elapsed:1500}),'duration-exceeded');});
+test('zero iterations cannot qualify even with elapsed time',()=>assert.equal(classify({...good(),iterations:0}),'no-work-observed'));
+test('bad numeric fields refused',()=>{for(const p of [{elapsed:NaN},{elapsed:Infinity},{elapsed:-1},{iterations:1},{iterations:1073745920},{value:2147483648},{value:1.2}])assert.throws(()=>classify({...good(),...p}));});
+test('exact fields and accessor refusal',()=>{assert.throws(()=>classify({...good(),extra:true}));let invoked=false;const q=good();Object.defineProperty(q,'elapsed',{enumerable:true,get(){invoked=true;return 250;}});assert.throws(()=>classify(q));assert.equal(invoked,false);});
+test('self-contained workload executes within bounded policy',()=>{const r=run();assert.ok(r.iterations<=1073741824&&r.iterations%4096===0);assert.ok(['duration-completed','duration-exceeded','iteration-cap-reached','no-work-observed'].includes(classify(r)));});
