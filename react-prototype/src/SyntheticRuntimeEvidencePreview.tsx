@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {LockKeyhole,ShieldAlert} from 'lucide-react';
+import './synthetic-runtime-preview.css';
 
 const scenarios={
  missing:{label:'Sem evidências',missing:['Leitura nativa','Memória','CPU','Ciclo de vida','Rede e permissões','Recuperação'],notice:'Nenhum relatório apresentado.'},
@@ -41,6 +42,18 @@ export default function SyntheticRuntimeEvidencePreview(){
      <strong>{domain}</strong> — {missing.includes(domain)?'Pendente no exemplo':'Declarado no exemplo · não verificado'}
     </li>)}
    </ul>
+
+   <section className="reader-resource-preview" aria-label="Recursos e recuperação simulados">
+    <h4>Recursos e recuperação</h4>
+    <p>Dados demonstrativos · não há telemetria ativa, limites medidos ou processo conectado.</p>
+    <dl className="reader-resource-grid">
+     <div><dt>Memória</dt><dd>{scenario==='missing'?'Sem evidência':'Limite declarado · não verificado'}</dd><small>Consumo real: indisponível</small></div>
+     <div><dt>CPU</dt><dd>{scenario==='cpu'?'Amostra inválida':scenario==='missing'?'Sem evidência':'Limite declarado · não verificado'}</dd><small>Utilização real: indisponível</small></div>
+     <div><dt>Ciclo de vida</dt><dd>{scenario==='missing'?'Sem evidência':'Contrato declarado · não verificado'}</dd><small>Processo real: não conectado</small></div>
+     <div><dt>Recuperação</dt><dd>{scenario==='quarantine'?'Quarentena simulada':scenario==='missing'?'Sem evidência':'Contrato declarado · não verificado'}</dd><small>{scenario==='quarantine'?'Encerramento pendente no exemplo':'Nenhuma recuperação real executada'}</small></div>
+    </dl>
+    <p className="reader-resource-note">Ações de recuperação, reinício e leitura real indisponíveis nesta demonstração.</p>
+   </section>
    <p className="synthetic-gate-warning"><LockKeyhole size={15} aria-hidden="true"/>
     Sem atestação independente, sem isolamento comprovado e sem autorização operacional.</p>
   </details>
