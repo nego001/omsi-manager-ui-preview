@@ -36,6 +36,7 @@ import {collectIncomingDeclaredRelations,indexIncomingDeclaredRelations,summariz
 import {consolidateDiagnostic} from './diagnostic-report';
 import SyntheticDiagnosticPreview from './SyntheticDiagnosticPreview';
 import SyntheticGateLab from './SyntheticGateLab';
+import SyntheticRuntimeEvidencePreview from './SyntheticRuntimeEvidencePreview';
 import FixtureCrossPackageLab from './FixtureCrossPackageLab';
 import {summarizeDeclaredStatus,type DeclaredStatusKind} from './library-declared-status';
 import type {FolderInspection} from './inspection-types';
@@ -1939,6 +1940,7 @@ export default function App(){
  </section>}
  {favoriteMods.length===0?<div className="empty library-empty"><Library size={32}/><h3>Biblioteca vazia</h3><p>Adicione mods aos favoritos no catálogo. Eles aparecerão aqui, separados por jogo e categoria.</p><button className="btn secondary" onClick={()=>goto('catalog')}>Explorar catálogo</button></div>:libraryMods.length?modCards(libraryMods):<div className="empty library-empty-filter"><Library size={28}/><h3>Nenhum favorito nesses filtros</h3><p>Seus favoritos continuam salvos. Ajuste os filtros ou mostre a coleção completa.</p><button type="button" className="btn secondary" onClick={resetLibraryFiltersWithFocus}>Mostrar todos os favoritos</button></div>}
  <SyntheticGateLab/>
+ <SyntheticRuntimeEvidencePreview/>
  <FixtureCrossPackageLab/>
  </>}
     {screen==='details'&&<><button className="back" onClick={returnFromDetails}><ArrowLeft size={17}/> {detailOrigin==='library'?'Voltar à biblioteca':detailOrigin==='home'?'Voltar ao início':'Voltar ao catálogo'}</button><div className="detail-layout premium-detail-layout"><div className="detail-art"><ModArtwork mod={selected}/><p className="detail-image-note">Arte ilustrativa do catálogo, não é uma imagem extraída deste mod.</p></div><div className="detail-copy"><span className="eyebrow premium-detail-kicker">{games[selected.game].title} / {selected.category}</span><h1 id="detail-mod-title" tabIndex={-1}>{selected.title}</h1><p>{selected.description}</p><nav className="detail-neighbors" aria-label="Navegar pelos mods da lista atual">
