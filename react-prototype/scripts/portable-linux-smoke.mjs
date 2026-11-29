@@ -33,7 +33,7 @@ async function requireRendererKernelEvidence(sample,scenario){
    error.reason:'kernel-restrictions-incomplete-or-unexpected';
   console.error('PACKAGED_RENDERER_KERNEL_PROBE_REFUSED',JSON.stringify({
    scenario,reason,commandLineShape:COMMAND_LINE_SHAPES.includes(error?.commandLineShape)?
-    error.commandLineShape:null,fullElectronSandboxCertified:false,
+    error.commandLineShape:null,rendererRefusalDiagnostic:error?.rendererRefusalDiagnostic??null,fullElectronSandboxCertified:false,
    hostPolicyChanged:false,rawProcessDataExposed:false
   }));
   throw Error('PACKAGED_RENDERER_KERNEL_EVIDENCE_NOT_VERIFIED');

@@ -1,0 +1,29 @@
+name: Negresco operational refusal diagnostics
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/scripts/electron-renderer-*.mjs'
+      - 'react-prototype/scripts/portable-linux-smoke.mjs'
+      - '.github/workflows/negresco-operational-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic-contract:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preserve strict renderer gate and supplemental diagnostic contracts
+        run: node --test react-prototype/scripts/electron-renderer-kernel-evidence.test.mjs react-prototype/scripts/electron-renderer-refusal-diagnostic.test.mjs
