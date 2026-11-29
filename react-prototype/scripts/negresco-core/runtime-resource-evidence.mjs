@@ -112,7 +112,8 @@ export function normalizeFixtureResourceEvidence(kind,report){
   const r=normalized;
   for(const phase of ['before','limited','after'])if(r[phase+'CpuTicks']>r[phase+'WallTicks']*2)fail();
   const a=r.beforeCpuTicks/r.beforeWallTicks,b=r.limitedCpuTicks/r.limitedWallTicks,c=r.afterCpuTicks/r.afterWallTicks;
-  if(r.limitedRate!==Math.floor(1000/r.logicalProcessors)||a<0.5||c<0.5||b>Math.min(a,c)*0.5||b>r.logicalProcessors*r.limitedRate/10000+0.15)fail();
+  // Accept historical 0.1-core and current 0.2-core experimental profiles only.
+  if(![1000,2000].some(target=>r.limitedRate===Math.floor(target/r.logicalProcessors))||a<0.5||c<0.5||b>Math.min(a,c)*0.5||b>r.logicalProcessors*r.limitedRate/10000+0.15)fail();
  }
  const body={kind,report:normalized,origin:'caller-supplied-fixture-report',nativeAttestationVerified:false,independentCiVerification:false,operationsEnabled:false};
  return Object.freeze({...body,evidenceDigest:hash(body)});
