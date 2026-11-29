@@ -10,6 +10,7 @@ import {verifyBuildManifest} from './portable-build-manifest.mjs';
 import {verifyPackagedCSPRuntime} from './verify-packaged-csp-runtime.mjs';
 import {verifyHomeLayout} from './desktop-layout-contract.mjs';
 import {probePackagedRendererKernelEvidence,PACKAGED_RENDERER_REFUSAL_REASONS,COMMAND_LINE_SHAPES} from './electron-renderer-kernel-evidence.mjs';
+import {observeRendererThreadRoles} from './electron-renderer-thread-observation.mjs';
 import {observePackagedRendererLinkage} from './electron-renderer-native-linkage.mjs';
 import {createM47RendererReference} from './auto-x11-m47-renderer-reference.mjs';
 import {probeM48NamespaceRelation,createM48NamespaceReference} from './auto-x11-m48-namespace-relation.mjs';
@@ -161,6 +162,7 @@ try{
  const m50MainProof=await beginM50ProcessPair(packagedMainPid,rendererPid);
  // Supplemental native experiment executes before the existing strict gate.
  const linkage=await observePackagedRendererLinkage(packagedMainPid,rendererPid,executable).catch(()=>null);
+ const threadObservation=await observeRendererThreadRoles(packagedMainPid,rendererPid).catch(()=>null);
  const linkageAfter=await application.evaluate(({BrowserWindow,app})=>{
   const pid=BrowserWindow.getAllWindows()[0]?.webContents.getOSProcessId();
   const metrics=app.getAppMetrics().filter(m=>m.pid===pid).map(m=>({pid:m.pid,type:m.type,creationTime:m.creationTime}));
@@ -169,6 +171,8 @@ try{
  const metricStable=linkageAfter.mainPid===packagedMainPid&&linkageAfter.pid===rendererPid&&
   JSON.stringify(linkageAfter.metrics)===JSON.stringify(rendererSample.metrics);
  console.log('NEGRESCO_RENDERER_NATIVE_LINKAGE',JSON.stringify({scenario:'linux-packaged-main',observation:linkage,
+  electronMetricSampleMatched:metricStable,originalGateWaived:false,operationsEnabled:false}));
+ console.log('NEGRESCO_RENDERER_THREAD_OBSERVATION',JSON.stringify({scenario:'linux-packaged-main',observation:threadObservation,
   electronMetricSampleMatched:metricStable,originalGateWaived:false,operationsEnabled:false}));
  const kernelEvidence=await requireRendererKernelEvidence(rendererSample,'linux-packaged-main');
  // Compare namespace identities only. They never leave the test runner.
