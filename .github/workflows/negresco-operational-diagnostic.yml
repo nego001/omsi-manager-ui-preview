@@ -5,6 +5,8 @@ on:
     paths:
       - 'react-prototype/scripts/electron-renderer-*.mjs'
       - 'react-prototype/scripts/windows-blocking-diagnostic*.mjs'
+      - 'react-prototype/scripts/native-refusal-reconciliation*.mjs'
+      - 'react-prototype/docs/evidence/F407A3-native-refusal-snapshot.json'
       - 'react-prototype/native-lab/negresco-windows-blocking-diagnostic.ps1'
       - 'react-prototype/scripts/portable-linux-smoke.mjs'
       - '.github/workflows/negresco-operational-diagnostic.yml'
@@ -28,7 +30,9 @@ jobs:
         with:
           node-version: '22'
       - name: Preserve strict renderer gate and supplemental diagnostic contracts
-        run: node --test react-prototype/scripts/electron-renderer-kernel-evidence.test.mjs react-prototype/scripts/electron-renderer-refusal-diagnostic.test.mjs react-prototype/scripts/windows-blocking-diagnostic.test.mjs
+        run: node --test react-prototype/scripts/electron-renderer-kernel-evidence.test.mjs react-prototype/scripts/electron-renderer-refusal-diagnostic.test.mjs react-prototype/scripts/windows-blocking-diagnostic.test.mjs react-prototype/scripts/native-refusal-reconciliation.test.mjs
       - name: Observe disposable Windows blocking connect
         if: runner.os == 'Windows'
         run: node react-prototype/scripts/windows-blocking-diagnostic-cli.mjs
+      - name: Reconcile historical native diagnostic snapshot (not qualification)
+        run: node react-prototype/scripts/native-refusal-reconciliation-cli.mjs
