@@ -1,0 +1,7 @@
+# F4.07A.10 — Synthetic integration closure
+
+A.9 verified run 46276168258: 181/181 per platform, 362 total, zero fail/skip/cancel. Both six-stage audits re-derived successfully. Shared first three event hashes; platform-bound read/analysis/adversarial evidence differs as intended. Fresh Windows blocking observation remains watchdog-timeout, not explicit denial.
+
+Collect fresh six-stage audit and three integrated workload summaries on each matrix platform at the exact CI revision. Pin historical reconciliation digest and three baseline wire hashes, link small read and analysis evidence to audit, verify expected sizes and bytes. After both existing diagnostic jobs pass, upload bounded canonical evidence and run reconciliation in a separate dependent job. Rebuild both synthetic platform-labeled bundles and compare entire wires without parsing submitted evidence; compare report/index digests, counts, audit outcomes and shared prefix. Re-derivation of Windows-labeled synthetic data on Linux is not a native Windows test or independent CI provenance proof. 16 new contracts per platform, 197 per OS, 394 expected pending CI; closure job separate. All authority flags false. No Electron transport or real reading, no gate change, no release.
+
+Next: stop expanding synthetic certification layers and focus on unresolved native gate engineering. Investigate renderer identity through independently verifiable process linkage, and Windows explicit access-denial evidence with matched local controls. Never promote timeouts or historical records into permission.
