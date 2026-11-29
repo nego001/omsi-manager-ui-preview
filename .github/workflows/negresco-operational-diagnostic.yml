@@ -8,6 +8,9 @@ on:
       - 'react-prototype/scripts/native-refusal-reconciliation*.mjs'
       - 'react-prototype/scripts/operational-admission*.mjs'
       - 'react-prototype/scripts/controlled-ipc*.mjs'
+      - 'react-prototype/scripts/controlled-read*.mjs'
+      - 'react-prototype/scripts/negresco-core/runtime-read-policy.mjs'
+      - 'react-prototype/scripts/negresco-reader/index.mjs'
       - 'react-prototype/scripts/negresco-ipc-lab/**'
       - 'react-prototype/docs/evidence/F407A3-native-refusal-snapshot.json'
       - 'react-prototype/native-lab/negresco-windows-blocking-diagnostic.ps1'
@@ -33,7 +36,7 @@ jobs:
         with:
           node-version: '22'
       - name: Preserve strict renderer gate and supplemental diagnostic contracts
-        run: node --test react-prototype/scripts/electron-renderer-kernel-evidence.test.mjs react-prototype/scripts/electron-renderer-refusal-diagnostic.test.mjs react-prototype/scripts/windows-blocking-diagnostic.test.mjs react-prototype/scripts/native-refusal-reconciliation.test.mjs react-prototype/scripts/operational-admission.test.mjs react-prototype/scripts/controlled-ipc.test.mjs
+        run: node --test react-prototype/scripts/electron-renderer-kernel-evidence.test.mjs react-prototype/scripts/electron-renderer-refusal-diagnostic.test.mjs react-prototype/scripts/windows-blocking-diagnostic.test.mjs react-prototype/scripts/native-refusal-reconciliation.test.mjs react-prototype/scripts/operational-admission.test.mjs react-prototype/scripts/controlled-ipc.test.mjs react-prototype/scripts/controlled-read.test.mjs
       - name: Observe disposable Windows blocking connect
         if: runner.os == 'Windows'
         run: node react-prototype/scripts/windows-blocking-diagnostic-cli.mjs
@@ -43,3 +46,5 @@ jobs:
         run: node react-prototype/scripts/operational-admission-cli.mjs
       - name: Exercise disconnected controlled IPC adapter
         run: node react-prototype/scripts/controlled-ipc-cli.mjs
+      - name: Exercise synthetic snapshot reading and mutation refusal
+        run: node react-prototype/scripts/controlled-read-cli.mjs
