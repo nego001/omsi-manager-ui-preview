@@ -140,8 +140,9 @@ test('trusted Electron metric never overrides a contrary --type or sandbox bypas
  ])assert.throws(()=>classify(status(),cmd(argv),proof),refused);
 });
 test('probe rejects absent main-process role evidence before attempting proc read',async()=>{
- await assert.rejects(probe(34567,[]),e=>
-  e.reason==='electron-metric-role-unverified');
+ const expected=process.platform==='linux'&&process.getuid?.()!==0?
+  'electron-metric-role-unverified':'invalid-probe-context';
+ await assert.rejects(probe(34567,[]),e=>e.reason===expected);
 });
 
 
