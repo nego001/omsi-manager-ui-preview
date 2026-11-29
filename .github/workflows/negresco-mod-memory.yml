@@ -1,0 +1,47 @@
+name: Negresco OMSI memory laboratory
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/scripts/negresco-mod-lab/**'
+      - 'react-prototype/scripts/negresco-reader/**'
+      - '.github/workflows/negresco-mod-memory.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  memory:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Measure fresh process per workload and mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p memory-evidence
+          for size in small medium large; do
+            for mode in uncached receipt-cache incremental-assets; do
+              node react-prototype/scripts/negresco-mod-lab/omsi-memory-cli.mjs "$size" "$mode" > "memory-evidence/$size-$mode.json"
+            done
+          done
+      - name: Summarize observations
+        shell: bash
+        run: |
+          node -e 'const fs=require("node:fs"); for(const f of fs.readdirSync("memory-evidence").sort()){const r=JSON.parse(fs.readFileSync("memory-evidence/"+f)); console.log("MEMORY_OBSERVATION "+JSON.stringify({file:f,revision:r.revision,environment:r.environment,processMaxRssKiB:r.finalProcessMaxRssKiB,observedRssMaxBytes:r.observedRssMaxBytes,retainedBytes:r.retentionBeforeClear?.retainedBytes??0,clearedEntries:r.clearedEntries,wireSha256:r.samples[0].wireSha256,memoryDigest:r.memoryDigest}));}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: negresco-memory-${{ matrix.os }}
+          path: memory-evidence/*.json
+          if-no-files-found: error
+          retention-days: 14

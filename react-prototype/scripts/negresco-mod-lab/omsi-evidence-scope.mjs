@@ -6,6 +6,7 @@ import {analyzeFixtureOmsiDependencies} from './omsi-dependencies.mjs';
 import {analyzeFixtureOmsiCrossScripts} from './omsi-cross-script.mjs';
 let active=null;
 const MAX_ENTRIES=16,MAX_BYTES=16*1024*1024;
+export const MAX_SCOPE_RETAINED_BYTES=16*1024*1024;
 const kinds=['inventory','dependencies','scripts'];
 const invalid=()=>{throw Error('not-cacheable');};
 function exact(v,keys){
@@ -41,7 +42,7 @@ function normalize(kind,input){
   for(const v of Object.values(limits))integer(v);
   key.limits=limits;snapshot={scope:q.scope,packagePath:q.packagePath,encoding:q.encoding,textureRoots:key.textureRoots,files:rows,limits};
  }
- return {key:JSON.stringify(key),snapshot};
+ return {key:sha(JSON.stringify(key)),snapshot};
 }
 function reuse(kind,input,derive){
  const scope=active;if(!scope)return derive(input);
@@ -50,20 +51,26 @@ function reuse(kind,input,derive){
  if(scope.cache.has(n.key)){stats.hits++;return scope.cache.get(n.key);}
  stats.computations++;
  const value=derive(n.snapshot);
- if(scope.cache.size<MAX_ENTRIES)scope.cache.set(n.key,value);
+ if(scope.cache.size<MAX_ENTRIES){
+  const charge=Buffer.byteLength(JSON.stringify(value),'utf8')+64;
+  if(charge<=scope.maxRetainedBytes-scope.retainedBytes){scope.cache.set(n.key,value);scope.retainedBytes+=charge;}
+  else scope.retentionRefusals++;
+ }else scope.retentionRefusals++;
  return value;
 }
 export function scopedInventory(input){return reuse('inventory',input,inventoryFixtureOmsiMod);}
 export function scopedDependencies(input){return reuse('dependencies',input,analyzeFixtureOmsiDependencies);}
 export function scopedCrossScripts(input){return reuse('scripts',input,analyzeFixtureOmsiCrossScripts);}
-export function withFixtureEvidenceScope(callback){
+export function withFixtureEvidenceScope(callback,policy={maxRetainedBytes:MAX_SCOPE_RETAINED_BYTES}){
  if(typeof callback!=='function')invalid();
+ const p=exact(policy,['maxRetainedBytes']);
+ if(!Number.isSafeInteger(p.maxRetainedBytes)||p.maxRetainedBytes<0||p.maxRetainedBytes>MAX_SCOPE_RETAINED_BYTES)invalid();
  const previous=active;
- const scope={cache:new Map(),stats:Object.fromEntries(kinds.map(k=>[k,{hits:0,computations:0,bypasses:0}]))};
+ const scope={cache:new Map(),maxRetainedBytes:p.maxRetainedBytes,retainedBytes:0,retentionRefusals:0,stats:Object.fromEntries(kinds.map(k=>[k,{hits:0,computations:0,bypasses:0}]))};
  active=scope;
  try{
   const value=callback();
   const stats=Object.freeze(Object.fromEntries(kinds.map(k=>[k,Object.freeze({...scope.stats[k]})])));
-  return Object.freeze({value,stats,retainedEntries:scope.cache.size,maxEntries:MAX_ENTRIES});
+  return Object.freeze({value,stats,retainedEntries:scope.cache.size,maxEntries:MAX_ENTRIES,retainedBytes:scope.retainedBytes,maxRetainedBytes:scope.maxRetainedBytes,retentionRefusals:scope.retentionRefusals,accountingPolicy:'serialized-evidence-plus-key-not-heap',actualHeapBoundVerified:false});
  }finally{scope.cache.clear();active=previous;}
 }
