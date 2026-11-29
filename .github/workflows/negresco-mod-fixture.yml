@@ -1,0 +1,29 @@
+name: Negresco OMSI synthetic analysis
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/scripts/negresco-mod-lab/**'
+      - 'react-prototype/scripts/negresco-reader/**'
+      - '.github/workflows/negresco-mod-fixture.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  analysis:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Synthetic OMSI inventory contracts
+        run: node --test react-prototype/scripts/negresco-mod-lab/omsi-inventory.test.mjs
