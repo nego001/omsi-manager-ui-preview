@@ -8,6 +8,8 @@ on:
       - 'react-prototype/scripts/windows-staged-network*.mjs'
       - 'react-prototype/scripts/windows-network-progress*.mjs'
       - 'react-prototype/scripts/windows-pipe-progress*.mjs'
+      - 'react-prototype/scripts/windows-winsock-progress*.mjs'
+      - 'react-prototype/native-lab/negresco-windows-winsock-progress.ps1'
       - 'react-prototype/native-lab/negresco-windows-pipe-progress.ps1'
       - 'react-prototype/native-lab/negresco-windows-network-progress.ps1'
       - 'react-prototype/native-lab/negresco-windows-staged-network.ps1'
@@ -50,7 +52,7 @@ jobs:
         with:
           node-version: '22'
       - name: Preserve strict renderer gate and supplemental diagnostic contracts
-        run: node --test react-prototype/scripts/electron-renderer-kernel-evidence.test.mjs react-prototype/scripts/electron-renderer-refusal-diagnostic.test.mjs react-prototype/scripts/electron-renderer-native-linkage.test.mjs react-prototype/scripts/electron-renderer-thread-observation.test.mjs react-prototype/scripts/electron-renderer-thread-group.test.mjs react-prototype/scripts/electron-renderer-activity-correlation.test.mjs react-prototype/scripts/electron-renderer-workload.test.mjs react-prototype/scripts/electron-renderer-identity-review.test.mjs react-prototype/scripts/windows-blocking-diagnostic.test.mjs react-prototype/scripts/windows-staged-network.test.mjs react-prototype/scripts/windows-network-progress.test.mjs react-prototype/scripts/windows-pipe-progress.test.mjs react-prototype/scripts/native-refusal-reconciliation.test.mjs react-prototype/scripts/native-qualification-review.test.mjs react-prototype/scripts/operational-admission.test.mjs react-prototype/scripts/controlled-ipc.test.mjs react-prototype/scripts/controlled-read.test.mjs react-prototype/scripts/controlled-analysis.test.mjs react-prototype/scripts/controlled-adversarial.test.mjs react-prototype/scripts/controlled-security-audit.test.mjs react-prototype/scripts/controlled-integration-closure.test.mjs
+        run: node --test react-prototype/scripts/electron-renderer-kernel-evidence.test.mjs react-prototype/scripts/electron-renderer-refusal-diagnostic.test.mjs react-prototype/scripts/electron-renderer-native-linkage.test.mjs react-prototype/scripts/electron-renderer-thread-observation.test.mjs react-prototype/scripts/electron-renderer-thread-group.test.mjs react-prototype/scripts/electron-renderer-activity-correlation.test.mjs react-prototype/scripts/electron-renderer-workload.test.mjs react-prototype/scripts/electron-renderer-identity-review.test.mjs react-prototype/scripts/windows-blocking-diagnostic.test.mjs react-prototype/scripts/windows-staged-network.test.mjs react-prototype/scripts/windows-network-progress.test.mjs react-prototype/scripts/windows-pipe-progress.test.mjs react-prototype/scripts/windows-winsock-progress.test.mjs react-prototype/scripts/native-refusal-reconciliation.test.mjs react-prototype/scripts/native-qualification-review.test.mjs react-prototype/scripts/operational-admission.test.mjs react-prototype/scripts/controlled-ipc.test.mjs react-prototype/scripts/controlled-read.test.mjs react-prototype/scripts/controlled-analysis.test.mjs react-prototype/scripts/controlled-adversarial.test.mjs react-prototype/scripts/controlled-security-audit.test.mjs react-prototype/scripts/controlled-integration-closure.test.mjs
       - name: Observe disposable Windows blocking connect
         if: runner.os == 'Windows'
         run: node react-prototype/scripts/windows-blocking-diagnostic-cli.mjs
@@ -63,6 +65,9 @@ jobs:
       - name: Observe bounded inherited Windows progress pipe
         if: runner.os == 'Windows'
         run: node react-prototype/scripts/windows-pipe-progress-cli.mjs
+      - name: Observe direct Winsock AppContainer connection
+        if: runner.os == 'Windows'
+        run: node react-prototype/scripts/windows-winsock-progress-cli.mjs
       - name: Reconcile historical native diagnostic snapshot (not qualification)
         run: node react-prototype/scripts/native-refusal-reconciliation-cli.mjs
       - name: Reconcile F4.08 historical native review (not qualification)
