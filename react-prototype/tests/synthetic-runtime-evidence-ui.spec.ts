@@ -68,3 +68,49 @@ test('resource cards fit narrow and wide panels and capture synthetic previews',
   await resources.screenshot({path:testInfo.outputPath('reader-resources-'+width+'.png'),animations:'disabled'});
  }
 });
+
+test('synthetic event timeline filters severity without changing sequence or granting authority',async({page})=>{
+ const {panel}=await openPreview(page);
+ const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ const events=panel.getByRole('region',{name:'Histórico de eventos simulados'});
+ await expect(events).toHaveAttribute('data-source','synthetic');
+ await expect(events.locator('article')).toHaveCount(3);
+ await events.getByRole('button',{name:'Erros (0)',exact:true}).click();
+ await expect(events.locator('article')).toHaveCount(0);
+ await expect(events).toContainText('Nenhum evento fictício nesta categoria.');
+ await chooser.selectOption('quarantine');
+ await expect(events.getByRole('button',{name:'Todos (4)',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(events.locator('article')).toHaveCount(4);
+ await events.getByRole('button',{name:'Erros (1)',exact:true}).click();
+ await expect(events.locator('article')).toHaveCount(1);
+ await expect(events.locator('article')).toHaveAttribute('data-sequence','2');
+ await expect(events).toContainText('Interrupção do supervisor');
+ await events.getByRole('button',{name:'Avisos (2)',exact:true}).click();
+ await expect(events.locator('article')).toHaveCount(2);
+ await expect(events.locator('article').first()).toHaveAttribute('data-sequence','3');
+ await expect(events.locator('article').last()).toHaveAttribute('data-sequence','4');
+ await expect(panel).toHaveAttribute('data-operations-enabled','false');
+ await expect(panel).toHaveAttribute('data-runtime-connected','false');
+});
+test('timeline replaces scenarios and preserves fail-closed evidence at responsive widths',async({page},testInfo)=>{
+ const {panel}=await openPreview(page);
+ const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ const events=panel.getByRole('region',{name:'Histórico de eventos simulados'});
+ for(const [id,title,count] of [['network','Timeout de rede',4],['cpu','Amostra de CPU inválida',3],['complete','Seis domínios declarados',3]] as const){
+  await chooser.selectOption(id);
+  await expect(events).toContainText(title);
+  await expect(events.locator('article')).toHaveCount(count);
+  await expect(events.locator('article').last()).toContainText('Acesso real bloqueado');
+  await expect(panel).toHaveAttribute('data-operations-enabled','false');
+ }
+ await expect(events).not.toContainText('Timeout de rede');
+ await expect(events).not.toContainText('Amostra de CPU inválida');
+ await expect(events).toContainText('sem horário real, persistência, logs do sistema ou conexão IPC');
+ await chooser.selectOption('quarantine');
+ for(const width of [1440,800]){
+  await page.setViewportSize({width,height:1000});
+  await expect(events).toBeVisible();
+  expect(await events.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await events.screenshot({path:testInfo.outputPath('reader-events-'+width+'.png'),animations:'disabled'});
+ }
+});

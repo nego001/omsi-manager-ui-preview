@@ -8,3 +8,17 @@
 .reader-resource-grid dd{font-size:13px;font-weight:700;margin:6px 0;color:#f1f5fb}
 .reader-resource-grid small{display:block;font-size:11px;line-height:1.5;color:#d4ddea}
 .reader-resource-note{border-top:1px solid #52647b;padding-top:9px}
+
+/* F4.03A.3: static scenario event timeline, no runtime authority. */
+.reader-event-filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.reader-event-filters button{font:inherit;font-size:12px;min-height:36px;max-width:100%;white-space:normal;color:#e7effb;background:#283449;border:1px solid #61718b;border-radius:8px;padding:7px 10px;cursor:pointer}
+.reader-event-filters button[aria-pressed=true]{background:#405677;border-color:#a5c8fb;font-weight:700}
+.reader-event-filters button:focus-visible{outline:2px solid #a5c8fb;outline-offset:3px}
+.reader-event-list{display:grid;gap:8px;min-width:0}
+.reader-event-item{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:8px;border:1px solid #52647b;border-radius:8px;padding:10px;background:#283449;overflow-wrap:anywhere}
+.reader-event-index{font-size:12px;font-variant-numeric:tabular-nums;color:#d4ddea}
+.reader-event-item h5{font-size:13px;color:#f1f5fb;margin:5px 0}
+.reader-event-item p{margin:4px 0}
+.reader-event-severity{font-size:11px;font-weight:700;color:#c8ddff}
+.reader-event-item[data-severity=warning] .reader-event-severity{color:#ffe0a8}
+.reader-event-item[data-severity=error] .reader-event-severity{color:#ffb5b5}

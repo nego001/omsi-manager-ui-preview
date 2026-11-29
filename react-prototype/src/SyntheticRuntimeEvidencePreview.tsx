@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {LockKeyhole,ShieldAlert} from 'lucide-react';
 import './synthetic-runtime-preview.css';
+import SyntheticRuntimeEventTimeline from './SyntheticRuntimeEventTimeline';
 
 const scenarios={
  missing:{label:'Sem evidências',missing:['Leitura nativa','Memória','CPU','Ciclo de vida','Rede e permissões','Recuperação'],notice:'Nenhum relatório apresentado.'},
@@ -54,6 +55,7 @@ export default function SyntheticRuntimeEvidencePreview(){
     </dl>
     <p className="reader-resource-note">Ações de recuperação, reinício e leitura real indisponíveis nesta demonstração.</p>
    </section>
+   <SyntheticRuntimeEventTimeline key={scenario} scenario={scenario}/>
    <p className="synthetic-gate-warning"><LockKeyhole size={15} aria-hidden="true"/>
     Sem atestação independente, sem isolamento comprovado e sem autorização operacional.</p>
   </details>
