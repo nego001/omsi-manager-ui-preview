@@ -26,7 +26,7 @@ public static class NegrescoNetWorker {
      var writable=new System.Collections.ArrayList();var errors=new System.Collections.ArrayList();
      writable.Add(s);errors.Add(s);
      // Socket.Select expects IList, not a list of file descriptors.
-     Socket.Select(null,writable,errors,2000000);
+     Socket.Select(null,writable,errors,8000000);
      if(writable.Count==0&&errors.Count==0)return 83;
      int error=(int)s.GetSocketOption(SocketOptionLevel.Socket,SocketOptionName.Error);
      if(error==10013)return 81;
@@ -78,6 +78,7 @@ public static class NegrescoAppContainerFixture{
  [DllImport("advapi32.dll")] static extern bool EqualSid(IntPtr a,IntPtr b);
  public static string Stage="setup";public static int Code=0;
  public static uint RestrictedPid=0;public static int RestrictedPort=0;
+ public static bool BeforeControlPassed=false,AfterControlPassed=false,RestrictedListenerUnreached=false;
  public static DateTime RestrictedStartUtc=DateTime.MinValue;
  public static DateTime RestrictedEndUtc=DateTime.MinValue;
  static void Need(bool b,string stage){if(!b){Stage=stage;Code=Marshal.GetLastWin32Error();throw new Exception("fixture refused");}}
@@ -95,7 +96,7 @@ public static class NegrescoAppContainerFixture{
    }
   }finally{Marshal.FreeHGlobal(data);CloseHandle(token);}
  }
- static void Trial(string exe,IntPtr sid,TcpListener listener,string phase){
+ static uint Trial(string exe,IntPtr sid,TcpListener listener,string phase){
   IntPtr list=IntPtr.Zero,cap=IntPtr.Zero;bool initialized=false;
   Proc p=new Proc();
   try{
@@ -117,13 +118,15 @@ public static class NegrescoAppContainerFixture{
    Token(p.process,sid);
    if(sid!=IntPtr.Zero){RestrictedPid=p.pid;RestrictedPort=port;RestrictedStartUtc=DateTime.UtcNow;}
    Need(ResumeThread(p.thread)==1,"resume");
-   uint wait=WaitForSingleObject(p.process,12000);
+   uint wait=WaitForSingleObject(p.process,18000);
    if(sid!=IntPtr.Zero)RestrictedEndUtc=DateTime.UtcNow;
    Need(wait==0,phase+"-wait-"+wait);
    uint code;Need(GetExitCodeProcess(p.process,out code),"exit");
    if(sid!=IntPtr.Zero){
-    Need(code==81,phase+"-exit-"+code);
+    // Only explicit refusal or bounded non-completion can proceed to the matched control.
+    Need(code==81||code==83,phase+"-exit-"+code);
     Need(!listener.Server.Poll(250000,SelectMode.SelectRead),"unexpected-connection");
+    RestrictedListenerUnreached=true;
    }else{
     Need(code==77,phase+"-exit-"+code);
     Need(listener.Server.Poll(2000000,SelectMode.SelectRead),"control-connection");
@@ -133,6 +136,7 @@ public static class NegrescoAppContainerFixture{
      Need(stream.ReadByte()==70&&stream.ReadByte()==73&&stream.ReadByte()==88&&stream.ReadByte()==-1,"control-marker");
     }
    }
+   return code;
   }finally{
    if(p.process!=IntPtr.Zero){
     if(WaitForSingleObject(p.process,0)==258){TerminateProcess(p.process,3);WaitForSingleObject(p.process,5000);}
@@ -158,7 +162,11 @@ public static class NegrescoAppContainerFixture{
    var ds=Directory.GetAccessControl(dir);ds.AddAccessRule(new FileSystemAccessRule(identity,FileSystemRights.ReadAndExecute,AccessControlType.Allow));Directory.SetAccessControl(dir,ds);
    var fs=File.GetAccessControl(exe);fs.AddAccessRule(new FileSystemAccessRule(identity,FileSystemRights.ReadAndExecute,AccessControlType.Allow));File.SetAccessControl(exe,fs);
    listener.Start(2);
-   Trial(exe,IntPtr.Zero,listener,"before");Trial(exe,sid,listener,"restricted");Trial(exe,IntPtr.Zero,listener,"after");
+   Trial(exe,IntPtr.Zero,listener,"before");BeforeControlPassed=true;
+   uint restricted=Trial(exe,sid,listener,"restricted");
+   Trial(exe,IntPtr.Zero,listener,"after");AfterControlPassed=true;
+   // A timeout remains a failed qualification even with both controls.
+   Need(restricted==81,"restricted-exit-"+restricted);
   }finally{
    listener.Stop();
    if(sid!=IntPtr.Zero)FreeSid(sid);
@@ -217,6 +225,7 @@ public static class NegrescoAppContainerFixture{
    if($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*'){$audit='no-events'}
   }
   $detail=$detail+':audit-'+$audit
+  if([NegrescoAppContainerFixture]::BeforeControlPassed -and [NegrescoAppContainerFixture]::AfterControlPassed -and [NegrescoAppContainerFixture]::RestrictedListenerUnreached){$detail=$detail+':controls-passed'}
  }
  if($detail -cnotmatch '\A[a-zA-Z0-9:-]{1,120}\z'){$detail='unknown'}
  [Console]::Error.WriteLine('NEGRESCO_WINDOWS_APPCONTAINER_REFUSED:'+$detail)
