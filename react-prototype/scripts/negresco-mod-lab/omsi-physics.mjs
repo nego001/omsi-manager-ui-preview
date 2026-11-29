@@ -1,5 +1,6 @@
 // F4.05A.8: numeric constant and curve evidence, not physics simulation.
 import {createHash} from 'node:crypto';
+import {indexVariantRows,indexMatchedRoles} from './omsi-variant-index.mjs';
 import {scopedDependencies as analyzeFixtureOmsiDependencies} from './omsi-evidence-scope.mjs';
 const refuse=()=>{throw Error('NEGRESCO_OMSI_PHYSICS_REFUSED');};
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
@@ -46,12 +47,13 @@ export function inspectFixtureOmsiPhysics(input){
    if(findings.length>=l.maxFindings)refuse();
    findings.push({code,path,line,name,affectedVariants:[...new Set(affectedVariants)].sort(order),detail,kind:'static-review',runtimeImpactVerified:false});
   }
+  const edgeIndex=indexVariantRows(dep.variants.map(v=>v.path),dep.edges);
   for(const root of dep.variants){
    const v={path:root.path,sources:[],missingInputs:[],roleConflicts:[],status:'no-matched-constants',declarations:0,curves:0};
-   const edges=dep.edges.filter(e=>e.affectedVariants.includes(v.path));
+   const edges=edgeIndex.get(v.path),roleIndex=indexMatchedRoles(edges);
    for(const e of edges.filter(e=>e.role==='constants')){
     if(e.status!=='matched'){v.missingInputs.push({from:e.from,reference:e.reference,status:e.status});continue;}
-    const roles=[...new Set(edges.filter(q=>q.status==='matched'&&q.target===e.target).map(q=>q.role))].sort(order);
+    const roles=roleIndex.get(e.target);
     if(roles.length>1){
      if(!v.roleConflicts.some(c=>c.path===e.target))v.roleConflicts.push({path:e.target,roles});
      continue;

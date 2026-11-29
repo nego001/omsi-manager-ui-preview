@@ -1,5 +1,6 @@
 // F4.05A.2: package-level projection of the existing bounded Reader graph.
 import {createHash} from 'node:crypto';
+import {indexVariantRows} from './omsi-variant-index.mjs';
 import {scopedInventory as inventoryFixtureOmsiMod} from './omsi-evidence-scope.mjs';
 import {inspectFixtureDependencyGraphWithPolicy} from '../negresco-reader/dependency-graph.mjs';
 const refuse=()=>{throw Error('NEGRESCO_OMSI_DEPENDENCIES_REFUSED');};
@@ -49,8 +50,9 @@ export function analyzeFixtureOmsiDependencies(input){
   const edges=graph.edges.map((e,index)=>({index,from:e.from,reference:e.reference,target:e.target,role:e.role,status:e.status,
    candidates:e.candidates,position:e.position,affectedVariants:usage.get(e.from),targetLocation:e.status==='matched'?location(e.target):null,
    semanticDependencyVerified:false}));
+  const nodeIndex=indexVariantRows(graph.roots,nodes),edgeIndex=indexVariantRows(graph.roots,edges);
   const variants=graph.roots.map(path=>{
-   const reachable=nodes.filter(n=>n.affectedVariants.includes(path)),refs=edges.filter(e=>e.affectedVariants.includes(path));
+   const reachable=nodeIndex.get(path),refs=edgeIndex.get(path);
    return {path,reachableFiles:reachable.length,sharedFiles:reachable.filter(n=>n.sharedByVariants).length,
     discoveredReferences:refs.length,unmatchedReferences:refs.filter(e=>e.status!=='matched').length,
     unreadableFiles:reachable.filter(n=>n.status==='invalid-or-unsupported').length,

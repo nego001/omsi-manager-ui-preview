@@ -1,5 +1,6 @@
 // F4.05A.5: deterministic manual recommendations from re-derived fixture evidence.
 import {createHash} from 'node:crypto';
+import {indexVariantRows} from './omsi-variant-index.mjs';
 import {scopedDependencies as analyzeFixtureOmsiDependencies} from './omsi-evidence-scope.mjs';
 import {scopedCrossScripts as analyzeFixtureOmsiCrossScripts} from './omsi-evidence-scope.mjs';
 const refuse=()=>{throw Error('NEGRESCO_OMSI_DIAGNOSTICS_REFUSED');};
@@ -83,7 +84,8 @@ export function diagnoseFixtureOmsiMod(input){
   const diagnostics=[...grouped.values()].map(d=>({...d,affectedVariants:[...d.affectedVariants].sort(order)}))
    .sort((a,b)=>rank[a.severity]-rank[b.severity]||b.affectedVariants.length-a.affectedVariants.length||order(a.id,b.id))
    .map((d,i)=>({...d,priority:i+1}));
-  const variants=scripts.variants.map(v=>({path:v.path,scriptStatus:v.status,diagnosticCount:diagnostics.filter(d=>d.affectedVariants.includes(v.path)).length,compatibilityVerified:false}));
+  const diagnosticIndex=indexVariantRows(scripts.variants.map(v=>v.path),diagnostics);
+  const variants=scripts.variants.map(v=>({path:v.path,scriptStatus:v.status,diagnosticCount:diagnosticIndex.get(v.path).length,compatibilityVerified:false}));
   const summary={diagnostics:diagnostics.length,errors:diagnostics.filter(d=>d.severity==='error').length,
    warnings:diagnostics.filter(d=>d.severity==='warning').length,unknown:diagnostics.filter(d=>d.severity==='unknown').length,
    shared:diagnostics.filter(d=>d.affectedVariants.length>1).length,variants:variants.length,analyzedScriptVariants:scripts.summary.analyzedVariants};

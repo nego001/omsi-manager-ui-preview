@@ -1,5 +1,6 @@
 // F4.05A.4: synthetic per-variant symbol scope; no script execution.
 import {createHash} from 'node:crypto';
+import {indexVariantRows} from './omsi-variant-index.mjs';
 import {scopedDependencies as analyzeFixtureOmsiDependencies} from './omsi-evidence-scope.mjs';
 import {analyzeFixtureOmsiScripts} from './omsi-script.mjs';
 const refuse=()=>{throw Error('NEGRESCO_OMSI_CROSS_SCRIPT_REFUSED');};
@@ -38,12 +39,13 @@ export function analyzeFixtureOmsiCrossScripts(input){
    if(!aggregated.has(key))aggregated.set(key,{...entry,affectedVariants:[]});
    aggregated.get(key).affectedVariants.push(v.path);
   }
+  const edgeIndex=indexVariantRows(deps.variants.map(v=>v.path),deps.edges);
   for(const root of deps.variants){
    const v={path:root.path,status:'not-analyzed',sources:[],missingInputs:[],roleConflicts:[],references:[],macroCalls:[],findings:[],
     scriptDigest:null,allDeclarationsKnown:false,compatibilityVerified:false};
    const selected=new Map();
-   for(const e of deps.edges){
-    if(!e.affectedVariants.includes(v.path)||!Object.hasOwn(roles,e.role))continue;
+   for(const e of edgeIndex.get(v.path)){
+    if(!Object.hasOwn(roles,e.role))continue;
     if(e.status!=='matched'){
      v.missingInputs.push({from:e.from,reference:e.reference,target:e.target,role:e.role,status:e.status,position:e.position});
      continue;

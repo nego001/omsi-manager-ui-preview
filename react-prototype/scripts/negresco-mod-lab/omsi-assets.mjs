@@ -1,5 +1,6 @@
 // F4.05A.7: bounded static asset metrics; no allocation of decoded data or runtime benchmarks.
 import {createHash} from 'node:crypto';
+import {indexVariantRows} from './omsi-variant-index.mjs';
 import {scopedInventory as inventoryFixtureOmsiMod} from './omsi-evidence-scope.mjs';
 import {scopedDependencies as analyzeFixtureOmsiDependencies} from './omsi-evidence-scope.mjs';
 import {inspectIncrementalFixtureAsset} from './omsi-incremental.mjs';
@@ -89,7 +90,8 @@ export function analyzeFixtureOmsiAssets(input){
     repeatedContentBytes:group[0].size*(group.length-1),affectedVariants,safeToDeleteVerified:false};
    duplicates.push(d);finding('IDENTICAL_ASSET_CONTENT',paths,{sha256:d.sha256,repeatedContentBytes:d.repeatedContentBytes},affectedVariants);
   }
-  const variants=deps.variants.map(v=>({path:v.path,...totals(assets.filter(a=>a.affectedVariants.includes(v.path))),runtimeMemoryVerified:false}));
+  const assetIndex=indexVariantRows(deps.variants.map(v=>v.path),assets);
+  const variants=deps.variants.map(v=>({path:v.path,...totals(assetIndex.get(v.path)),runtimeMemoryVerified:false}));
   const body={schema:'negresco.omsi-assets-fixture.v1',scope:x.scope,packagePath:x.packagePath,inventoryDigest:inv.inventoryDigest,dependencyDigest:deps.analysisDigest,
    thresholds:t,summary:{...totals(assets),duplicateGroups:duplicates.length,findings:findings.length,unreachedAssets:assets.filter(a=>a.reachability==='not-reached').length},
    assets,duplicates,variants,findings,estimatePolicy:'geometry-32-byte-vertex-and-triangle-indices; texture-RGBA8-per-declared-level; audio-hypothetical-PCM16',

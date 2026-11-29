@@ -1,5 +1,6 @@
 // F4.05A.9: bounded consolidation of independently derived synthetic evidence.
 import {createHash} from 'node:crypto';
+import {indexVariantRows} from './omsi-variant-index.mjs';
 import {withFixtureEvidenceScope} from './omsi-evidence-scope.mjs';
 import {scopedInventory as inventoryFixtureOmsiMod} from './omsi-evidence-scope.mjs';
 import {scopedDependencies as analyzeFixtureOmsiDependencies} from './omsi-evidence-scope.mjs';
@@ -69,9 +70,10 @@ function derive(input){
   diagnostics.diagnostics.forEach((d,i)=>add('diagnostics',i,d.code,d.severity,d.origins.map(o=>o.path),d.affectedVariants));
   assets.findings.forEach((f,i)=>add('assets',i,f.code,'review',f.paths,f.affectedVariants));
   physics.findings.forEach((f,i)=>add('physics',i,f.code,'review',[f.path],f.affectedVariants));
+  const reviewIndex=indexVariantRows(roots,reviewItems);
   const variants=roots.map((path,i)=>({path,dependencySummary:dependencies.variants[i],scriptStatus:scripts.variants[i].status,
    diagnosticCount:diagnostics.variants[i].diagnosticCount,assetSummary:assets.variants[i],numericSummary:physics.variants[i],
-   reviewItemCount:reviewItems.filter(f=>f.affectedVariants.includes(path)).length,compatibilityVerified:false}));
+   reviewItemCount:reviewIndex.get(path).length,compatibilityVerified:false}));
   const summary={variants:roots.length,inventory:inventory.summary,dependencies:dependencies.summary,scripts:scripts.summary,
    diagnostics:diagnostics.summary,assets:assets.summary,physics:physics.summary,reviewItems:reviewItems.length,
    unassignedReviewItems:reviewItems.filter(f=>f.affectedVariants.length===0).length};
