@@ -1,0 +1,7 @@
+# F4.04A.10 — Offline admission gateway and consolidation
+
+Verified baseline: F4.04A.9 revision 02f605a570e5b3c0c9f9ddf55a643ddb05c7c416 run 46217298727, 191/191 Linux and Windows (382 total), no failure, skip or cancellation. Combined run 46217304625 Linux passed; Windows 384/385 failed at explicit AppContainer loopback denial (restricted-exit-83:0:audit-no-events:controls-passed). Core matrix failed. Previous Linux packaged renderer evidence refusal remains unresolved.
+
+The gateway accepts only one exact bounded canonical admission message for a synthetic diagnostic lab. It cannot accept real scope, caller-supplied evidence, authority flags or policy overrides. It creates a fixed bounded audited registry and exposes inspection and closure. The lab is an in-process trusted fixture; the gateway is not an OS boundary and does not prevent direct imports by trusted developers. No production decision path exists. Its status always denies production admission, native isolation, transport and release. All nine prior layers are retained; 21 new tests (212 per platform, 424 total expected). The adversarial generators are test-only.
+
+F4.04 closure is limited to offline contracts, contingent on CI. Real IPC remains blocked until independently verified native isolation and network denial, Linux renderer evidence, sender identity, threat model, and production transport review. F4.05 may only use synthetic fixtures while these gates are unresolved. No Electron/preload changes, real files, native execution, networking, persistence, merge or release.
