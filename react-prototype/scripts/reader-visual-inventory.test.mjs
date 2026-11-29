@@ -14,7 +14,7 @@ function png(width=300,height=100){
  Buffer.from('0000000049454e44ae426082','hex').copy(b,33);
  return b;
 }
-const report=()=>({errors:[],stats:{expected:10,unexpected:0,flaky:0,skipped:0},suites:[{specs:EXPECTED_TITLES.map(title=>({title,file:'synthetic-runtime-evidence-ui.spec.ts',ok:true,tests:[{projectName:'chromium',expectedStatus:'passed',status:'expected',results:[{status:'passed',retry:0}]}]}))}]});
+const report=()=>({errors:[],stats:{expected:EXPECTED_TITLES.length,unexpected:0,flaky:0,skipped:0},suites:[{specs:EXPECTED_TITLES.map(title=>({title,file:'synthetic-runtime-evidence-ui.spec.ts',ok:true,tests:[{projectName:'chromium',expectedStatus:'passed',status:'expected',results:[{status:'passed',retry:0}]}]}))}]});
 function fixture(t){
  const base=mkdtempSync(join(tmpdir(),'reader-visual-fixture-'));
  t.after(()=>rmSync(base,{recursive:true,force:true}));
@@ -29,7 +29,7 @@ function fixture(t){
 }
 test('same revision and locked dependency inventory verifies 16 synthetic captures without native or visual appearance approval',t=>{
  const {linux,win32}=fixture(t);
- assert.deepEqual(verifyPair(linux,win32,revision,lockSha256),{schema:1,revision,lockSha256,platforms:['linux','win32'],screenshots:16,visualTests:20,operationalAuthorization:false,nativeIsolationVerified:false,visualAppearanceReviewed:false});
+ assert.deepEqual(verifyPair(linux,win32,revision,lockSha256),{schema:1,revision,lockSha256,platforms:['linux','win32'],screenshots:16,visualTests:EXPECTED_TITLES.length*2,operationalAuthorization:false,nativeIsolationVerified:false,visualAppearanceReviewed:false});
 });
 for(const [label,mutate] of [
  ['missing capture',root=>rmSync(join(root,'captures',expected[0]))],

@@ -2,7 +2,7 @@ import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
-import {verifyReaderVisualReport} from './verify-reader-visual-report.mjs';
+import {verifyReaderVisualReport,EXPECTED_TITLES} from './verify-reader-visual-report.mjs';
 
 export const expected=Object.freeze(['dashboard','events','report','resources'].flatMap(kind=>[800,1440].map(width=>'reader-'+kind+'-'+width+'.png')).sort());
 const fail=code=>{throw Error('READER_VISUAL_INVENTORY_'+code);};
@@ -50,7 +50,7 @@ export function verifyPair(linux,windows,revision,lockSha256){
   const current=makeInventory(root,{revision,platform,lockSha256});
   if(JSON.stringify(received)!==JSON.stringify(current))fail('RECEIPT_MISMATCH');
  }
- return {schema:1,revision,lockSha256,platforms:['linux','win32'],screenshots:16,visualTests:20,operationalAuthorization:false,nativeIsolationVerified:false,visualAppearanceReviewed:false};
+ return {schema:1,revision,lockSha256,platforms:['linux','win32'],screenshots:16,visualTests:EXPECTED_TITLES.length*2,operationalAuthorization:false,nativeIsolationVerified:false,visualAppearanceReviewed:false};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  const [mode,a,b]=process.argv.slice(2);

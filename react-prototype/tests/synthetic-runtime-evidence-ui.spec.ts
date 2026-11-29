@@ -228,3 +228,94 @@ test('dashboard keeps local tab state across navigation and resets scenario-spec
   await panel.screenshot({path:testInfo.outputPath('reader-dashboard-'+width+'.png'),animations:'disabled'});
  }
 });
+
+test('reader quality audit checks contrast and text size across all scenario panels',async({page})=>{
+ const {panel}=await openPreview(page);
+ const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ const tabs=panel.getByRole('tablist',{name:'Painéis do Intelligent Reader'});
+ for(const scenario of ['missing','network','cpu','quarantine','complete']){
+  await chooser.selectOption(scenario);
+  for(const label of ['Segurança','Recursos','Eventos','Relatórios']){
+   await tabs.getByRole('tab',{name:label,exact:true}).click();
+   const active=panel.getByRole('tabpanel',{name:label,exact:true});
+   const audit=await active.evaluate(root=>{
+    const parse=(value:string)=>{
+     const m=value.match(/^rgba?\(([^)]+)\)$/);
+     if(!m)return null;
+     const p=m[1].split(',').map(Number);
+     return p.length===3?[...p,1]:p.length===4?p:null;
+    };
+    const luminance=(rgb:number[])=>rgb.slice(0,3).map(v=>v/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[0.2126,0.7152,0.0722][i],0);
+    const failures:string[]=[];
+    let checked=0;
+    for(const el of root.querySelectorAll('h4,h5,li,dt,dd,small,p,button,th,td,.reader-event-index,.reader-event-severity')){
+     if(!el.getClientRects().length||!el.textContent?.trim())continue;
+     const style=getComputedStyle(el);
+     const fg=parse(style.color);
+     let bg:number[]|null=null;
+     let parent:Element|null=el;
+     while(parent){
+      const s=getComputedStyle(parent),color=parse(s.backgroundColor);
+      if(s.backgroundImage!=='none'){bg=null;break;}
+      if(color&&color[3]===1){bg=color;break;}
+      if(color&&color[3]!==0){bg=null;break;}
+      parent=parent.parentElement;
+     }
+     if(!fg||fg[3]!==1||!bg){failures.push('unsupported color: '+el.tagName);continue;}
+     const a=luminance(fg),b=luminance(bg),ratio=(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+     const size=parseFloat(style.fontSize);
+     checked++;
+     if(ratio<4.5||size<12)failures.push(el.tagName+' contrast='+ratio.toFixed(2)+' size='+size);
+    }
+    return {checked,failures};
+   });
+   expect(audit.checked).toBeGreaterThan(0);
+   expect(audit.failures,scenario+' '+label).toEqual([]);
+  }
+ }
+});
+test('reader quality audit checks control dimensions and horizontal containment',async({page})=>{
+ const {panel}=await openPreview(page);
+ const tabs=panel.getByRole('tablist',{name:'Painéis do Intelligent Reader'});
+ await panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'}).selectOption('quarantine');
+ for(const width of [800,1024,1440]){
+  await page.setViewportSize({width,height:1000});
+  for(const label of ['Segurança','Recursos','Eventos','Relatórios']){
+   await tabs.getByRole('tab',{name:label,exact:true}).click();
+   const active=panel.getByRole('tabpanel',{name:label,exact:true});
+   expect(await active.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+   const controls=await panel.locator('button:visible,select:visible').evaluateAll(elements=>elements.map(el=>{
+    const r=el.getBoundingClientRect();return {w:r.width,h:r.height,text:el.textContent?.trim()||el.getAttribute('aria-label')};
+   }));
+   expect(controls.length).toBeGreaterThanOrEqual(5);
+   for(const control of controls){
+    expect(control.w,control.text||'control').toBeGreaterThanOrEqual(24);
+    expect(control.h,control.text||'control').toBeGreaterThanOrEqual(44);
+   }
+   await expect(panel.getByRole('status')).toContainText('Acesso real bloqueado');
+  }
+ }
+});
+test('reader quality audit checks focus visibility and tab relationships',async({page})=>{
+ const {panel}=await openPreview(page);
+ const tabs=panel.getByRole('tablist',{name:'Painéis do Intelligent Reader'});
+ const security=tabs.getByRole('tab',{name:'Segurança'});
+ await security.focus();
+ for(let i=0;i<4;i++){
+  const active=tabs.locator('[aria-selected=true]');
+  await expect(active).toBeFocused();
+  const ids=await active.evaluate(el=>({tab:el.id,panel:el.getAttribute('aria-controls')}));
+  const visible=panel.getByRole('tabpanel');
+  await expect(visible).toHaveAttribute('id',ids.panel!);
+  await expect(visible).toHaveAttribute('aria-labelledby',ids.tab);
+  expect(await active.evaluate(el=>{const s=getComputedStyle(el);return s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=2;})).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect(visible).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(active).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+ }
+ await expect(security).toBeFocused();
+ await expect(panel).toHaveAttribute('data-operations-enabled','false');
+ await expect(panel).toHaveAttribute('data-runtime-connected','false');
+});

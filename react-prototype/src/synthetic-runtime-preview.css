@@ -40,3 +40,12 @@
 .reader-dashboard-panel[hidden]{display:none!important}
 .reader-dashboard-panel>h4{font-size:14px;margin:14px 0 8px}
 .reader-dashboard-panel>.reader-resource-preview{margin-top:10px}
+
+/* F4.03A.8: scoped readable typography and visible keyboard focus. */
+.reader-runtime-dashboard{color:#e7effb}
+.reader-runtime-dashboard .reader-dashboard-panel,.reader-runtime-dashboard .reader-resource-preview{color:#e7effb}
+.reader-runtime-dashboard .reader-resource-grid small,.reader-runtime-dashboard .reader-event-index,.reader-runtime-dashboard .reader-event-severity,.reader-runtime-dashboard .reader-report-json pre{font-size:12px}
+.reader-runtime-dashboard .reader-dashboard-tabs button,.reader-runtime-dashboard .reader-event-filters button{min-height:44px;min-width:24px;font-size:13px}
+.reader-runtime-dashboard select{min-height:44px;min-width:24px;font-size:13px;color:#f1f5fb}
+.reader-runtime-dashboard button:focus-visible,.reader-runtime-dashboard select:focus-visible,.reader-runtime-dashboard summary:focus-visible,.reader-runtime-dashboard [role=tabpanel]:focus-visible{outline:2px solid #a5c8fb;outline-offset:3px}
+.reader-runtime-dashboard .reader-dashboard-panel li{overflow-wrap:anywhere}

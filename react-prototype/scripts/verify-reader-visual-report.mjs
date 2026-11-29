@@ -12,7 +12,10 @@ export const EXPECTED_TITLES=Object.freeze([
  'synthetic report reconciles all domains without claiming verification',
  'report compares scenario declarations and resets reference on scenario change',
  'dashboard keyboard navigation exposes only the selected panel and retains the global safety state',
- 'dashboard keeps local tab state across navigation and resets scenario-specific controls'
+ 'dashboard keeps local tab state across navigation and resets scenario-specific controls',
+ 'reader quality audit checks contrast and text size across all scenario panels',
+ 'reader quality audit checks control dimensions and horizontal containment',
+ 'reader quality audit checks focus visibility and tab relationships'
 ]);
 const fail=code=>{throw Error('READER_VISUAL_REPORT_'+code);};
 export function verifyReaderVisualReport(report){

@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EXPECTED_TITLES,verifyReaderVisualReport} from './verify-reader-visual-report.mjs';
 
-const valid=()=>({errors:[],stats:{expected:10,unexpected:0,flaky:0,skipped:0},suites:[{specs:EXPECTED_TITLES.map(title=>({title,file:'synthetic-runtime-evidence-ui.spec.ts',ok:true,tests:[{projectName:'chromium',expectedStatus:'passed',status:'expected',results:[{status:'passed',retry:0}]}]}))}]});
+const valid=()=>({errors:[],stats:{expected:EXPECTED_TITLES.length,unexpected:0,flaky:0,skipped:0},suites:[{specs:EXPECTED_TITLES.map(title=>({title,file:'synthetic-runtime-evidence-ui.spec.ts',ok:true,tests:[{projectName:'chromium',expectedStatus:'passed',status:'expected',results:[{status:'passed',retry:0}]}]}))}]});
 const specs=r=>r.suites[0].specs;
-test('exact ten visual passes never grant native authorization',()=>{
- assert.deepEqual(verifyReaderVisualReport(valid()),{schema:1,scope:'synthetic-reader-browser-only',passed:10,failed:0,skipped:0,flaky:0,operationalAuthorization:false,nativeIsolationVerified:false});
+test('exact Reader visual passes never grant native authorization',()=>{
+ assert.deepEqual(verifyReaderVisualReport(valid()),{schema:1,scope:'synthetic-reader-browser-only',passed:EXPECTED_TITLES.length,failed:0,skipped:0,flaky:0,operationalAuthorization:false,nativeIsolationVerified:false});
 });
 for(const [name,mutate] of [
  ['missing spec',r=>specs(r).pop()],

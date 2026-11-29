@@ -16,7 +16,7 @@ export default function SyntheticRuntimeEvidencePreview(){
  const tabRefs=useRef<Array<HTMLButtonElement|null>>([]);
  const selected=scenarios[scenario];
  const missing:readonly string[]=selected.missing;
- return <section className="synthetic-gate-lab" role="region"
+ return <section className="synthetic-gate-lab reader-runtime-dashboard" role="region"
   aria-label="Negresco Intelligent Reader: diagnóstico experimental"
   data-demo-only="true" data-operations-enabled="false" data-runtime-connected="false">
   <details>
