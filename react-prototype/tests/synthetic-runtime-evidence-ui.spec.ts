@@ -381,3 +381,64 @@ test('reader dashboard repeated scenario changes reset local state without accum
   }
  }
 });
+
+test('reader final report reconciles every ordered scenario pair without authorization',async({page})=>{
+ test.setTimeout(60000);
+ const {panel}=await openPreview(page);
+ const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ await panel.getByRole('tab',{name:'Relatórios'}).click();
+ const report=panel.getByRole('region',{name:'Relatório de diagnóstico simulado'});
+ const cases=[
+  {id:'missing',label:'Sem evidências',pending:['Leitura nativa','Memória','CPU','Ciclo de vida','Rede e permissões','Recuperação']},
+  {id:'network',label:'Rede Windows inconclusiva',pending:['Rede e permissões']},
+  {id:'cpu',label:'Amostra de CPU inválida',pending:['CPU']},
+  {id:'quarantine',label:'Supervisor em quarentena',pending:['Recuperação']},
+  {id:'complete',label:'Todos os contratos declarados',pending:[]}
+ ];
+ for(const current of cases){
+  await chooser.selectOption(current.id);
+  const summary=report.getByText('Prévia JSON demonstrativa',{exact:true});
+  if(!(await report.locator('pre').isVisible()))await summary.click();
+  for(const reference of cases){
+   await report.getByRole('button',{name:reference.label,exact:true}).click();
+   const json=JSON.parse(await report.locator('pre').innerText());
+   const delta=current.pending.filter(d=>!reference.pending.includes(d)).length+reference.pending.filter(d=>!current.pending.includes(d)).length;
+   expect(json).toMatchObject({schema:'negresco.synthetic-diagnostic.v1',source:'synthetic',scenario:current.id,reference:reference.id,declared:6-current.pending.length,pending:current.pending.length,verified:0,operationsEnabled:false,runtimeConnected:false,comparison:{declared:6-reference.pending.length,pending:reference.pending.length,verified:0,differentDomains:delta}});
+   expect(json.domains.filter((d:{state:string})=>d.state==='pending').map((d:{domain:string})=>d.domain)).toEqual(current.pending);
+   await expect(report.locator('[data-field=verified]')).toHaveText('0/6');
+   await expect(report).toContainText(delta+' de 6 domínios com declaração diferente');
+   await expect(panel).toHaveAttribute('data-operations-enabled','false');
+  }
+ }
+});
+test('reader synthetic controls do not request network data download or change browser storage',async({page})=>{
+ const {panel}=await openPreview(page);
+ const chooser=panel.getByRole('combobox',{name:'Cenário experimental do Intelligent Reader'});
+ const tabs=panel.getByRole('tablist',{name:'Painéis do Intelligent Reader'});
+ const snapshot=()=>page.evaluate(()=>{
+  const entries=(s:Storage)=>Object.keys(s).sort().map(k=>[k,s.getItem(k)]);
+  return {local:entries(localStorage),session:entries(sessionStorage)};
+ });
+ const before=await snapshot();
+ const requests:string[]=[],downloads:string[]=[],errors:string[]=[];
+ page.on('request',req=>{if(['fetch','xhr','eventsource'].includes(req.resourceType()))requests.push(req.resourceType());});
+ page.on('download',d=>downloads.push(d.suggestedFilename()));
+ page.on('pageerror',err=>errors.push(err.name));
+ for(const id of ['missing','network','cpu','quarantine','complete']){
+  await chooser.selectOption(id);
+  for(const label of ['Segurança','Recursos','Eventos','Relatórios']){
+   await tabs.getByRole('tab',{name:label,exact:true}).click();
+   await expect(panel.getByRole('status')).toContainText('Acesso real bloqueado');
+  }
+  const report=panel.getByRole('region',{name:'Relatório de diagnóstico simulado'});
+  await report.getByText('Prévia JSON demonstrativa',{exact:true}).click();
+  await expect(report.locator('pre')).toBeVisible();
+  await report.getByRole('button',{name:'Amostra de CPU inválida',exact:true}).click();
+  await expect(report).toHaveAttribute('data-operations-enabled','false');
+ }
+ expect(await snapshot()).toEqual(before);
+ expect(requests).toEqual([]);
+ expect(downloads).toEqual([]);
+ expect(errors).toEqual([]);
+ await expect(panel).toHaveAttribute('data-runtime-connected','false');
+});

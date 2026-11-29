@@ -17,7 +17,9 @@ export const EXPECTED_TITLES=Object.freeze([
  'reader quality audit checks control dimensions and horizontal containment',
  'reader quality audit checks focus visibility and tab relationships',
  'reader dashboard repeated tab navigation preserves mounted panels and bounded DOM',
- 'reader dashboard repeated scenario changes reset local state without accumulating events'
+ 'reader dashboard repeated scenario changes reset local state without accumulating events',
+ 'reader final report reconciles every ordered scenario pair without authorization',
+ 'reader synthetic controls do not request network data download or change browser storage'
 ]);
 const fail=code=>{throw Error('READER_VISUAL_REPORT_'+code);};
 export function verifyReaderVisualReport(report){

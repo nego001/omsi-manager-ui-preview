@@ -22,3 +22,16 @@ export function domainDeclared(scenario:Scenario,domain:typeof domains[number]){
  const missing:readonly string[]=scenarios[scenario].missing;
  return !missing.includes(domain);
 }
+
+/** Presentation data only. This is not an IPC envelope or an evidence attestation. */
+export function buildSyntheticDiagnostic(scenario:Scenario,reference:Scenario){
+ const active=describeScenario(scenario),other=describeScenario(reference);
+ const differentDomains=domains.filter(domain=>domainDeclared(scenario,domain)!==domainDeclared(reference,domain)).length;
+ return {
+  schema:'negresco.synthetic-diagnostic.v1',source:'synthetic',scenario,reference,
+  declared:active.declared,pending:active.pending,verified:0,
+  operationsEnabled:false,runtimeConnected:false,
+  domains:domains.map(domain=>({domain,state:domainDeclared(scenario,domain)?'declared_unverified':'pending'})),
+  comparison:{declared:other.declared,pending:other.pending,verified:0,differentDomains}
+ } as const;
+}
