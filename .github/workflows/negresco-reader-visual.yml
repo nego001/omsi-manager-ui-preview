@@ -30,6 +30,8 @@ jobs:
           node-version: '22'
       - name: Verify report admission guard
         run: node --test scripts/verify-reader-visual-report.test.mjs
+      - name: Verify visual evidence inventory guard
+        run: node --test scripts/reader-visual-inventory.test.mjs
       - name: Install exact locked dependencies without lifecycle scripts
         run: npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
       - name: Compile React and verify packaged CSP
@@ -46,6 +48,8 @@ jobs:
         run: npx --no-install playwright test tests/synthetic-runtime-evidence-ui.spec.ts --project=chromium --retries=0 --reporter=line,json
       - name: Verify exact test coverage, no skips or flaky passes
         run: node scripts/verify-reader-visual-report.mjs test-results/reader-visual-report.json
+      - name: Bind expected screenshots to the revision and lockfile
+        run: node scripts/reader-visual-inventory.mjs capture test-results test-results/reader-visual-inventory.json
       - name: Upload synthetic visual evidence and test diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -53,8 +57,34 @@ jobs:
           name: reader-visual-${{ matrix.os }}-${{ github.run_id }}
           path: |
             react-prototype/test-results/reader-visual-report.json
+            react-prototype/test-results/reader-visual-inventory.json
             react-prototype/test-results/**/reader-*.png
             react-prototype/test-results/**/trace.zip
             react-prototype/test-results/**/error-context.md
           if-no-files-found: warn
           retention-days: 7
+
+  compare:
+    name: Reconcile Linux and Windows visual evidence
+    needs: visual
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: reader-visual-ubuntu-22.04-${{ github.run_id }}
+          path: visual-evidence/linux
+      - uses: actions/download-artifact@v4
+        with:
+          name: reader-visual-windows-latest-${{ github.run_id }}
+          path: visual-evidence/win32
+      - name: Rehash both inventories and verify same-revision coverage
+        working-directory: react-prototype
+        run: node scripts/reader-visual-inventory.mjs compare ../visual-evidence/linux ../visual-evidence/win32
