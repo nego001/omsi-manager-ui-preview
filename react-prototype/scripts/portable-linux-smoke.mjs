@@ -10,6 +10,7 @@ import {verifyBuildManifest} from './portable-build-manifest.mjs';
 import {verifyPackagedCSPRuntime} from './verify-packaged-csp-runtime.mjs';
 import {verifyHomeLayout} from './desktop-layout-contract.mjs';
 import {probePackagedRendererKernelEvidence,PACKAGED_RENDERER_REFUSAL_REASONS,COMMAND_LINE_SHAPES} from './electron-renderer-kernel-evidence.mjs';
+import {beginRendererActivitySample,finishRendererActivitySample,classifyRendererActivity} from './electron-renderer-activity-correlation.mjs';
 import {observeRendererThreadGroup,classifyWindowSecuritySample} from './electron-renderer-thread-group.mjs';
 import {observeRendererThreadRoles} from './electron-renderer-thread-observation.mjs';
 import {observePackagedRendererLinkage} from './electron-renderer-native-linkage.mjs';
@@ -172,6 +173,30 @@ try{
    webSecurity:p.webSecurity??null,bypassSwitches:['no-sandbox','disable-setuid-sandbox','disable-seccomp-filter-sandbox','no-zygote','single-process','disable-web-security'].map(k=>app.commandLine.hasSwitch(k))};
  });
  const windowSecurity=classifyWindowSecuritySample(configuration);
+ // Actual bounded workload in the already-open synthetic test window, never user content.
+ let activityTrials=null;
+ try{
+  const trials=[];
+  for(let i=0;i<2;i++){
+   const idleStart=await beginRendererActivitySample(packagedMainPid,rendererPid);
+   await new Promise(resolve=>setTimeout(resolve,250));
+   const idle=await finishRendererActivitySample(idleStart,packagedMainPid,rendererPid);
+   const activeStart=await beginRendererActivitySample(packagedMainPid,rendererPid);
+   const completed=await window.evaluate(()=>{
+    const start=performance.now();let value=1,iterations=0;
+    while(performance.now()-start<250&&iterations<50000000){
+     for(let j=0;j<256;j++)value=(Math.imul(value,1664525)+1013904223)|0;
+     iterations+=256;
+    }
+    const elapsed=performance.now()-start;
+    return elapsed>=250&&elapsed<1500&&Number.isInteger(value);
+   });
+   const active=await finishRendererActivitySample(activeStart,packagedMainPid,rendererPid);
+   trials.push({idle,active,workloadCompleted:completed===true});
+  }
+  activityTrials=trials;
+ }catch{}
+
  const linkageAfter=await application.evaluate(({BrowserWindow,app})=>{
   const pid=BrowserWindow.getAllWindows()[0]?.webContents.getOSProcessId();
   const metrics=app.getAppMetrics().filter(m=>m.pid===pid).map(m=>({pid:m.pid,type:m.type,creationTime:m.creationTime}));
@@ -185,6 +210,9 @@ try{
   electronMetricSampleMatched:metricStable,originalGateWaived:false,operationsEnabled:false}));
  console.log('NEGRESCO_RENDERER_THREAD_GROUP',JSON.stringify({scenario:'linux-packaged-main',observation:threadGroup,
   windowSecurity,electronMetricSampleMatched:metricStable,originalGateWaived:false,operationsEnabled:false}));
+ const activity=activityTrials?classifyRendererActivity(activityTrials,metricStable):null;
+ console.log('NEGRESCO_RENDERER_ACTIVITY_CORRELATION',JSON.stringify({scenario:'linux-packaged-main',observation:activity,
+  originalGateWaived:false,operationsEnabled:false}));
  const kernelEvidence=await requireRendererKernelEvidence(rendererSample,'linux-packaged-main');
  // Compare namespace identities only. They never leave the test runner.
  const m48MainRelation=await probeM48NamespaceRelation(packagedMainPid,rendererPid);
