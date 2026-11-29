@@ -1,6 +1,6 @@
 // F4.05A.2: package-level projection of the existing bounded Reader graph.
 import {createHash} from 'node:crypto';
-import {inventoryFixtureOmsiMod} from './omsi-inventory.mjs';
+import {scopedInventory as inventoryFixtureOmsiMod} from './omsi-evidence-scope.mjs';
 import {inspectFixtureDependencyGraphWithPolicy} from '../negresco-reader/dependency-graph.mjs';
 const refuse=()=>{throw Error('NEGRESCO_OMSI_DEPENDENCIES_REFUSED');};
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;

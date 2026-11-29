@@ -1,7 +1,7 @@
 // F4.05A.7: bounded static asset metrics; no allocation of decoded data or runtime benchmarks.
 import {createHash} from 'node:crypto';
-import {inventoryFixtureOmsiMod} from './omsi-inventory.mjs';
-import {analyzeFixtureOmsiDependencies} from './omsi-dependencies.mjs';
+import {scopedInventory as inventoryFixtureOmsiMod} from './omsi-evidence-scope.mjs';
+import {scopedDependencies as analyzeFixtureOmsiDependencies} from './omsi-evidence-scope.mjs';
 import {inspectFixtureO3d} from '../negresco-reader/o3d.mjs';
 import {inspectFixtureTexture} from '../negresco-reader/texture.mjs';
 import {inspectFixtureAudio} from '../negresco-reader/audio.mjs';

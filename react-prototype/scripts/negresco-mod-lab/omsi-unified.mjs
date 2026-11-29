@@ -1,8 +1,9 @@
 // F4.05A.9: bounded consolidation of independently derived synthetic evidence.
 import {createHash} from 'node:crypto';
-import {inventoryFixtureOmsiMod} from './omsi-inventory.mjs';
-import {analyzeFixtureOmsiDependencies} from './omsi-dependencies.mjs';
-import {analyzeFixtureOmsiCrossScripts} from './omsi-cross-script.mjs';
+import {withFixtureEvidenceScope} from './omsi-evidence-scope.mjs';
+import {scopedInventory as inventoryFixtureOmsiMod} from './omsi-evidence-scope.mjs';
+import {scopedDependencies as analyzeFixtureOmsiDependencies} from './omsi-evidence-scope.mjs';
+import {scopedCrossScripts as analyzeFixtureOmsiCrossScripts} from './omsi-evidence-scope.mjs';
 import {diagnoseFixtureOmsiMod} from './omsi-diagnostics.mjs';
 import {analyzeFixtureOmsiAssets} from './omsi-assets.mjs';
 import {inspectFixtureOmsiPhysics} from './omsi-physics.mjs';
@@ -25,7 +26,9 @@ function verifyDigest(report,key){
  if(typeof digest!=='string'||digest!==hash(body)||report.scope!=='synthetic-fixture'||report.operationsEnabled!==false||report.realReadsPerformed!==false)refuse();
  return digest;
 }
-export function analyzeFixtureOmsiUnified(input){
+export function analyzeFixtureOmsiUnified(input){return profileFixtureOmsiUnified(input).value;}
+export function profileFixtureOmsiUnified(input){return withFixtureEvidenceScope(()=>derive(input));}
+function derive(input){
  try{
   const x=exact(input,['scope','packagePath','files','encoding','textureRoots','thresholds','ranges','limits']);
   const l=exact(x.limits,['maxDependencies','maxScriptReferences','maxScriptFindings','maxDiagnostics','maxAssetFindings','maxDeclarations','maxPoints','maxPhysicsFindings','maxReviewItems','maxReportBytes']);

@@ -1,6 +1,6 @@
 // F4.05A.4: synthetic per-variant symbol scope; no script execution.
 import {createHash} from 'node:crypto';
-import {analyzeFixtureOmsiDependencies} from './omsi-dependencies.mjs';
+import {scopedDependencies as analyzeFixtureOmsiDependencies} from './omsi-evidence-scope.mjs';
 import {analyzeFixtureOmsiScripts} from './omsi-script.mjs';
 const refuse=()=>{throw Error('NEGRESCO_OMSI_CROSS_SCRIPT_REFUSED');};
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;

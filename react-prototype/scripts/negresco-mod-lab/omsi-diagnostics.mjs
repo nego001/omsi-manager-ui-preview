@@ -1,7 +1,7 @@
 // F4.05A.5: deterministic manual recommendations from re-derived fixture evidence.
 import {createHash} from 'node:crypto';
-import {analyzeFixtureOmsiDependencies} from './omsi-dependencies.mjs';
-import {analyzeFixtureOmsiCrossScripts} from './omsi-cross-script.mjs';
+import {scopedDependencies as analyzeFixtureOmsiDependencies} from './omsi-evidence-scope.mjs';
+import {scopedCrossScripts as analyzeFixtureOmsiCrossScripts} from './omsi-evidence-scope.mjs';
 const refuse=()=>{throw Error('NEGRESCO_OMSI_DIAGNOSTICS_REFUSED');};
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');

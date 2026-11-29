@@ -1,6 +1,6 @@
 // F4.05A.8: numeric constant and curve evidence, not physics simulation.
 import {createHash} from 'node:crypto';
-import {analyzeFixtureOmsiDependencies} from './omsi-dependencies.mjs';
+import {scopedDependencies as analyzeFixtureOmsiDependencies} from './omsi-evidence-scope.mjs';
 const refuse=()=>{throw Error('NEGRESCO_OMSI_PHYSICS_REFUSED');};
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const numeric=v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1e12;

@@ -1,8 +1,9 @@
 // F4.05A.6: compare bounded synthetic revisions, never certify a repair.
 import {createHash} from 'node:crypto';
+import {withFixtureEvidenceScope} from './omsi-evidence-scope.mjs';
 import {diagnoseFixtureOmsiMod} from './omsi-diagnostics.mjs';
-import {analyzeFixtureOmsiDependencies} from './omsi-dependencies.mjs';
-import {analyzeFixtureOmsiCrossScripts} from './omsi-cross-script.mjs';
+import {scopedDependencies as analyzeFixtureOmsiDependencies} from './omsi-evidence-scope.mjs';
+import {scopedCrossScripts as analyzeFixtureOmsiCrossScripts} from './omsi-evidence-scope.mjs';
 const refuse=()=>{throw Error('NEGRESCO_OMSI_REVISION_REFUSED');};
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -29,7 +30,9 @@ function group(rows,key,value){
  return m;
 }
 const fingerprint=d=>JSON.stringify({code:d.code,paths:d.origins.map(o=>o.path),detail:d.detail});
-export function compareFixtureOmsiRevisions(input){
+export function compareFixtureOmsiRevisions(input){return profileFixtureOmsiRevisions(input).value;}
+export function profileFixtureOmsiRevisions(input){return withFixtureEvidenceScope(()=>derive(input));}
+function derive(input){
  try{
   const x=exact(input,['scope','packagePath','before','after','encoding','textureRoots','limits']);
   const l=exact(x.limits,['maxDependencies','maxScriptReferences','maxScriptFindings','maxDiagnostics','maxChanges','maxReportBytes']);
