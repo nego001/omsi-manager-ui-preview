@@ -10,6 +10,7 @@ on:
       - 'react-prototype/scripts/controlled-ipc*.mjs'
       - 'react-prototype/scripts/controlled-read*.mjs'
       - 'react-prototype/scripts/controlled-analysis*.mjs'
+      - 'react-prototype/scripts/controlled-adversarial*.mjs'
       - 'react-prototype/scripts/negresco-mod-lab/**'
       - 'react-prototype/scripts/negresco-reader/**'
       - 'react-prototype/scripts/negresco-core/runtime-read-policy.mjs'
@@ -39,7 +40,7 @@ jobs:
         with:
           node-version: '22'
       - name: Preserve strict renderer gate and supplemental diagnostic contracts
-        run: node --test react-prototype/scripts/electron-renderer-kernel-evidence.test.mjs react-prototype/scripts/electron-renderer-refusal-diagnostic.test.mjs react-prototype/scripts/windows-blocking-diagnostic.test.mjs react-prototype/scripts/native-refusal-reconciliation.test.mjs react-prototype/scripts/operational-admission.test.mjs react-prototype/scripts/controlled-ipc.test.mjs react-prototype/scripts/controlled-read.test.mjs react-prototype/scripts/controlled-analysis.test.mjs
+        run: node --test react-prototype/scripts/electron-renderer-kernel-evidence.test.mjs react-prototype/scripts/electron-renderer-refusal-diagnostic.test.mjs react-prototype/scripts/windows-blocking-diagnostic.test.mjs react-prototype/scripts/native-refusal-reconciliation.test.mjs react-prototype/scripts/operational-admission.test.mjs react-prototype/scripts/controlled-ipc.test.mjs react-prototype/scripts/controlled-read.test.mjs react-prototype/scripts/controlled-analysis.test.mjs react-prototype/scripts/controlled-adversarial.test.mjs
       - name: Observe disposable Windows blocking connect
         if: runner.os == 'Windows'
         run: node react-prototype/scripts/windows-blocking-diagnostic-cli.mjs
@@ -53,3 +54,5 @@ jobs:
         run: node react-prototype/scripts/controlled-read-cli.mjs
       - name: Verify controlled read to unified analysis on three workloads
         run: node react-prototype/scripts/controlled-analysis-cli.mjs
+      - name: Exercise fixed adversarial integration cases
+        run: node react-prototype/scripts/controlled-adversarial-cli.mjs
