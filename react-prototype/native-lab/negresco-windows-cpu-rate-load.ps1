@@ -106,8 +106,9 @@ public static class NegrescoWindowsCpuRateLoad {
     Need(false,"ready-exit-"+exit);
    }
    long[] before=Sample(child.process,"before");
-   // Target approximately 0.1 logical core, accounting for host CPU count.
-   uint limitedRate=1000/processors;
+   // Target approximately 0.2 logical core to reduce zero-accounting samples.
+   // Still require positive measured CPU and the original differential bound.
+   uint limitedRate=2000/processors;
    Cap(job,limitedRate);
    long[] limited=Sample(child.process,"limited");
    Cap(job,10000);
