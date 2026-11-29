@@ -26,4 +26,4 @@ jobs:
         with:
           node-version: '22'
       - name: Synthetic OMSI inventory contracts
-        run: node --test react-prototype/scripts/negresco-mod-lab/omsi-inventory.test.mjs react-prototype/scripts/negresco-mod-lab/omsi-dependencies.test.mjs
+        run: node --test react-prototype/scripts/negresco-mod-lab/omsi-inventory.test.mjs react-prototype/scripts/negresco-mod-lab/omsi-dependencies.test.mjs react-prototype/scripts/negresco-mod-lab/omsi-script.test.mjs
