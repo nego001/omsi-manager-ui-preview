@@ -25,4 +25,4 @@ jobs:
         with:
           node-version: '22'
       - name: Offline synthetic wire protocol contracts
-        run: node --test react-prototype/scripts/negresco-ipc-lab/fixture-protocol.test.mjs react-prototype/scripts/negresco-ipc-lab/fixture-session.test.mjs
+        run: node --test react-prototype/scripts/negresco-ipc-lab/fixture-protocol.test.mjs react-prototype/scripts/negresco-ipc-lab/fixture-session.test.mjs react-prototype/scripts/negresco-ipc-lab/fixture-auth.test.mjs
