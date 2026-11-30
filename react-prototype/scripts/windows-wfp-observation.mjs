@@ -1,0 +1,42 @@
+// F4.09A.2: read-only WFP event correlation, not native qualification.
+import {validateWinsockProgress} from './windows-winsock-progress.mjs';
+const refuse=()=>{throw Error('NEGRESCO_WINDOWS_WFP_OBSERVATION_REFUSED');};
+function exact(v,keys){
+ if(!v||Object.getPrototypeOf(v)!==Object.prototype||Reflect.ownKeys(v).length!==keys.length)refuse();
+ const out={};for(const k of keys){const d=Object.getOwnPropertyDescriptor(v,k);if(!d||!d.enumerable||!Object.hasOwn(d,'value'))refuse();out[k]=d.value;}return out;
+}
+function audit(v){
+ const x=exact(v,['state','allowed','blocked']);
+ if(!['unavailable','no-events','no-matching-fixture','query-limit','matched'].includes(x.state)||
+ ![x.allowed,x.blocked].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=32)||
+ x.allowed+x.blocked>32||(x.state==='matched')!==(x.allowed+x.blocked>0))refuse();
+ return Object.freeze(x);
+}
+const baseKeys=['schema','scope','outcome','progress','directWinsockWorker','positiveBefore','positiveAfter','appContainerTokenVerified','zeroCapabilitiesVerified','profileSidVerified','restrictedListenerUnreached','profileDeleteSucceeded','temporaryFilesRemoved','explicitWriteHandleListConfigured','readHandleNotInheritable','pipeWriterClosedBeforeResume','firewallChanged','auditPolicyChanged','originalGateWaived','allNetworkDeniedVerified','operationsEnabled','realReadsPerformed'];
+const auditKeys=['auditBefore','auditRestricted','auditAfter','existingSecurityLogOnly','eventIdentityMatchIncludesPathSuffix','rawEventDataExposed'];
+export function validateWfpObservation(input){
+ try{
+  const v=exact(input,[...baseKeys,...auditKeys]);
+  if(v.schema!=='NEGRESCO_WINDOWS_WFP_OBSERVATION_V1'||v.existingSecurityLogOnly!==true||
+   v.eventIdentityMatchIncludesPathSuffix!==true||v.rawEventDataExposed!==false)refuse();
+  const raw=Object.fromEntries(baseKeys.map(k=>[k,v[k]]));
+  raw.schema='NEGRESCO_WINDOWS_WINSOCK_PROGRESS_V1';
+  const worker=validateWinsockProgress(raw);
+  const before=audit(v.auditBefore),restricted=audit(v.auditRestricted),after=audit(v.auditAfter);
+  const controls=before.allowed>0&&before.blocked===0&&after.allowed>0&&after.blocked===0;
+  const contradictory=before.blocked>0||after.blocked>0||restricted.allowed>0;
+  const category=contradictory?'mixed-or-conflicting-filtering-records':
+   restricted.blocked>0&&controls?'matched-block-record-with-positive-audit-controls':
+   restricted.blocked>0?'matched-block-record-without-complete-audit-controls':
+   [before,restricted,after].some(x=>x.state==='query-limit')?'bounded-query-incomplete':
+   [before,restricted,after].some(x=>x.state==='unavailable')?'audit-unavailable':
+   controls?'positive-audit-controls-without-restricted-block-record':'no-correlated-block-record';
+  return Object.freeze({schema:v.schema,scope:v.scope,worker,
+   auditBefore:before,auditRestricted:restricted,auditAfter:after,category,
+   matchedBlockRecordReported:restricted.blocked>0,positiveAuditControlsMatched:controls,
+   existingSecurityLogOnly:true,eventIdentityMatchIncludesPathSuffix:true,
+   rawEventDataExposed:false,fullExecutablePathIndependentlyVerified:false,
+   auditProvenanceIndependentlyVerified:false,originalGatePassed:false,
+   nativeIsolationVerified:false,productionAdmissionAvailable:false,operationsEnabled:false});
+ }catch{refuse();}
+}
