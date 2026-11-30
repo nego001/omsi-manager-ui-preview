@@ -59,7 +59,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "dedicated Sound Studio preserves local edit and multitrack sessions across tool and app navigation",
  "local OMSI inspector reads selected CFG references without resolving paths or executing commands",
  "local OMSI dependency resolver verifies selected folder CFG identity and matched WAV bytes",
- "local OMSI RPM designer evaluates verified loop layers and blocks conditional audition"
+ "local OMSI RPM designer evaluates verified loop layers and blocks conditional audition",
+ "local OMSI configuration editor drafts numeric layer changes and preserves opaque original text"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');

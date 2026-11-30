@@ -47,3 +47,7 @@ Browser directory picker, explicit root containing same named CFG and identical 
 ## R04.3 — real loop RPM preview
 
 Strict supported subset of verified local loopsound layers: same pitch variable, exact-rate PCM16, monotone volume curves of that variable, linear interpolation and proportional playback rate. Unknown commands, triggers, conditions and malformed curves refuse audition; 3D/direction/viewpoint ignored explicitly. Max four layers and 16 MiB selected audio; explicit preparation revalidates CFG and matched audio. Web Audio loop nodes update rate and normalized monitor gain while moving RPM; rate range 0.125–4, monitor sum ≤0.25. No game engine emulation, loop seam repair, script execution, CFG editing or physical listening validation. Three Core tests and one browser preparation/parameter contract; exact library count 37. CI pending.
+
+## R04.4 — numeric configuration draft editor
+
+Existing recognized numeric fields only: volume, declared sample rate, pitch reference, curve X/Y, existing condition values/relation codes. Bounded 512 patches, exact line targeting, validated numeric domain and strictly increasing curve X. Preserves decoded original line separators, untouched text and unknown directives; legacy text draft is not a byte-preserving encoded export. Original bytes remain unchanged. Draft separate from RPM audition; no new directives, variable edits, semantic condition execution, file export or game write. Three Core and one browser contract; exact library count 38. CI pending.

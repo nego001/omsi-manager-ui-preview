@@ -650,3 +650,17 @@ test('local OMSI RPM designer evaluates verified loop layers and blocks conditio
  await s.getByRole('slider',{name:'Rotação simulada OMSI'}).fill('1800');await expect(s.getByTestId('rpm-layer-1')).toHaveText('1.500× · ganho 0.000');
  await s.getByRole('button',{name:'Preparar WAVs para prévia RPM'}).click();await expect(s.getByTestId('local-rpm-prepared')).toHaveText('1 camada(s) preparada(s)');await expect(s.getByRole('button',{name:'Ouvir motor por RPM'})).toBeEnabled();
 });
+
+test('local OMSI configuration editor drafts numeric layer changes and preserves opaque original text',async({page})=>{
+ await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Sound Studio',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByRole('button',{name:'Projeto OMSI',exact:true}).click();await s.getByText('Trabalhar com áudio real',{exact:true}).click();await s.getByText('Inspecionar sound.cfg real',{exact:true}).click();
+ const content='[loopsound]\nlow.wav\n48000\nrpm\n1200\n1\n[conditionSingle]\nrpm\n600\n5\n[unknown]\nopaque\n';
+ await s.getByLabel('Selecionar configuração OMSI',{exact:true}).setInputFiles({name:'sound.cfg',mimeType:'text/plain',buffer:Buffer.from(content)});
+ await s.getByText('Editar volume, pitch e condições',{exact:true}).click();
+ await s.getByLabel('Parâmetro CFG linha 6',{exact:true}).fill('0.5');await s.getByLabel('Parâmetro CFG linha 5',{exact:true}).fill('1500');await s.getByLabel('Parâmetro CFG linha 9',{exact:true}).fill('800');
+ await s.getByRole('button',{name:'Gerar rascunho CFG'}).click();await expect(s.getByTestId('local-omsi-draft-summary')).toContainText('3 alteração(ões)');
+ await expect(s.getByLabel('Rascunho CFG OMSI')).toHaveValue(content.replace('1200\n1','1500\n0.5').replace('600\n5','800\n5'));
+ await s.getByRole('button',{name:'Mostrar CFG original'}).click();await expect(s.getByLabel('Conteúdo original CFG')).toHaveValue(content);
+ await s.getByLabel('Parâmetro CFG linha 10',{exact:true}).fill('9');await s.getByRole('button',{name:'Gerar rascunho CFG'}).click();await expect(s.getByTestId('local-omsi-draft-summary')).toHaveCount(0);
+ await expect(s.getByRole('button',{name:'Salvar no jogo (bloqueado)'})).toBeDisabled();
+});
