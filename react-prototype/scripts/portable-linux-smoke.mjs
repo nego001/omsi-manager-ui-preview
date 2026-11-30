@@ -248,6 +248,39 @@ try{
  console.log('NEGRESCO_RENDERER_ROLE_CONTROLS',JSON.stringify({scenario:'linux-packaged-main',observation:roleControls,originalGateWaived:false,operationsEnabled:false}));
 
 
+ // F4.09A.7: collect existing M48/M49 observations even if the strict gate refuses.
+ // These are separately labelled diagnostic observations, not M47/M48/M49 qualification.
+ let preGateKernelContext=null;
+ try{
+  const proof=await beginM50ProcessPair(packagedMainPid,rendererPid);
+  const sample=()=>application.evaluate(({BrowserWindow,app})=>{
+   const pid=BrowserWindow.getAllWindows()[0]?.webContents.getOSProcessId();
+   return {mainPid:process.pid,pid,metrics:app.getAppMetrics().filter(m=>m.pid===pid)
+    .map(m=>({pid:m.pid,type:m.type,creationTime:m.creationTime}))};
+  });
+  const before=await sample();
+  const [namespaces,privileges]=await Promise.all([
+   probeM48NamespaceRelation(packagedMainPid,rendererPid).catch(()=>null),
+   probeM49RendererPrivilegeStatus(rendererPid).catch(()=>null)
+  ]);
+  const after=await sample();
+  const continuity=await finishM50ProcessPair(proof,packagedMainPid,rendererPid);
+  const metricMatched=before.mainPid===packagedMainPid&&before.pid===rendererPid&&
+   matchedTabMetricPair({mainPid:packagedMainPid,...rendererSample},before)&&matchedTabMetricPair(before,after);
+  if(metricMatched&&continuity.mainKernelBirthMarkerMatched&&continuity.rendererKernelBirthMarkerMatched&&continuity.opaqueOneTimeProofConsumed){
+   preGateKernelContext={
+    namespaces,privileges,metricMatched:true,sampledContinuityMatched:true,
+    namespaceLinksComplete:namespaces!==null&&namespaces.userNamespace!=='unavailable'&&namespaces.mountNamespace!=='unavailable',
+    expectedPrivilegeCategories:privileges!==null&&privileges.effectiveCapabilities==='none'&&privileges.permittedCapabilities==='none'&&
+     privileges.ambientCapabilities==='none'&&privileges.tracer==='not-traced'&&privileges.seccompFilters==='positive'
+   };
+  }
+ }catch{}
+ console.log('NEGRESCO_RENDERER_PRE_GATE_KERNEL_CONTEXT',JSON.stringify({
+  schema:'NEGRESCO_RENDERER_PRE_GATE_KERNEL_CONTEXT_V1',scenario:'linux-packaged-main',observation:preGateKernelContext,
+  originalGateWaived:false,rendererIdentityCertified:false,namespaceIsolationCertified:false,fullElectronSandboxCertified:false,
+  rawProcessDataExposed:false,operationsEnabled:false
+ }));
  const kernelEvidence=await requireRendererKernelEvidence(rendererSample,'linux-packaged-main');
  // Compare namespace identities only. They never leave the test runner.
  const m48MainRelation=await probeM48NamespaceRelation(packagedMainPid,rendererPid);
