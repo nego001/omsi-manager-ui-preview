@@ -81,3 +81,17 @@ test('comparison shows actual directional rule and evidence changes in both dire
  await expect(comparison.getByTestId('fixture-comparison-gate')).not.toHaveText(gate);
  await expect(comparison).toHaveAttribute('data-operations-enabled','false');
 });
+
+test('persisted demonstration labels migrated history as a lower bound, not live storage',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const lab=page.getByRole('region',{name:'Biblioteca inteligente fictícia'});
+ await lab.getByText('Explorar análises de demonstração',{exact:true}).click();
+ await expect(lab.getByTestId('fixture-library-storage')).toHaveText('SQLite V3 · 6 snapshots · 7 ocorrências registradas');
+ await expect(lab.getByText('Não há banco ativo no aplicativo.',{exact:false})).toBeVisible();
+ await lab.getByText('Ver detalhes da fonte fictícia aaaaaaaa',{exact:true}).click();
+ const details=lab.getByRole('region',{name:'Detalhes fictícios aaaaaaaa'});
+ await expect(details.getByText('Histórico anterior incompleto; contagem mínima registrada.')).toBeVisible();
+ await expect(details.getByText('2 ocorrência(s) registrada(s)',{exact:false})).toBeVisible();
+ await expect(lab).toHaveAttribute('data-operations-enabled','false');
+});

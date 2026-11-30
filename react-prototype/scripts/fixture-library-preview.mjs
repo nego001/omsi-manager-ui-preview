@@ -1,7 +1,7 @@
 // Build/dev server only: project fixed synthetic snapshots into browser-safe data.
 import {compareFixtureSnapshots} from './negresco-core/fixture-snapshot-comparison.mjs';
-import {queryFixtureLibrary} from './negresco-core/fixture-library-query.mjs';
-import {MODULES,createFixtureSnapshot} from './negresco-core/snapshot.mjs';
+import {createFixtureDatabaseLab} from './negresco-core/database.mjs';
+import {MODULES} from './negresco-core/snapshot.mjs';
 const fixture=(sourceDigest,game,gate='fixture-pass')=>({scope:'synthetic-fixture',sourceDigest,gate,
  observations:MODULES.map(moduleId=>({moduleId,ruleVersion:'1.0.0',sourceDigest,state:'complete',
  evidence:moduleId==='definitions'?[{game,signal:'format-specific'}]:[]}))});
@@ -12,29 +12,41 @@ export function buildFixtureLibraryPreview(){
  divergent.observations[0].ruleVersion='2.0.0';
  divergent.observations[2].evidence=[{game:'ats',signal:'declared'}];
  const inputs=[a,a,b,c,d,divergent,e];
- const snapshots=new Map(inputs.map(input=>{const s=createFixtureSnapshot(input);return [s.snapshotId,s];}));
- const rawInputs=new Map(inputs.map(input=>[createFixtureSnapshot(input).snapshotId,input]));
+ const db=createFixtureDatabaseLab();
+ try{
+ // V2 discarded one duplicate; the V3 count is a lower bound, not invented history.
+ db.open(2);db.putBatch([a,a]);db.close();
+ db.open(3);db.putBatch(inputs.slice(1));db.close();
+ const reopened=db.open(3);
+ if(reopened.snapshotCount!==6||reopened.productionDatabase!==false)throw Error('FIXTURE_LIBRARY_PREVIEW_REFUSED');
+ const rawInputs=new Map();
  const comparisons={};
  const details={};
  const views={};
+ const history={schemaVersion:3,recordedOccurrences:0,historyComplete:true,snapshotCount:reopened.snapshotCount};
  for(const game of [null,'omsi','ets2','ats'])for(const status of [null,'probable','unknown','ambiguous','incomplete','blocked','multiple-snapshots']){
   const pages=[];let offset=0,expectedIndexDigest=null;
   do{
-   const result=queryFixtureLibrary(inputs,{game,status,sourcePrefix:null,offset,limit:2,expectedIndexDigest});
-   if(result.operationsEnabled!==false||result.realReadsPerformed!==false)throw Error('FIXTURE_LIBRARY_PREVIEW_REFUSED');
+   const result=db.queryLibrary({game,status,sourcePrefix:null,offset,limit:2,expectedIndexDigest});
+   if(result.operationsEnabled!==false||result.realReadsPerformed!==false||result.fixtureDatabaseQueried!==true||result.productionDatabase!==false)throw Error('FIXTURE_LIBRARY_PREVIEW_REFUSED');
+   history.recordedOccurrences=result.recordedOccurrences;history.historyComplete=result.historyComplete;
    for(const entry of result.entries){
     if(Object.hasOwn(details,entry.sourceDigest))continue;
+    const stored=db.historyBySource(entry.sourceDigest);
+    if(stored.recordedOccurrences!==entry.recordedOccurrences||stored.historyComplete!==entry.historyComplete||stored.entries.length!==entry.analysisCount)throw Error('FIXTURE_LIBRARY_PREVIEW_REFUSED');
     details[entry.sourceDigest]=entry.analyses.map(analysis=>{
-     const snapshot=snapshots.get(analysis.snapshotId);
+     const record=stored.entries.find(e=>e.snapshot.snapshotId===analysis.snapshotId);
+     const snapshot=record?.snapshot;
      if(!snapshot||snapshot.sourceDigest!==entry.sourceDigest||snapshot.status!==analysis.status||
-        snapshot.gameCandidate!==analysis.gameCandidate||snapshot.operationsEnabled!==false)throw Error('FIXTURE_LIBRARY_PREVIEW_REFUSED');
-     return {snapshotId:snapshot.snapshotId,status:snapshot.status,gate:snapshot.gate,
+        snapshot.gameCandidate!==analysis.gameCandidate||snapshot.operationsEnabled!==false||record.recordedOccurrences!==analysis.occurrences)throw Error('FIXTURE_LIBRARY_PREVIEW_REFUSED');
+     rawInputs.set(snapshot.snapshotId,{scope:snapshot.scope,sourceDigest:snapshot.sourceDigest,gate:snapshot.gate,observations:snapshot.observations});
+     return {historyComplete:record.historyComplete,snapshotId:snapshot.snapshotId,status:snapshot.status,gate:snapshot.gate,
       gameCandidate:snapshot.gameCandidate,occurrences:analysis.occurrences,missingModules:snapshot.missingModules,
       observations:snapshot.observations.map(o=>({moduleId:o.moduleId,ruleVersion:o.ruleVersion,state:o.state,evidence:o.evidence})),
       compatibility:'unknown',installation:'not-verified'};
     });
    }
-   pages.push({matchedCount:result.matchedCount,entries:result.entries.map(e=>({sourceDigest:e.sourceDigest,status:e.status,gameCandidate:e.gameCandidate,occurrences:e.occurrences,analysisCount:e.analysisCount}))});
+   pages.push({matchedCount:result.matchedCount,entries:result.entries.map(e=>({sourceDigest:e.sourceDigest,status:e.status,gameCandidate:e.gameCandidate,occurrences:e.occurrences,analysisCount:e.analysisCount,historyComplete:e.historyComplete}))});
    expectedIndexDigest=result.indexDigest;offset=result.nextOffset;
   }while(offset!==null);
   views[(game??'all')+':'+(status??'all')]=pages;
@@ -52,5 +64,6 @@ export function buildFixtureLibraryPreview(){
     changedModuleCount:c.changedModuleCount,modules:c.modules,comparisonDigest:c.comparisonDigest};
   });
  }
- return {scope:'synthetic-fixture',operationsEnabled:false,views,details,comparisons};
+ return {scope:'synthetic-fixture',operationsEnabled:false,history,views,details,comparisons};
+ }finally{db.dispose();}
 }

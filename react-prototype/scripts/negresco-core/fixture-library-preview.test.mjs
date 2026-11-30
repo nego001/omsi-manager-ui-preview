@@ -44,3 +44,17 @@ test('preview compares exactly the two distinct snapshots in both directions',()
  assert.deepEqual(a.modules[2].evidenceRemoved,b.modules[2].evidenceAdded);
  assert.equal(a.beforeGate,b.afterGate);assert.equal(a.afterGate,b.beforeGate);
 });
+
+test('build preview uses restored SQLite records and discloses incomplete migrated history',()=>{
+ const r=buildFixtureLibraryPreview();
+ assert.deepEqual(r.history,{schemaVersion:3,recordedOccurrences:7,historyComplete:false,snapshotCount:6});
+ const a='a'.repeat(64),b='b'.repeat(64);
+ assert.equal(r.details[a][0].occurrences,2);assert.equal(r.details[a][0].historyComplete,false);
+ assert.equal(r.details[b][0].historyComplete,true);
+ const entries=r.views['all:all'].flatMap(p=>p.entries);
+ assert.equal(entries.filter(e=>!e.historyComplete).length,1);
+ assert.equal(entries.find(e=>e.sourceDigest===a).historyComplete,false);
+ assert.equal(entries.reduce((sum,e)=>sum+e.occurrences,0),r.history.recordedOccurrences);
+ assert.equal(Object.hasOwn(r,'databasePath'),false);
+ assert.deepEqual(buildFixtureLibraryPreview(),r);
+});
