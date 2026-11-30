@@ -35,3 +35,7 @@ Bounded in-memory snapshots, 16 operations / 64 MiB retained derivative bytes ex
 ## R03.7 — dedicated professional workspace
 
 New Sound Studio navigation destination with summary and full/editor/multitrack views. Single persistent workspace instance shared with library compatibility entry; original, edits, rack and mix session remain mounted when navigating, playback stops when leaving both audio surfaces or switching tools. Hidden workspace does not imply disk persistence; memory retained until explicit clear, reload or unmount. Browser and desktop authority unchanged. One browser integration contract; exact library count 34. No new DSP algorithm, native export, real game folder access or physical QA. CI pending.
+
+## R04.1 — explicitly selected real OMSI CFG
+
+Read-only browser file chooser, max 1 MiB, explicit Windows-1252 or UTF-8, 16384 lines/4096 directives, inventory with original line numbers and raw text. Extract sound/loopsound declared WAV, preliminary numeric gain/pitch, flag unsafe relative path candidates and unknown or incomplete commands; other directives recognized but never evaluated. Free text following a directive is retained as extra lines, not claimed to be parsed comments. No dependency resolution, game path access, execution, editing or export. Three Core tests, one browser upload contract; exact library count 35. Real vehicle corpus and full compatibility not yet verified.

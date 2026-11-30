@@ -56,7 +56,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "local spectrum compares imported and processed WAV frequencies and measured levels",
  "local multitrack mixes independent WAV files and exports a stereo derivative",
  "local WAV edit history accumulates changes and restores exact undo redo derivatives",
- "dedicated Sound Studio preserves local edit and multitrack sessions across tool and app navigation"
+ "dedicated Sound Studio preserves local edit and multitrack sessions across tool and app navigation",
+ "local OMSI inspector reads selected CFG references without resolving paths or executing commands"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');

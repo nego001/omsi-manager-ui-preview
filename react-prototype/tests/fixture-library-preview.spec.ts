@@ -608,3 +608,15 @@ test('dedicated Sound Studio preserves local edit and multitrack sessions across
  await nav.getByRole('button',{name:'Minha biblioteca',exact:true}).click();await expect(s.getByTestId('local-wav-info')).toContainText('motor.wav');
  await expect(page.getByRole('button',{name:'Abrir Sound Studio',exact:true})).toBeVisible();await page.getByRole('button',{name:'Abrir Sound Studio',exact:true}).click();await expect(s.getByTestId('local-edit-history')).toContainText('1/1 operações');
 });
+
+test('local OMSI inspector reads selected CFG references without resolving paths or executing commands',async({page})=>{
+ await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Sound Studio',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByRole('button',{name:'Projeto OMSI',exact:true}).click();await s.getByText('Trabalhar com áudio real',{exact:true}).click();await s.getByText('Inspecionar sound.cfg real',{exact:true}).click();
+ const content='[loopsound]\nmotor\\low.wav\n44100\nengine_n\n1200\n0.8\n[sound]\n..\\outside.wav\n1\n[futureTag]\nopaque\n';
+ await s.getByLabel('Selecionar configuração OMSI',{exact:true}).setInputFiles({name:'sound.cfg',mimeType:'text/plain',buffer:Buffer.from(content)});
+ await expect(s.getByTestId('local-omsi-summary')).toHaveText('2 camada(s) · 3 diretiva(s) · 2 aviso(s)');
+ await expect(s.getByRole('table',{name:'Camadas sonoras declaradas'})).toContainText('motor/low.wav');await expect(s.getByRole('table',{name:'Camadas sonoras declaradas'})).toContainText('Caminho não autorizado');
+ await s.getByRole('button',{name:'Mostrar CFG original'}).click();await expect(s.getByLabel('Conteúdo original CFG')).toHaveValue(content);
+ await expect(s.getByRole('button',{name:'Salvar no jogo (bloqueado)'})).toBeDisabled();
+ await s.getByRole('button',{name:'Fechar configuração OMSI'}).click();await expect(s.getByTestId('local-omsi-summary')).toHaveCount(0);
+});
