@@ -388,3 +388,21 @@ test('independent time pitch editor compares duration and measured spectral peak
  await expect(s.getByTestId('time-pitch-bin')).toHaveText('Bin dominante: 256 Hz → 256 Hz');
  await expect(s.getByRole('button',{name:'Exportar tempo e tom (bloqueado)'})).toBeDisabled();
 });
+
+test('engine designer computes RPM load layer envelopes and keeps export blocked',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Designer de motor sintético'});
+ await s.getByText('Simular camadas por rotação e carga',{exact:true}).click();
+ await expect(s.getByTestId('engine-target')).toHaveText('1400 RPM · 70% de carga');
+ await s.getByRole('slider',{name:'Carga do motor'}).fill('0');
+ await expect(s.getByTestId('engine-layer-turbo')).toHaveText('Pico da faixa pré-master: 0.00%');
+ await s.getByRole('slider',{name:'Carga do motor'}).fill('1');
+ await expect(s.getByTestId('engine-layer-turbo')).not.toHaveText('Pico da faixa pré-master: 0.00%');
+ const before=await s.getByTestId('engine-master').innerText();
+ await s.getByRole('checkbox',{name:'Rampa desde marcha lenta e carga zero'}).check();
+ await expect(s.getByTestId('engine-master')).not.toHaveText(before);
+ await s.getByRole('button',{name:'Restaurar motor fictício'}).click();
+ await expect(s.getByTestId('engine-target')).toHaveText('1400 RPM · 70% de carga');
+ await expect(s.getByRole('button',{name:'Exportar motor para o jogo (bloqueado)'})).toBeDisabled();
+});

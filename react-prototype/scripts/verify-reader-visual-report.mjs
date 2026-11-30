@@ -43,7 +43,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "restoration laboratory compares reference SNR and restores exact bypass",
  "multitrack mixer recalculates master and respects mute solo and reset",
  "loop editor recalculates crossfade period and playback rate without enabling export",
- "independent time pitch editor compares duration and measured spectral peak"
+ "independent time pitch editor compares duration and measured spectral peak",
+ "engine designer computes RPM load layer envelopes and keeps export blocked"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');
