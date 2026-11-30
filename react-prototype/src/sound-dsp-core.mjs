@@ -74,7 +74,7 @@ export function processDspSamples(input){
   const pre=measure(signal),ceiling=Math.floor(32767*db(ceilingDb)),gain=pre.peak?Math.min(1,ceiling/(32768*pre.peak)):1;
   const output=new Float64Array(n);
   for(let i=0;i<n;i++){const v=Math.sign(signal[i])*Math.round(Math.abs(signal[i])*32768*gain);
-   if(!Number.isSafeInteger(v)||Math.abs(v)>ceiling)refuse();output[i]=v/32768;}
+   if(!Number.isSafeInteger(v)||Math.abs(v)>ceiling)refuse();output[i]=v===0?0:v/32768;}
 
  return Object.freeze({stages:Object.freeze(stages),originalMetrics,outputMetrics:measure(output),ceilingSample:ceiling,peakProtectionGain:gain,
  outputSamples:Object.freeze(Array.from(output,v=>v*32768)),operationsEnabled:false});

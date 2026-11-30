@@ -1,6 +1,7 @@
 import {useMemo,useState} from 'react';
 import projection from 'virtual:negresco-fixture-library';
 import {processDspSamples,linearDspResponse,type DspStage} from './sound-dsp-core.mjs';
+import FixtureSpectralAnalyzer from './FixtureSpectralAnalyzer';
 const defaults={hp:45,eqHz:120,eqDb:6,q:1.2,threshold:-18,ratio:4,gain:3,ceiling:-1,compressor:true,eq:true};
 type Settings=typeof defaults;
 const controls: {key:Exclude<keyof Settings,'compressor'|'eq'>;label:string;min:number;max:number;step:number;unit:string}[]=[
@@ -44,6 +45,7 @@ export default function FixtureLiveDsp(){
     <svg role="img" aria-label="Envelope de áudio recalculado" viewBox="0 0 320 100" width="100%" style={{maxWidth:600}}><line x1="0" x2="320" y1="50" y2="50" stroke="currentColor" opacity=".2"/>
      {Array.from({length:128},(_,i)=>{let lo=0,hi=0;for(let j=0;j<32;j++){const v=result.processed.outputSamples[(i*32+j)*source.channels];lo=Math.min(lo,v);hi=Math.max(hi,v);}return <line key={i} x1={i*320/128} x2={i*320/128} y1={50-hi/32768*48} y2={50-lo/32768*48} stroke="currentColor"/>;})}
     </svg>
+    <FixtureSpectralAnalyzer original={source.samples} derived={result.processed.outputSamples} rate={source.sampleRate} channels={source.channels}/>
    </>}
    <button type="button" className="btn secondary" onClick={()=>{setSettings(defaults);setBypass(false);}}>Restaurar parâmetros DSP</button>
    <button type="button" className="btn secondary" disabled>Exportar edição interativa (bloqueado)</button>

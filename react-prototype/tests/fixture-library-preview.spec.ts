@@ -299,3 +299,28 @@ test('interactive DSP controls recalculate linear response and actual sample met
  await expect(rms).toHaveText(old);
  await expect(s.getByRole('button',{name:'Exportar edição interativa (bloqueado)'})).toBeDisabled();
 });
+
+test('spectral analyzer follows live DSP and switches FFT resolution and channel',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const live=page.getByRole('region',{name:'Controles DSP interativos fictícios'});
+ await live.getByText('Ajustar efeitos e resposta de frequência',{exact:true}).click();
+ const s=live.getByRole('region',{name:'Analisador espectral fictício'});
+ await s.getByText('Analisar frequências e espectrograma',{exact:true}).click();
+ await expect(s.getByTestId('spectral-resolution')).toHaveText('43.07 Hz por bin · 7 janelas');
+ await expect(s.getByRole('img',{name:'Espectrograma calculado'}).locator('rect')).toHaveCount(336);
+ const a=s.getByTestId('spectral-original'),d=s.getByTestId('spectral-derived');
+ const original=await a.getAttribute('points'),derived=await d.getAttribute('points');
+ await live.getByRole('slider',{name:'Ganho EQ',exact:true}).fill('-12');
+ await expect(a).toHaveAttribute('points',original!);await expect(d).not.toHaveAttribute('points',derived!);
+ await s.getByRole('combobox',{name:'Resolução FFT'}).selectOption('2048');
+ await expect(s.getByTestId('spectral-resolution')).toHaveText('21.53 Hz por bin · 3 janelas');
+ await expect(s.getByRole('img',{name:'Espectrograma calculado'}).locator('rect')).toHaveCount(144);
+ await s.getByRole('combobox',{name:'Fonte do espectrograma'}).selectOption('original');
+ const peak=await s.getByTestId('spectral-dominant').innerText();
+ const left=await a.getAttribute('points');
+ await s.getByRole('combobox',{name:'Canal espectral'}).selectOption('1');
+ await expect(a).not.toHaveAttribute('points',left!);
+ await expect(s.getByTestId('spectral-dominant')).not.toHaveText(peak);
+ await expect(s).toHaveAttribute('data-operations-enabled','false');
+});
