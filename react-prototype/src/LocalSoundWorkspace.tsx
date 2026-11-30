@@ -31,8 +31,8 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
  const [whole,setWhole]=useState<LocalWavRender|null>(null),[exportNote,setExportNote]=useState('');
  const desktop=Boolean(window.omsiPreview)||/Electron\//i.test(navigator.userAgent);
  const epoch=useRef(0),audio=useRef<AudioContext|null>(null),node=useRef<AudioBufferSourceNode|null>(null),playEpoch=useRef(0),monitor=useRef<GainNode|null>(null);
- const mixStop=useRef<()=>void>(()=>{});
- function stop(){mixStop.current();timing.current=null;setPaused(false);playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;setPlaying('');}
+ const mixStop=useRef<()=>void>(()=>{}),omsiStop=useRef<()=>void>(()=>{});
+ function stop(){mixStop.current();omsiStop.current();timing.current=null;setPaused(false);playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;setPlaying('');}
  useEffect(()=>()=>{epoch.current++;playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;if(audio.current){void audio.current.close().catch(()=>{});audio.current=null;}},[]);
  useEffect(()=>{if(!active)stop();},[active]);
  function changeMode(next:WorkspaceMode){stop();setMode(next);}
@@ -177,7 +177,7 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
    </>}
    </div>
    <div hidden={!mixVisible} style={!mixVisible?{display:'none'}:undefined}><LocalMultitrack desktop={desktop} beforeListen={stop} stopRef={mixStop}/></div>
-   <div hidden={!omsiVisible} style={!omsiVisible?{display:'none'}:undefined}><LocalOmsiProject/></div>
+   <div hidden={!omsiVisible} style={!omsiVisible?{display:'none'}:undefined}><LocalOmsiProject beforeListen={stop} stopRef={omsiStop}/></div>
    <button type="button" className="btn secondary" disabled>Salvar no jogo (bloqueado)</button>
    <p>PCM16 RIFF/WAVE mono ou estéreo, 8–96 kHz, até 32 MiB. Sem MP3, plugins ou gravação direta no jogo. Download da cópia disponível apenas no navegador.</p>
   </details>

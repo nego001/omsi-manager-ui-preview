@@ -636,3 +636,17 @@ test('local OMSI dependency resolver verifies selected folder CFG identity and m
  const table=s.getByRole('table',{name:'Dependências WAV selecionadas'});await expect(table).toContainText('WAV PCM16 verificado');await expect(table).toContainText('Diferença de maiúsculas');await expect(table).toContainText('Ausente na seleção');
  await s.getByRole('button',{name:'Limpar verificação WAV'}).click();await expect(s.getByTestId('local-omsi-dependencies-summary')).toHaveCount(0);
 });
+
+test('local OMSI RPM designer evaluates verified loop layers and blocks conditional audition',async({page},testInfo)=>{
+ const folder=testInfo.outputPath('sound-rpm');await mkdir(folder,{recursive:true});
+ const content='[loopsound]\nlow.wav\n48000\nrpm\n1200\n1\n[volcurve]\nrpm\n[pnt]\n600\n1\n[pnt]\n1800\n0\n[loopsound]\nhigh.wav\n48000\nrpm\n1200\n1\n[trigger]\nstart\n';
+ const b=Buffer.alloc(52);b.write('RIFF');b.writeUInt32LE(44,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(8,40);
+ await writeFile(join(folder,'sound.cfg'),content);await writeFile(join(folder,'low.wav'),b);await writeFile(join(folder,'high.wav'),b);
+ await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Sound Studio',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByRole('button',{name:'Projeto OMSI',exact:true}).click();await s.getByText('Trabalhar com áudio real',{exact:true}).click();await s.getByText('Inspecionar sound.cfg real',{exact:true}).click();
+ await s.getByLabel('Selecionar configuração OMSI',{exact:true}).setInputFiles(join(folder,'sound.cfg'));await s.getByLabel('Selecionar pasta sonora OMSI',{exact:true}).setInputFiles(folder);
+ await s.getByRole('checkbox',{name:'Selecionar camada RPM linha 1',exact:true}).check();await expect(s.getByTestId('rpm-layer-1')).toHaveText('1.000× · ganho 0.500');
+ await expect(s.getByRole('checkbox',{name:'Selecionar camada RPM linha 15',exact:true})).toBeDisabled();
+ await s.getByRole('slider',{name:'Rotação simulada OMSI'}).fill('1800');await expect(s.getByTestId('rpm-layer-1')).toHaveText('1.500× · ganho 0.000');
+ await s.getByRole('button',{name:'Preparar WAVs para prévia RPM'}).click();await expect(s.getByTestId('local-rpm-prepared')).toHaveText('1 camada(s) preparada(s)');await expect(s.getByRole('button',{name:'Ouvir motor por RPM'})).toBeEnabled();
+});

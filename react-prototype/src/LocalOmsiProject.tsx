@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {inspectLocalOmsiCfg,MAX_LOCAL_CFG_BYTES,type LocalOmsiReport} from './local-omsi-cfg.mjs';
 import LocalOmsiDependencies from './LocalOmsiDependencies';
 type Encoding='utf-8'|'windows-1252';
-export default function LocalOmsiProject(){
+export default function LocalOmsiProject({beforeListen,stopRef}:{beforeListen:()=>void;stopRef:{current:()=>void}}){
  const [encoding,setEncoding]=useState<Encoding>('windows-1252'),[source,setSource]=useState<{name:string;bytes:ArrayBuffer}|null>(null),[report,setReport]=useState<LocalOmsiReport|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[page,setPage]=useState(0),[showRaw,setShowRaw]=useState(false);
  const epoch=useRef(0);
  useEffect(()=>()=>{epoch.current++;},[]);
@@ -32,7 +32,7 @@ export default function LocalOmsiProject(){
     <details><summary>Diretivas e avisos (primeiros 100 de cada)</summary><ul>{report.directives.slice(0,100).map(d=><li key={d.line}>Linha {d.line} · [{d.tag}] · {d.status}</li>)}</ul><ul>{report.issues.slice(0,100).map((i,n)=><li key={n}>Linha {i.line} · {i.code}</li>)}</ul></details>
     <button type="button" className="btn secondary" onClick={()=>setShowRaw(x=>!x)}>{showRaw?'Ocultar CFG original':'Mostrar CFG original'}</button>
     {showRaw&&<textarea aria-label="Conteúdo original CFG" readOnly value={report.sourceText} rows={12} style={{width:'100%',maxWidth:'100%'}}/>}
-    {source&&<LocalOmsiDependencies key={epoch.current+':'+encoding} name={source.name} bytes={source.bytes} encoding={encoding}/>}
+    {source&&<LocalOmsiDependencies key={epoch.current+':'+encoding} name={source.name} bytes={source.bytes} encoding={encoding} beforeListen={beforeListen} stopRef={stopRef}/>}
    </>}
    <button type="button" className="btn secondary" disabled={!source&&!busy} onClick={()=>void load(undefined)}>Fechar configuração OMSI</button>
    <p>Leitura local somente. Sem acesso fora da seleção, edição, exportação ou execução de scripts.</p>

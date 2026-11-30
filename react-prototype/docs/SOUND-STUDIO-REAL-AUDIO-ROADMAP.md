@@ -43,3 +43,7 @@ Read-only browser file chooser, max 1 MiB, explicit Windows-1252 or UTF-8, 16384
 ## R04.2 — selected-folder WAV dependency inspection
 
 Browser directory picker, explicit root containing same named CFG and identical bytes; 4096 entries, 32 MiB per PCM16 WAV, 128 MiB aggregate requested reads. Exact relative paths only; case mismatch/collision, invalid/unsafe references, missing, unsupported WAV, budget and read failures reported without guessing. Matched duplicate references reuse metadata; audio buffers not retained. Unmatched WAV paths are not claimed unused globally. Read-only; no traversal or native path operations, no automatic playback or full simulator verification. Three Core contracts and one actual browser directory upload test; exact library count 36. CI pending.
+
+## R04.3 — real loop RPM preview
+
+Strict supported subset of verified local loopsound layers: same pitch variable, exact-rate PCM16, monotone volume curves of that variable, linear interpolation and proportional playback rate. Unknown commands, triggers, conditions and malformed curves refuse audition; 3D/direction/viewpoint ignored explicitly. Max four layers and 16 MiB selected audio; explicit preparation revalidates CFG and matched audio. Web Audio loop nodes update rate and normalized monitor gain while moving RPM; rate range 0.125–4, monitor sum ≤0.25. No game engine emulation, loop seam repair, script execution, CFG editing or physical listening validation. Three Core tests and one browser preparation/parameter contract; exact library count 37. CI pending.
