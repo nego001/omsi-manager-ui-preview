@@ -357,3 +357,18 @@ test('multitrack mixer recalculates master and respects mute solo and reset',asy
  await expect(s.getByTestId('mix-rms')).not.toHaveText(before);
  await expect(s.getByRole('button',{name:'Exportar mixagem (bloqueado)'})).toBeDisabled();
 });
+
+test('loop editor recalculates crossfade period and playback rate without enabling export',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Editor de loops fictício'});
+ await s.getByText('Editar loop e velocidade',{exact:true}).click();
+ await expect(s.getByTestId('loop-period')).toHaveText('3840 quadros no ciclo · 3840 quadros processados');
+ await s.getByRole('slider',{name:'Velocidade do loop'}).fill('2');
+ await expect(s.getByTestId('loop-period')).toHaveText('3840 quadros no ciclo · 1920 quadros processados');
+ await s.getByRole('slider',{name:'Crossfade do loop'}).fill('0');
+ await expect(s.getByTestId('loop-period')).toHaveText('4096 quadros no ciclo · 2048 quadros processados');
+ await s.getByRole('button',{name:'Restaurar loop de laboratório'}).click();
+ await expect(s.getByTestId('loop-period')).toHaveText('3840 quadros no ciclo · 3840 quadros processados');
+ await expect(s.getByRole('button',{name:'Exportar loop (bloqueado)'})).toBeDisabled();
+});

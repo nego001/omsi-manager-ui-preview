@@ -3,6 +3,7 @@ import projection from 'virtual:negresco-fixture-library';
 import FixtureDspRack from './FixtureDspRack';
 import FixtureRestorationStudio from './FixtureRestorationStudio';
 import FixtureMultitrack from './FixtureMultitrack';
+import FixtureLoopStudio from './FixtureLoopStudio';
 function Wave({samples,channels,label,channel}:{samples:number[];channels:number;label:string;channel:number}){
  const values=samples.filter((_,i)=>i%channels===channel);
  const points=values.map((v,i)=>`${i*300/Math.max(1,values.length-1)},${50-v/32768*48}`).join(' ');
@@ -30,5 +31,6 @@ export default function FixtureSoundEditor(){
   <FixtureDspRack/>
   <FixtureRestorationStudio/>
   <FixtureMultitrack/>
+  <FixtureLoopStudio/>
  </section>;
 }
