@@ -1,13 +1,13 @@
 # F4.09A.8 — Native kernel isolation assessment / reviewer handoff
 
-Status: **evidence reviewed; A.7 live kernel context pending; native qualification blocked**.
+Status: **live kernel context observed; independent review pending; native qualification blocked**.
 Scope: unsigned Linux preview, disposable Windows AppContainer fixture; no production admission.
 
 ## Evidence pinned to original runs
 
 - [A.5 matrix](https://github.com/nego001/omsi-manager-ui-preview/actions/runs/46328487643), revision `1975b830240f6324a736760e51de08078bcd7eaf`: Linux and Windows each 342 tests, 342 pass, 0 fail, 0 skip; reconciliation job success. Diagnostic contracts only.
 - [Focused Linux run](https://github.com/nego001/omsi-manager-ui-preview/actions/runs/46328739511/job/141553424013), revision `d225d71f3e04ab570a5a7ecb50ff6d5ad7a7b99b`: eight reported identity criteria true, version tuple Electron 45.5.0 / Chromium 156.0.8078.109 / Node 24.22.3 matched, three actual nonrenderer metric role substitutions refused. Strict kernel gate still refused `invalid-proc-command-line`, single argument. Refusal diagnostic reports sampled continuity, expected executable basename, Seccomp filter and NoNewPrivs enabled. No independent attestation.
-- [A.7 source](https://github.com/nego001/omsi-manager-ui-preview/commit/1eb741b7114821e1ad9286b69982a7957ac73d51) and [focused A.7 run](https://github.com/nego001/omsi-manager-ui-preview/actions/runs/46329370584/job/141555383201): pending at handoff creation. Do not infer live M48/M49 results from implementation.
+- [A.7 source](https://github.com/nego001/omsi-manager-ui-preview/commit/1eb741b7114821e1ad9286b69982a7957ac73d51) and [focused A.7 run](https://github.com/nego001/omsi-manager-ui-preview/actions/runs/46329370584/job/141555383201): completed with package build and identity verification successful, original strict smoke failure. Exactly one packaged-main pre-gate context record observed in the job; both namespace links complete, expected privilege categories true, metric and sampled continuity matched. See assessment below.
 - [Windows native observations](https://github.com/nego001/omsi-manager-ui-preview/actions/runs/46328487643/job/141552633525): startup/socket separate controls completed; direct Winsock worker reported preconnect marker then watchdog timeout; no explicit denial; listener unreached; positive connectivity before and after; WFP no events in all three intervals; positive audit controls unmatched; audit flags unknown; Security channel enabled. Disposable cleanup reported. No host policy changes.
 
 ## Linux assessment rubric (read-only, independent review required)
@@ -23,6 +23,18 @@ Inspect the A.7 job for exactly one `NEGRESCO_RENDERER_PRE_GATE_KERNEL_CONTEXT` 
 | continuity and Tab metrics matched | Correlation across sampled interval | Not independent kernel role attestation |
 
 M49 classifier requires Seccomp=2 and NoNewPrivs=1 before returning categories; null may also reflect unavailable or malformed status. Do not interpret null as an observed absent privilege. Existing M47–M50 three-scenario contracts are not satisfied by this single pre-gate sample.
+
+## A.7 live assessment (observed, not certification)
+
+The focused job on revision `1eb741b7114821e1ad9286b69982a7957ac73d51` reported:
+- userNamespace: different; mountNamespace: same.
+- effectiveCapabilities, permittedCapabilities, ambientCapabilities: none.
+- tracer: not-traced; seccompFilters: positive.
+- metricMatched, sampledContinuityMatched, namespaceLinksComplete, expectedPrivilegeCategories: true.
+- Original strict refusal immediately followed: invalid-proc-command-line / single-argument; Seccomp filter and NoNewPrivs enabled, sampled continuity matched.
+- Eight complementary identity checks and all three metric substitution controls were again reported successful; runtime versions corresponded again.
+
+Disposition: `F4.09A.8_NATIVE_CONTEXT_OBSERVED_REVIEW_REQUIRED`. This is one live scenario, not independent attestation or M47–M50 full qualification. No additional synthetic tests counted. All gate and authorization flags remain false.
 
 ## Independent reviewer acceptance questions
 
