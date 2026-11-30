@@ -360,3 +360,47 @@ jobs:
             "$PWD/native-launcher/omsi-manager-auto.c" -o "$tmp/OMSI-Manager-Auto"
           cmp --silent "$tmp/OMSI-Manager-Auto" release/OMSI-Manager-Preview-linux-x64/OMSI-Manager-Auto
           printf '%s\n' 'NEGRESCO_NATIVE_LAUNCHER_REBUILD {"schema":"NEGRESCO_NATIVE_LAUNCHER_REBUILD_V1","sameRunnerCompilerRebuildMatched":true,"independentToolchainVerified":false,"independentSignatureVerified":false,"fullPackageVerified":false,"originalGateWaived":false,"operationsEnabled":false}'
+      - name: Verify launcher environment refusals with disposable target
+        if: ${{ !cancelled() && steps.package_identity.outcome == 'success' }}
+        timeout-minutes: 2
+        run: |
+          python3 -I -S -B - <<'PY'
+          import os, pathlib, shutil, subprocess, tempfile, json
+          package = pathlib.Path("release/OMSI-Manager-Preview-linux-x64")
+          launchers = ("OMSI-Manager-Preview.sh", "OMSI-Manager-Auto")
+          forbidden = ("ELECTRON_DISABLE_SANDBOX", "ELECTRON_RUN_AS_NODE", "NODE_OPTIONS")
+          env = {k: v for k, v in os.environ.items() if k not in forbidden}
+          env.pop("OMSI_MANAGER_NATIVE_WAYLAND", None)
+          with tempfile.TemporaryDirectory() as directory:
+              root = pathlib.Path(directory)
+              target = root / "OMSI-Manager-Preview"
+              target.write_text("#!/bin/sh\nprintf 'SYNTHETIC_TARGET_REACHED\\n'\n", encoding="ascii")
+              target.chmod(0o700)
+              positives, negatives = 0, 0
+              for name in launchers:
+                  executable = root / name
+                  shutil.copyfile(package / name, executable)
+                  executable.chmod(0o700)
+                  def run(sample):
+                      return subprocess.run([str(executable)], env=sample, cwd=root,
+                          capture_output=True, text=True, timeout=5)
+                  control = run(env)
+                  if control.returncode != 0 or control.stdout != "SYNTHETIC_TARGET_REACHED\n":
+                      raise SystemExit("NEGRESCO_LAUNCHER_POSITIVE_CONTROL_REFUSED")
+                  positives += 1
+                  for key in forbidden:
+                      for value in ("", "0", "1"):
+                          result = run({**env, key: value})
+                          if result.returncode != 3 or result.stdout or "inherited runtime options are not permitted" not in result.stderr:
+                              raise SystemExit("NEGRESCO_LAUNCHER_ENVIRONMENT_REFUSAL_FAILED")
+                          negatives += 1
+                  control = run(env)
+                  if control.returncode != 0 or control.stdout != "SYNTHETIC_TARGET_REACHED\n":
+                      raise SystemExit("NEGRESCO_LAUNCHER_POSITIVE_CONTROL_REFUSED")
+                  positives += 1
+              print("NEGRESCO_LAUNCHER_ENVIRONMENT_REFUSALS", json.dumps({
+                  "positiveControls":positives, "negativeControls":negatives,
+                  "disposableTargetOnly":True, "originalGateWaived":False,
+                  "sandboxCertified":False, "operationsEnabled":False
+              }))
+          PY
