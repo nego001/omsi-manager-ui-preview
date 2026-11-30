@@ -233,3 +233,19 @@ test('studio resource inspector filters parsed and unreadable assets without aut
  await expect(s.getByRole('article',{name:'Model/body.o3d'}).getByText('38 bytes',{exact:true})).toBeVisible();
  await expect(s.getByRole('button',{name:'Editar recurso real (bloqueado)'})).toBeDisabled();
 });
+
+test('texture editor previews independently calculated BMP pixels without enabling save',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Editor de textura fictícia'});
+ await s.getByText('Comparar textura original e derivada',{exact:true}).click();
+ const original=s.getByRole('img',{name:'Pixels da textura original'}),derived=s.getByRole('img',{name:'Pixels da textura derivada'});
+ await expect(original.locator('rect')).toHaveCount(28);await expect(derived.locator('rect')).toHaveCount(28);
+ await expect(derived.locator('rect').nth(7)).toHaveAttribute('fill','#646464');
+ const first=await s.getByTestId('texture-derived-digest').innerText();
+ await s.getByRole('combobox',{name:'Transformação de textura'}).selectOption('flip-horizontal');
+ await expect(derived.locator('rect').nth(7)).toHaveAttribute('fill','#1e9b69');
+ await expect(original.locator('rect').nth(7)).toHaveAttribute('fill','#d23728');
+ await expect(s.getByTestId('texture-derived-digest')).not.toHaveText(first);
+ await expect(s.getByRole('button',{name:'Salvar textura no jogo (bloqueado)'})).toBeDisabled();
+});

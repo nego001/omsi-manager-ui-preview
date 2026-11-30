@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import projection from 'virtual:negresco-fixture-library';
+import FixtureTextureEditor from './FixtureTextureEditor';
 type Category='all'|'model'|'texture'|'audio';
 const names={all:'Todos',model:'Modelos 3D',texture:'Texturas',audio:'Áudio'} as const;
 export default function FixtureStudioPreview(){
@@ -29,5 +30,6 @@ export default function FixtureStudioPreview(){
    <p>Estimativas teóricas, não RAM/VRAM medidas. Nenhum pixel ou áudio é reproduzido; compatibilidade não verificada.</p>
    <button type="button" className="btn secondary" disabled>Editar recurso real (bloqueado)</button>
   </details>
+  <FixtureTextureEditor/>
  </section>;
 }
