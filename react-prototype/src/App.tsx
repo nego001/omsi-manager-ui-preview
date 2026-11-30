@@ -48,6 +48,7 @@ import {appendLocalActivity,type LocalActivity,type LocalActivityAction} from '.
 import {LocalSessionActivity} from './LocalSessionActivity';
 import {LocalDiagnosticCenter} from './LocalDiagnosticCenter';
 import {LocalInventoryLibrary} from './LocalInventoryLibrary';
+import FixtureLibraryPreview from './FixtureLibraryPreview';
 import {OmsiDependencyPreview} from './OmsiDependencyPreview';
 import {approvedArt,approvedArtComplete} from './negresco-art';
 import {House,Gamepad2,Grid2X2,Library,FileText,Clock3,History,Settings2,ShieldCheck,Search,ChevronRight,ArrowLeft,LockKeyhole,Download,Trash2,CheckCircle2,AlertTriangle,Menu,Bus,Truck,Map as MapIcon,AudioLines,Sparkles} from 'lucide-react';
@@ -1785,6 +1786,7 @@ export default function App(){
  <LocalDiagnosticCenter inspections={inspections} available={!!inspectorAvailable} busy={inspecting!==null||discovering} onGames={()=>goto('games')}/>
  {inspectorAvailable&&<LocalInventoryLibrary inspections={inspections} busy={inspecting!==null||discovering} onOpenGames={()=>goto('games')} reference={localReference} onReference={changeLocalReference} onClear={()=>{setInspections({});setLocalReference(null);setLocalActivity([]);}}/>}
  <OmsiDependencyPreview hasLocalInventory={!!inspectorAvailable}/>
+ <FixtureLibraryPreview/>
  
  {favoriteMods.length>0&&<section className="library-by-game" aria-label="Resumo de favoritos por simulador">
    <div className="library-by-game-heading">

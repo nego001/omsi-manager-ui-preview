@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { buildFixtureLibraryPreview } from './scripts/fixture-library-preview.mjs';
 import { injectPackagedCSP } from './scripts/packaged-content-security.mjs';
 
 // Built file:// renderer must have a CSP; the unpackaged Vite dev server
@@ -7,6 +8,10 @@ export default defineConfig({
   base: './',
   server: { host: '127.0.0.1', strictPort: true },
   plugins: [{
+    name: 'negresco-fixture-library-projection',
+    resolveId(id) { if(id==='virtual:negresco-fixture-library') return '\0virtual:negresco-fixture-library'; },
+    load(id) { if(id==='\0virtual:negresco-fixture-library') return 'export default '+JSON.stringify(buildFixtureLibraryPreview())+';'; }
+  },{
     name: 'omsi-packaged-content-security',
     apply: 'build',
     enforce: 'pre',
