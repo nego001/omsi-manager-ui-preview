@@ -52,7 +52,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "local sound workspace exports complete PCM WAV derivative without touching selected source",
  "local sound workspace displays actual waveform and selects frame aligned ranges",
  "local sound workspace creates and auditions independent range edits without changing the original",
- "local full WAV effects rack applies enabled filters and invalidates stale derivative"
+ "local full WAV effects rack applies enabled filters and invalidates stale derivative",
+ "local spectrum compares imported and processed WAV frequencies and measured levels"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');

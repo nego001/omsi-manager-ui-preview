@@ -19,3 +19,7 @@ Single edit per derivative from original selected bytes: trim, delete, silence, 
 ## R03.3 — full-file effects rack
 
 Real WAV gain, high-pass, one peaking EQ with adjustable Q, low-pass and stereo-linked compressor, plus configurable global sample-peak ceiling. Two independent causal passes through bounded scratch (4096 frames default), no full Float64 recording allocation. Existing segment preview shares settings, but its filter initial state and ceiling are selection-local and may differ from complete render. Fixed effect order; no true-peak limiter, live parameter automation, worker, plug-in or desktop export. Synchronous processing can temporarily block UI. Canonical WAV strips ancillary metadata. Three new core contracts and one browser interaction test; exact library count 30. Physical listening and CI pending.
+
+## R03.4 — selected WAV spectral inspection
+
+Real PCM original and full derivative aligned FFT/STFT, per-channel sample peak/RMS, dominant non-DC bin, 48 max-bin display bands. Static analysis first 8192 frames of selection, 256–2048 FFT; short selection refused, no padding. Optional cursor-following single FFT window during original/full-derivative playback sampled at approximately 8 Hz, not a live microphone or hardware-output meter; no accumulating scrolling history. Analysis is pre-monitor gain and synchronous bounded. Three Core and one browser static-analysis contract; exact library count 31. Actual playback-following behavior and physical listening still require qualification. No new desktop permissions.

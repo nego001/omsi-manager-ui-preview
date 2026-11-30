@@ -547,3 +547,18 @@ test('local full WAV effects rack applies enabled filters and invalidates stale 
  await expect(s.getByTestId('local-whole-result')).not.toContainText('Pico 0.3052');await expect(s.getByRole('button',{name:'Baixar cópia WAV'})).toBeEnabled();
  await expect(s.getByRole('img',{name:'Resposta linear dos efeitos locais'})).toBeVisible();
 });
+
+test('local spectrum compares imported and processed WAV frequencies and measured levels',async({page})=>{
+ await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByText('Trabalhar com áudio real',{exact:true}).click();
+ const b=Buffer.alloc(44+8192);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(8192,40);for(let i=0;i<4096;i++)b.writeInt16LE(Math.round(12000*Math.sin(2*Math.PI*32*i/1024)),44+i*2);
+ await s.locator('input[type=file]').setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
+ await s.getByRole('checkbox',{name:'Ativar análise espectral local'}).check();
+ await expect(s.getByTestId('local-spectrum-original-dominant')).toHaveText('1500.00 Hz');
+ await expect(s.getByRole('img',{name:'Espectrograma WAV local'})).toBeVisible();
+ await s.getByRole('button',{name:'Processar WAV completo'}).click();
+ await expect(s.getByTestId('local-spectrum-processed-dominant')).toHaveText('1500.00 Hz');
+ await s.getByRole('slider',{name:'Ganho do WAV local'}).fill('-6');
+ await expect(s.getByTestId('local-spectrum-processed-dominant')).toHaveCount(0);
+ await s.getByRole('slider',{name:'Fim do trecho WAV'}).fill('100');await expect(s.getByText('Seleção curta demais para FFT de 1024 pontos.')).toBeVisible();
+});

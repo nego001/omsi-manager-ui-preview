@@ -5,6 +5,7 @@ import {localWavDerivativeName,type LocalWavRender} from './local-wav-render.mjs
 import {localWaveform,copyLocalChannel} from './local-waveform.mjs';
 import {editLocalWav,type LocalEditOperation,type LocalWavEdit} from './local-wav-edit.mjs';
 import {renderLocalWavRack} from './local-wav-rack.mjs';
+import LocalSpectrumPanel from './LocalSpectrumPanel';
 type Source={name:string;bytes:ArrayBuffer;info:LocalWavInfo};
 export default function LocalSoundWorkspace(){
  const [source,setSource]=useState<Source|null>(null),[gain,setGain]=useState(0),[start,setStart]=useState(0),[error,setError]=useState(''),[busy,setBusy]=useState(false),[playing,setPlaying]=useState('');
@@ -133,6 +134,7 @@ export default function LocalSoundWorkspace(){
      {desktop&&<p>Download desativado no aplicativo desktop pela política de segurança. A cópia pode ser preparada, mas não salva nesta versão.</p>}
      {exportNote&&<p role="status">{exportNote}</p>}
     </fieldset>
+    <LocalSpectrumPanel key={source.name+":"+epoch.current} bytes={source.bytes} processed={whole?.bytes??null} info={source.info} start={start} end={end} cursor={cursor} playing={playing}/>
     <fieldset><legend>Edição de áudio não destrutiva</legend>
      <p>Uma operação por cópia, aplicada à seleção do original. A edição anterior é substituída apenas na memória. Cortes secos podem gerar cliques; use fades conforme necessário.</p>
      <label>Operação de edição <select aria-label="Operação de edição WAV" value={operation} onChange={e=>setOperation(e.target.value as LocalEditOperation)}>
