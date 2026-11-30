@@ -372,3 +372,19 @@ test('loop editor recalculates crossfade period and playback rate without enabli
  await expect(s.getByTestId('loop-period')).toHaveText('3840 quadros no ciclo · 3840 quadros processados');
  await expect(s.getByRole('button',{name:'Exportar loop (bloqueado)'})).toBeDisabled();
 });
+
+test('independent time pitch editor compares duration and measured spectral peak',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Editor independente de tempo e tom fictício'});
+ await s.getByText('Ajustar duração e tonalidade',{exact:true}).click();
+ await expect(s.getByTestId('time-pitch-frames')).toHaveText('4096 quadros originais · 6144 quadros derivados');
+ await expect(s.getByTestId('time-pitch-bin')).toHaveText('Bin dominante: 256 Hz → 256 Hz');
+ await s.getByRole('combobox',{name:'Modo de processamento'}).selectOption('pitch');
+ await s.getByRole('slider',{name:'Semitons'}).fill('12');
+ await expect(s.getByTestId('time-pitch-frames')).toHaveText('4096 quadros originais · 4096 quadros derivados');
+ await expect(s.getByTestId('time-pitch-bin')).toHaveText('Bin dominante: 256 Hz → 512 Hz');
+ await s.getByRole('button',{name:'Restaurar identidade tempo e tom'}).click();
+ await expect(s.getByTestId('time-pitch-bin')).toHaveText('Bin dominante: 256 Hz → 256 Hz');
+ await expect(s.getByRole('button',{name:'Exportar tempo e tom (bloqueado)'})).toBeDisabled();
+});

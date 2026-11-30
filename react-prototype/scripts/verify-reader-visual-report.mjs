@@ -42,7 +42,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "spectral analyzer follows live DSP and switches FFT resolution and channel",
  "restoration laboratory compares reference SNR and restores exact bypass",
  "multitrack mixer recalculates master and respects mute solo and reset",
- "loop editor recalculates crossfade period and playback rate without enabling export"
+ "loop editor recalculates crossfade period and playback rate without enabling export",
+ "independent time pitch editor compares duration and measured spectral peak"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');
