@@ -1,6 +1,7 @@
 import {useEffect,useRef} from 'react';
 import projection from 'virtual:negresco-fixture-library';
 import FixtureReviewPlan from './FixtureReviewPlan';
+import FixtureWorkspacePreview from './FixtureWorkspacePreview';
 const states={probable:'Provável',unknown:'Desconhecida',ambiguous:'Ambígua',incomplete:'Incompleta',blocked:'Bloqueada'} as const;
 const games={omsi:'OMSI 2',ets2:'ETS2',ats:'ATS'} as const;
 const gates={'fixture-pass':'Aprovada na simulação','fixture-refused':'Recusada na simulação','fixture-incomplete':'Incompleta na simulação'} as const;
@@ -39,6 +40,7 @@ export default function SharedFixtureDiagnostic({snapshotId,onReturn}:{snapshotI
    <ul>{scs.findings.map(x=><li key={x.id}>{x.code}{x.reference?' · '+x.reference:''} · {x.affectedRoots.join(', ')}</li>)}</ul>
   </section>}
   {(corpus||scs)&&<FixtureReviewPlan key={d.snapshotId} snapshotId={d.snapshotId}/>}
+  {corpus&&<FixtureWorkspacePreview key={d.snapshotId} snapshotId={d.snapshotId}/>}
   <p>Compatibilidade desconhecida. Instalação não verificada. Nenhuma operação real autorizada.</p>
   <button type="button" className="btn secondary" onClick={onReturn}>Voltar à Biblioteca Inteligente</button>
  </section>;

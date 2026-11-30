@@ -6,7 +6,7 @@ import {createFixtureSnapshot,projectFixtureSnapshot,MODULES} from './negresco-c
 import {createHash} from 'node:crypto';
 const packagePath='Vehicles/NegrescoFixture';
 const file=(name,content,cfgKind=null)=>({path:packagePath+'/'+name,bytes:Buffer.from(content),cfgKind});
-const files=()=>[
+export const createFixedOmsiFixtureFiles=()=>[
  file('a.bus','[model]\nModel/a.cfg\n[sound]\nSound/a.cfg\n[script]\n1\nScript/main.osc'),
  file('b.bus','[model]\nModel/a.cfg\n[sound]\nSound/b.cfg\n[script]\n1\nScript/main.osc'),
  file('Model/a.cfg','[mesh]\nbody.o3d','model'),
@@ -16,7 +16,7 @@ const files=()=>[
 const fail=()=>{throw Error('FIXTURE_OMSI_CORPUS_REFUSED');};
 const sha=v=>createHash('sha256').update(JSON.stringify(v),'utf8').digest('hex');
 export function buildFixtureOmsiCorpus(){
- const rows=files(),scope='synthetic-fixture';
+ const rows=createFixedOmsiFixtureFiles(),scope='synthetic-fixture';
  const inv=inventoryFixtureOmsiMod({scope,entries:rows.map(({path,bytes})=>({path,kind:'file',bytes})),maxReportBytes:2*1024*1024});
  const dep=withFixtureEvidenceScope(()=>analyzeFixtureOmsiDependencies({scope,packagePath,files:rows,encoding:'utf-8',textureRoots:[],limits:{maxReferences:64,maxReportBytes:262144}})).value;
  const pkg=inv.packages.find(p=>p.path===packagePath);

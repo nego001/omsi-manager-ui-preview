@@ -195,3 +195,22 @@ test('review checklist remains non executable after all corpus findings are revi
  await p.getByRole('button',{name:'Reiniciar revisão'}).click();
  await expect(p.getByRole('status')).toHaveText('0 de 6 itens conferidos nesta simulação');
 });
+
+test('workspace rehearsal shows distinct derivative and permits only discarding the preview',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const c=page.getByRole('region',{name:'Corpus OMSI de dependências'});
+ await c.getByText('Consultar dependências calculadas',{exact:true}).click();
+ await c.getByRole('button',{name:'Consultar diagnóstico do corpus'}).click();
+ const d=page.getByRole('region',{name:'Diagnóstico compartilhado fictício'});
+ const w=d.getByRole('region',{name:'Workspace descartável fictício'});
+ await expect(w).toHaveAttribute('data-source-snapshot',(await d.getAttribute('data-snapshot-id'))!);
+ await w.getByRole('button',{name:'Abrir ensaio de cópia de trabalho'}).click();
+ await expect(w.getByRole('status')).toHaveText('Cópia fictícia reanalisada · origem preservada');
+ const digests=await w.locator('code').allTextContents();expect(digests).toHaveLength(2);expect(digests[0]).not.toBe(digests[1]);
+ await expect(w.getByText('1 arquivo alterado · 0 adicionados · 0 removidos')).toBeVisible();
+ await expect(w.getByRole('button',{name:'Aplicar no jogo (bloqueado)'})).toBeDisabled();
+ await w.getByRole('button',{name:'Descartar visualização da cópia'}).click();
+ await expect(w.getByTestId('fixture-workspace-result')).toHaveCount(0);
+ await expect(w.getByRole('button',{name:'Abrir ensaio de cópia de trabalho'})).toBeEnabled();
+});
