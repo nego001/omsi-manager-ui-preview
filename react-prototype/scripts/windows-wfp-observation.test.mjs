@@ -30,3 +30,25 @@ test('conflicting records remain visible even with another incomplete query',()=
  assert.equal(r.category,'mixed-or-conflicting-filtering-records');
  assert.equal(r.productionAdmissionAvailable,false);
 });
+
+const tokenAudit=()=>({before:'success-mask',restricted:'no-per-user-policy',after:'success-mask',queryOnly:true,sampledVerifiedTrialTokens:true,rawTokenDataExposed:false,privilegesChanged:false});
+const v2=()=>({...good(),schema:'NEGRESCO_WINDOWS_WFP_OBSERVATION_V2',effectiveTokenAudit:tokenAudit()});
+test('V2 retains trial token audit mask categories without qualifying network denial',()=>{
+ const r=validate(v2());assert.deepEqual(r.effectiveTokenAudit,tokenAudit());assert.ok(Object.isFrozen(r.effectiveTokenAudit));
+ assert.equal(r.effectivePolicyIndependentlyVerified,false);assert.equal(r.originalGatePassed,false);
+ assert.equal(r.matchedBlockRecordReported,false);assert.equal(r.productionAdmissionAvailable,false);
+});
+test('V2 effective policy observations are bounded, read only and mandatory',()=>{
+ for(const patch of [{restricted:'raw-mask-42'},{before:null},{queryOnly:false},{sampledVerifiedTrialTokens:false},{rawTokenDataExposed:true},{privilegesChanged:true},{sid:'private'}]){
+  const q=v2();Object.assign(q.effectiveTokenAudit,patch);assert.throws(()=>validate(q),bad);
+ }
+ const q=v2();delete q.effectiveTokenAudit;assert.throws(()=>validate(q),bad);
+ assert.throws(()=>validate({...good(),effectiveTokenAudit:tokenAudit()}),bad);
+});
+test('V2 cannot upgrade incomplete query, watchdog or conflicting audit records',()=>{
+ for(const restricted of ['zero-mask','success-mask','failure-mask','success-and-failure-mask','none-mask','unknown-mask','no-per-user-policy','access-denied','unavailable']){
+  const q=v2();q.effectiveTokenAudit.restricted=restricted;q.auditBefore={state:'query-limit',allowed:0,blocked:0};
+  const r=validate(q);assert.equal(r.category,'bounded-query-incomplete');assert.equal(r.worker.explicitConnectDenialObserved,false);
+  assert.equal(r.nativeIsolationVerified,false);assert.equal(r.operationsEnabled,false);
+ }
+});

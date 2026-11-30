@@ -14,10 +14,22 @@ function audit(v){
 }
 const baseKeys=['schema','scope','outcome','progress','directWinsockWorker','positiveBefore','positiveAfter','appContainerTokenVerified','zeroCapabilitiesVerified','profileSidVerified','restrictedListenerUnreached','profileDeleteSucceeded','temporaryFilesRemoved','explicitWriteHandleListConfigured','readHandleNotInheritable','pipeWriterClosedBeforeResume','firewallChanged','auditPolicyChanged','originalGateWaived','allNetworkDeniedVerified','operationsEnabled','realReadsPerformed'];
 const auditKeys=['auditBefore','auditRestricted','auditAfter','existingSecurityLogOnly','eventIdentityMatchIncludesPathSuffix','rawEventDataExposed'];
+function effectiveTokenAudit(input){
+ const v=exact(input,['before','restricted','after','queryOnly','sampledVerifiedTrialTokens','rawTokenDataExposed','privilegesChanged']);
+ const allowed=['zero-mask','success-mask','failure-mask','success-and-failure-mask','none-mask','unknown-mask','no-per-user-policy','access-denied','unavailable'];
+ if(![v.before,v.restricted,v.after].every(x=>allowed.includes(x))||
+ v.queryOnly!==true||v.sampledVerifiedTrialTokens!==true||v.rawTokenDataExposed!==false||v.privilegesChanged!==false)refuse();
+ return Object.freeze(v);
+}
 export function validateWfpObservation(input){
  try{
-  const v=exact(input,[...baseKeys,...auditKeys]);
-  if(v.schema!=='NEGRESCO_WINDOWS_WFP_OBSERVATION_V1'||v.existingSecurityLogOnly!==true||
+  // Read the schema as an own data property; retain V1 historical compatibility.
+  const d=Object.getOwnPropertyDescriptor(input,'schema');
+  if(!d||!Object.hasOwn(d,'value')||!['NEGRESCO_WINDOWS_WFP_OBSERVATION_V1','NEGRESCO_WINDOWS_WFP_OBSERVATION_V2'].includes(d.value))refuse();
+  const v2=d.value==='NEGRESCO_WINDOWS_WFP_OBSERVATION_V2';
+  const v=exact(input,[...baseKeys,...auditKeys,...(v2?['effectiveTokenAudit']:[])]);
+  const tokenAudit=v2?effectiveTokenAudit(v.effectiveTokenAudit):null;
+  if(v.existingSecurityLogOnly!==true||
    v.eventIdentityMatchIncludesPathSuffix!==true||v.rawEventDataExposed!==false)refuse();
   const raw=Object.fromEntries(baseKeys.map(k=>[k,v[k]]));
   raw.schema='NEGRESCO_WINDOWS_WINSOCK_PROGRESS_V1';
@@ -33,6 +45,7 @@ export function validateWfpObservation(input){
    controls?'positive-audit-controls-without-restricted-block-record':'no-correlated-block-record';
   return Object.freeze({schema:v.schema,scope:v.scope,worker,
    auditBefore:before,auditRestricted:restricted,auditAfter:after,category,
+   ...(v2?{effectiveTokenAudit:tokenAudit,effectivePolicyIndependentlyVerified:false}:{}),
    matchedBlockRecordReported:restricted.blocked>0,positiveAuditControlsMatched:controls,
    existingSecurityLogOnly:true,eventIdentityMatchIncludesPathSuffix:true,
    rawEventDataExposed:false,fullExecutablePathIndependentlyVerified:false,

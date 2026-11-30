@@ -115,10 +115,39 @@ public static class NegrescoAppContainerFixture{
  [DllImport("advapi32.dll",SetLastError=true)] static extern bool OpenProcessToken(IntPtr process,uint access,out IntPtr token);
  [DllImport("advapi32.dll",SetLastError=true)] static extern bool GetTokenInformation(IntPtr token,int kind,IntPtr buffer,uint size,out uint used);
  [DllImport("advapi32.dll")] static extern bool EqualSid(IntPtr a,IntPtr b);
+ [StructLayout(LayoutKind.Sequential)] struct AuditInfo{public Guid Subcategory;public uint Flags;public Guid Category;}
+ [DllImport("advapi32.dll",SetLastError=true)]
+ [return:MarshalAs(UnmanagedType.U1)]
+ static extern bool AuditComputeEffectivePolicyByToken(IntPtr token,[In] Guid[] subcategories,uint count,out IntPtr policy);
+ [DllImport("advapi32.dll")] static extern void AuditFree(IntPtr p);
+ // No privilege adjustment, no per-user SID enumeration, no raw token or flags exported.
+ static string EffectivePolicy(IntPtr token){
+  IntPtr data=IntPtr.Zero;
+  try{
+   Guid sub=new Guid("0CCE9226-69AE-11D9-BED3-505054503030");
+   if(!AuditComputeEffectivePolicyByToken(token,new Guid[]{sub},1,out data)){
+    int error=Marshal.GetLastWin32Error();
+    return error==2?"no-per-user-policy":error==5||error==1314?"access-denied":"unavailable";
+   }
+   if(data==IntPtr.Zero)return "unavailable";
+   AuditInfo info=(AuditInfo)Marshal.PtrToStructure(data,typeof(AuditInfo));
+   if(info.Subcategory!=sub)return "unavailable";
+   // These labels describe the returned mask only, not effective event delivery.
+   switch(info.Flags){
+    case 0:return "zero-mask";
+    case 1:return "success-mask";
+    case 2:return "failure-mask";
+    case 3:return "success-and-failure-mask";
+    case 4:return "none-mask";
+    default:return "unknown-mask";
+   }
+  }catch{return "unavailable";}
+  finally{if(data!=IntPtr.Zero)AuditFree(data);}
+ }
  public static string Stage="setup";public static int Code=0;
  public static uint RestrictedPid=0;public static int RestrictedPort=0;
  public sealed class TrialIdentity{
-  public uint Pid;public int Port;public DateTime StartUtc,EndUtc;
+  public uint Pid;public int Port;public DateTime StartUtc,EndUtc;public string EffectiveAuditMask;
  }
  public static TrialIdentity BeforeIdentity,RestrictedIdentity,AfterIdentity;
  public static uint RestrictedOutcome=0;public static string RestrictedProgress="";
@@ -126,7 +155,7 @@ public static class NegrescoAppContainerFixture{
  public static DateTime RestrictedStartUtc=DateTime.MinValue;
  public static DateTime RestrictedEndUtc=DateTime.MinValue;
  static void Need(bool b,string stage){if(!b){Stage=stage;Code=Marshal.GetLastWin32Error();throw new Exception("fixture refused");}}
- static void Token(IntPtr process,IntPtr sid){
+ static string Token(IntPtr process,IntPtr sid){
   IntPtr token;Need(OpenProcessToken(process,8,out token),"open-token");
   IntPtr data=Marshal.AllocHGlobal(4096);
   try{
@@ -138,6 +167,7 @@ public static class NegrescoAppContainerFixture{
     Need(GetTokenInformation(token,31,data,4096,out used),"token-sid");
     Need(EqualSid(Marshal.ReadIntPtr(data),sid),"token-sid-mismatch");
    }
+   return EffectivePolicy(token);
   }finally{Marshal.FreeHGlobal(data);CloseHandle(token);}
  }
  static uint Trial(string exe,IntPtr sid,TcpListener listener,string phase){
@@ -168,8 +198,8 @@ public static class NegrescoAppContainerFixture{
    try{Need(CreateProcess(exe,new StringBuilder("\""+exe+"\" "+port+" "+writer.ToInt64()),IntPtr.Zero,IntPtr.Zero,true,flags,IntPtr.Zero,Environment.SystemDirectory,ref start,out p),phase+"-create");}
    finally{SetErrorMode(previousMode);}
    Need(CloseHandle(writer),"pipe-parent-writer-close");writer=IntPtr.Zero;
-   Token(p.process,sid);
-   TrialIdentity trial=new TrialIdentity();
+   string effectiveAuditMask=Token(p.process,sid);
+   TrialIdentity trial=new TrialIdentity();trial.EffectiveAuditMask=effectiveAuditMask;
    trial.Pid=p.pid;trial.Port=port;trial.StartUtc=DateTime.UtcNow;
    if(phase=="before")BeforeIdentity=trial;
    else if(phase=="restricted")RestrictedIdentity=trial;
@@ -339,7 +369,8 @@ public static class NegrescoAppContainerFixture{
   default {throw 'refused'}
  }
  $report=[ordered]@{
-  schema='NEGRESCO_WINDOWS_WFP_OBSERVATION_V1'
+  schema='NEGRESCO_WINDOWS_WFP_OBSERVATION_V2'
+  effectiveTokenAudit=[ordered]@{before=[NegrescoAppContainerFixture]::BeforeIdentity.EffectiveAuditMask;restricted=[NegrescoAppContainerFixture]::RestrictedIdentity.EffectiveAuditMask;after=[NegrescoAppContainerFixture]::AfterIdentity.EffectiveAuditMask;queryOnly=$true;sampledVerifiedTrialTokens=$true;rawTokenDataExposed=$false;privilegesChanged=$false}
   scope='disposable-windows-appcontainer-network'
   outcome=$outcome;progress=$progress;directWinsockWorker=$true
   auditBefore=$auditBefore;auditRestricted=$auditRestricted;auditAfter=$auditAfter
