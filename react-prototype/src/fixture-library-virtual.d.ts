@@ -11,6 +11,7 @@ declare module 'virtual:negresco-fixture-library' {
  type Comparison={beforeSnapshotId:string;afterSnapshotId:string;beforeGate:Analysis['gate'];afterGate:Analysis['gate'];
  beforeStatus:Analysis['status'];afterStatus:Analysis['status'];beforeCandidate:Game|null;afterCandidate:Game|null;
  changedModuleCount:number;modules:Difference[];comparisonDigest:string};
- const value:{scope:'synthetic-fixture';operationsEnabled:false;history:{schemaVersion:3;recordedOccurrences:number;historyComplete:boolean;snapshotCount:number};views:Record<string,{matchedCount:number;entries:Entry[]}[]>;details:Record<string,Analysis[]>;comparisons:Record<string,Comparison[]>};
+ type Diagnostic=Pick<Analysis,'snapshotId'|'status'|'gameCandidate'|'gate'|'compatibility'|'missingModules'|'observations'>&{sourceDigest:string;operationsEnabled:false};
+ const value:{scope:'synthetic-fixture';operationsEnabled:false;history:{schemaVersion:3;recordedOccurrences:number;historyComplete:boolean;snapshotCount:number};views:Record<string,{matchedCount:number;entries:Entry[]}[]>;details:Record<string,Analysis[]>;comparisons:Record<string,Comparison[]>;diagnostics:Record<string,Diagnostic>};
  export default value;
 }

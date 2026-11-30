@@ -49,6 +49,7 @@ import {LocalSessionActivity} from './LocalSessionActivity';
 import {LocalDiagnosticCenter} from './LocalDiagnosticCenter';
 import {LocalInventoryLibrary} from './LocalInventoryLibrary';
 import FixtureLibraryPreview from './FixtureLibraryPreview';
+import SharedFixtureDiagnostic from './SharedFixtureDiagnostic';
 import {OmsiDependencyPreview} from './OmsiDependencyPreview';
 import {approvedArt,approvedArtComplete} from './negresco-art';
 import {House,Gamepad2,Grid2X2,Library,FileText,Clock3,History,Settings2,ShieldCheck,Search,ChevronRight,ArrowLeft,LockKeyhole,Download,Trash2,CheckCircle2,AlertTriangle,Menu,Bus,Truck,Map as MapIcon,AudioLines,Sparkles} from 'lucide-react';
@@ -161,6 +162,7 @@ function DeclaredSearchEvidence({mod,query}:{mod:Mod;query:string}){
 }
 export default function App(){
  const [screen,setScreen]=useState<Screen>('home');
+ const [sharedFixtureSnapshot,setSharedFixtureSnapshot]=useState<string|null>(null);
  const [selectedGame,setSelectedGame]=useState<GameId|'all'>('all');
  const [catalogSort,setCatalogSort]=useState<'catalog'|'title'|'game'>('catalog');
  const [featuredGame,setFeaturedGame]=useState<GameId>('omsi');
@@ -1786,7 +1788,7 @@ export default function App(){
  <LocalDiagnosticCenter inspections={inspections} available={!!inspectorAvailable} busy={inspecting!==null||discovering} onGames={()=>goto('games')}/>
  {inspectorAvailable&&<LocalInventoryLibrary inspections={inspections} busy={inspecting!==null||discovering} onOpenGames={()=>goto('games')} reference={localReference} onReference={changeLocalReference} onClear={()=>{setInspections({});setLocalReference(null);setLocalActivity([]);}}/>}
  <OmsiDependencyPreview hasLocalInventory={!!inspectorAvailable}/>
- <FixtureLibraryPreview/>
+ <FixtureLibraryPreview onDiagnostic={id=>{setSharedFixtureSnapshot(id);goto('history');}}/>
  
  {favoriteMods.length>0&&<section className="library-by-game" aria-label="Resumo de favoritos por simulador">
    <div className="library-by-game-heading">
@@ -2187,6 +2189,7 @@ export default function App(){
  </section></>}
     {screen==='queue'&&<><div className="page-heading premium-admin-heading"><span className="eyebrow">CONTROLE DE OPERAÇÕES</span><h1>Fila de tarefas</h1><p>Execução de tarefas permanentemente desabilitada neste protótipo.</p></div><div className="empty premium-queue-empty"><span className="premium-admin-emblem"><Clock3 size={38} aria-hidden="true"/></span><h3>Nenhuma tarefa em execução</h3><p>Não há processos em andamento ou tarefas pendentes.</p><span className="pill">Fila bloqueada por segurança</span><button type="button" className="btn secondary" onClick={()=>goto('security')}><ShieldCheck size={16} aria-hidden="true"/> Consultar proteções da fila</button></div></>}
     {screen==='history'&&<><div className="page-heading premium-admin-heading"><span className="eyebrow">ATIVIDADES</span><h1 id="history-heading" tabIndex={-1}>Histórico</h1><p>A interface não gera registros de instalação nem simula operações como concluídas.</p></div>
+ <SharedFixtureDiagnostic snapshotId={sharedFixtureSnapshot} onReturn={()=>goto('library')}/>
  <section className="premium-history-summary" aria-label="Indicadores do histórico"><div><History size={23} aria-hidden="true"/><small>Atividades locais da sessão</small><strong>{localActivity.length}</strong></div><div><FileText size={23} aria-hidden="true"/><small>Resumos declarados da sessão</small><strong>{batchHistory.length}</strong></div><p><LockKeyhole size={18} aria-hidden="true"/> Registros temporários, separados de consultas externas. Não são operações de instalação.</p></section>
  <LocalSessionActivity events={localActivity} onClear={()=>{setLocalActivity([]);document.getElementById('history-heading')?.focus({preventScroll:true});}} onLibrary={()=>goto('library')}/>
  <section className="session-import-review" aria-label="Consulta de arquivos exportados">

@@ -37,7 +37,7 @@ function SnapshotComparison({sourceDigest}:{sourceDigest:string}){
   </section>
  </details>;
 }
-export default function FixtureLibraryPreview(){
+export default function FixtureLibraryPreview({onDiagnostic}:{onDiagnostic:(snapshotId:string)=>void}){
  const [game,setGame]=useState<keyof typeof games>('all');
  const [status,setStatus]=useState<keyof typeof states>('all');
  const [page,setPage]=useState(0);
@@ -76,6 +76,7 @@ export default function FixtureLibraryPreview(){
        </li>)}</ul>
        {analysis.missingModules.length>0&&<p>Módulos ausentes: {analysis.missingModules.map(id=>moduleLabels[id]??id).join(', ')}</p>}
        <p>Compatibilidade desconhecida · instalação não verificada.</p>
+       <button type="button" className="btn secondary" onClick={()=>onDiagnostic(analysis.snapshotId)}>Consultar diagnóstico deste snapshot</button>
       </article>)}
       {projection.comparisons[entry.sourceDigest]&&<SnapshotComparison key={entry.sourceDigest} sourceDigest={entry.sourceDigest}/>}
      </section>

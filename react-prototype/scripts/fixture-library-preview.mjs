@@ -1,7 +1,7 @@
 // Build/dev server only: project fixed synthetic snapshots into browser-safe data.
 import {compareFixtureSnapshots} from './negresco-core/fixture-snapshot-comparison.mjs';
 import {createFixtureDatabaseLab} from './negresco-core/database.mjs';
-import {MODULES} from './negresco-core/snapshot.mjs';
+import {MODULES,projectFixtureSnapshot} from './negresco-core/snapshot.mjs';
 const fixture=(sourceDigest,game,gate='fixture-pass')=>({scope:'synthetic-fixture',sourceDigest,gate,
  observations:MODULES.map(moduleId=>({moduleId,ruleVersion:'1.0.0',sourceDigest,state:'complete',
  evidence:moduleId==='definitions'?[{game,signal:'format-specific'}]:[]}))});
@@ -22,6 +22,7 @@ export function buildFixtureLibraryPreview(){
  const rawInputs=new Map();
  const comparisons={};
  const details={};
+ const diagnostics={};
  const views={};
  const history={schemaVersion:3,recordedOccurrences:0,historyComplete:true,snapshotCount:reopened.snapshotCount};
  const queries=[null,'omsi','ets2','ats'].flatMap(game=>[null,'probable','unknown','ambiguous','incomplete','blocked','multiple-snapshots'].map(status=>({game,status,sourcePrefix:null,offset:0,limit:2,expectedIndexDigest:null})));
@@ -42,7 +43,15 @@ export function buildFixtureLibraryPreview(){
      const snapshot=record?.snapshot;
      if(!snapshot||snapshot.sourceDigest!==entry.sourceDigest||snapshot.status!==analysis.status||
         snapshot.gameCandidate!==analysis.gameCandidate||snapshot.operationsEnabled!==false||record.recordedOccurrences!==analysis.occurrences)throw Error('FIXTURE_LIBRARY_PREVIEW_REFUSED');
-     rawInputs.set(snapshot.snapshotId,{scope:snapshot.scope,sourceDigest:snapshot.sourceDigest,gate:snapshot.gate,observations:snapshot.observations});
+     const input={scope:snapshot.scope,sourceDigest:snapshot.sourceDigest,gate:snapshot.gate,observations:snapshot.observations};
+     rawInputs.set(snapshot.snapshotId,input);
+     const diagnostic=projectFixtureSnapshot(input,'diagnostics');
+     if(diagnostic.snapshotId!==snapshot.snapshotId||diagnostic.status!==snapshot.status||
+        diagnostic.gameCandidate!==snapshot.gameCandidate||diagnostic.operationsEnabled!==false)throw Error('FIXTURE_LIBRARY_PREVIEW_REFUSED');
+     diagnostics[snapshot.snapshotId]={snapshotId:diagnostic.snapshotId,sourceDigest:entry.sourceDigest,status:diagnostic.status,
+      gameCandidate:diagnostic.gameCandidate,gate:snapshot.gate,compatibility:diagnostic.compatibility,
+      missingModules:diagnostic.missingModules,observations:diagnostic.observations.map(({moduleId,ruleVersion,state,evidence})=>({moduleId,ruleVersion,state,evidence})),
+      operationsEnabled:false};
      return {historyComplete:record.historyComplete,snapshotId:snapshot.snapshotId,status:snapshot.status,gate:snapshot.gate,
       gameCandidate:snapshot.gameCandidate,occurrences:analysis.occurrences,missingModules:snapshot.missingModules,
       observations:snapshot.observations.map(o=>({moduleId:o.moduleId,ruleVersion:o.ruleVersion,state:o.state,evidence:o.evidence})),
@@ -67,6 +76,6 @@ export function buildFixtureLibraryPreview(){
     changedModuleCount:c.changedModuleCount,modules:c.modules,comparisonDigest:c.comparisonDigest};
   });
  }
- return {scope:'synthetic-fixture',operationsEnabled:false,history,views,details,comparisons};
+ return {scope:'synthetic-fixture',operationsEnabled:false,history,views,details,comparisons,diagnostics};
  }finally{db.dispose();}
 }

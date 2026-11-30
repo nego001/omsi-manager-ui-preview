@@ -52,7 +52,8 @@ test('details show both synthetic analyses without resolving their disagreement'
  await expect(details.getByText('Triagem fictícia recusada',{exact:false})).toBeVisible();
  await expect(details.getByText('Triagem fictícia aprovada',{exact:false})).toBeVisible();
  await expect(details.getByText('Compatibilidade desconhecida · instalação não verificada.')).toHaveCount(2);
- await expect(details.getByRole('button')).toHaveCount(0);
+ await expect(details.getByRole('button',{name:'Consultar diagnóstico deste snapshot'})).toHaveCount(2);
+ await expect(details.getByRole('button')).toHaveCount(2);
  await lab.getByRole('combobox',{name:'Jogo candidato'}).selectOption('omsi');
  await expect(details).toHaveCount(0);
 });
@@ -94,4 +95,26 @@ test('persisted demonstration labels migrated history as a lower bound, not live
  await expect(details.getByText('Histórico anterior incompleto; contagem mínima registrada.')).toBeVisible();
  await expect(details.getByText('2 ocorrência(s) registrada(s)',{exact:false})).toBeVisible();
  await expect(lab).toHaveAttribute('data-operations-enabled','false');
+});
+
+test('library opens the same selected snapshot in shared history diagnostics',async({page})=>{
+ await page.goto('/');
+ const nav=page.getByRole('navigation',{name:'Navegação principal'});
+ await nav.getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const lab=page.getByRole('region',{name:'Biblioteca inteligente fictícia'});
+ await lab.getByText('Explorar análises de demonstração',{exact:true}).click();
+ await lab.getByRole('combobox',{name:'Estado da análise'}).selectOption('multiple-snapshots');
+ await lab.getByText('Ver detalhes da fonte fictícia dddddddd',{exact:true}).click();
+ const blocked=lab.getByRole('article').filter({hasText:'Triagem fictícia recusada'});
+ const id=(await blocked.getByRole('heading',{level:5}).innerText()).replace('Snapshot ','');
+ await blocked.getByRole('button',{name:'Consultar diagnóstico deste snapshot'}).click();
+ const diagnostic=page.getByRole('region',{name:'Diagnóstico compartilhado fictício'});
+ await expect(diagnostic).toBeVisible();
+ await expect(diagnostic).toHaveAttribute('data-snapshot-id',new RegExp('^'+id+'[a-f0-9]{52}$'));
+ await expect(diagnostic.getByTestId('shared-fixture-diagnostic-state')).toHaveText('Bloqueada · Jogo não determinado');
+ await expect(diagnostic).toHaveAttribute('data-operations-enabled','false');
+ await diagnostic.getByText('Evidências do mesmo snapshot',{exact:true}).click();
+ await expect(diagnostic.getByText('Estrutura · Regra 2.0.0 · Completa',{exact:true})).toBeVisible();
+ await diagnostic.getByRole('button',{name:'Voltar à Biblioteca Inteligente'}).click();
+ await expect(lab).toBeVisible();
 });

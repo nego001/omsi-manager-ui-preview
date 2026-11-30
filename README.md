@@ -3,6 +3,7 @@
 Este repositório reúne dois escopos distintos. A vitrine HTML original usa dados fictícios, sem Electron ou acesso aos jogos. A pasta [react-prototype](react-prototype/README.md) contém a prévia experimental React/Electron, com inspeção local limitada e somente leitura. Nenhum deles constitui uma versão operacional de instalação, atualização ou remoção de mods.
 
 - [Plano mestre aprovado — issue #167](https://github.com/nego001/omsi-manager-ui-preview/issues/167).
+- [Estratégia de entregas integradas — ciclo D1](react-prototype/docs/NEGRESCO-TOOLS-DELIVERY-STRATEGY.md).
 - [Plano de execução e critérios de entrega](react-prototype/docs/NEGRESCO-TOOLS-DELIVERY-PLAN.md).
 - [Prévia desktop e limites de segurança](react-prototype/README.md).
 - [GitHub Actions](https://github.com/nego001/omsi-manager-ui-preview/actions): evidências por revisão, não aprovação de release.
