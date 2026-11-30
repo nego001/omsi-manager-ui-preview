@@ -10,6 +10,8 @@ import {verifyBuildManifest} from './portable-build-manifest.mjs';
 import {verifyPackagedCSPRuntime} from './verify-packaged-csp-runtime.mjs';
 import {verifyHomeLayout} from './desktop-layout-contract.mjs';
 import {probePackagedRendererKernelEvidence,PACKAGED_RENDERER_REFUSAL_REASONS,COMMAND_LINE_SHAPES} from './electron-renderer-kernel-evidence.mjs';
+import {verifyEvidence as verifyElectronBuildEvidence} from './electron-build-identity.mjs';
+import {reviewRuntimeVersion} from './electron-renderer-runtime-version.mjs';
 import {matchedTabMetricPair,reviewRendererIdentity} from './electron-renderer-identity-review.mjs';
 import {runBoundedRendererWorkload,classifyRendererWorkloadResult} from './electron-renderer-workload.mjs';
 import {beginRendererActivitySample,finishRendererActivitySample,classifyRendererActivity} from './electron-renderer-activity-correlation.mjs';
@@ -165,6 +167,12 @@ try{
  const packagedMainPid=await application.evaluate(()=>process.pid);
  const m50MainProof=await beginM50ProcessPair(packagedMainPid,rendererPid);
  const reviewPair=await beginM50ProcessPair(packagedMainPid,rendererPid);
+ const versionBefore=await application.evaluate(({app})=>({
+  electron:process.versions.electron,chrome:process.versions.chrome,node:process.versions.node,
+  type:process.type,platform:process.platform,arch:process.arch,packaged:app.isPackaged
+ }));
+ const electronBuildEvidence=await verifyElectronBuildEvidence(dirname(executable),'45.5.0').catch(()=>null);
+
  // Supplemental native experiment executes before the existing strict gate.
  const linkage=await observePackagedRendererLinkage(packagedMainPid,rendererPid,executable).catch(()=>null);
  const threadObservation=await observeRendererThreadRoles(packagedMainPid,rendererPid).catch(()=>null);
@@ -221,6 +229,13 @@ try{
  const review=reviewRendererIdentity({metricPairMatched:matchedTabMetricPair({mainPid:packagedMainPid,...rendererSample},linkageAfter),
   continuity:wholeContinuity,linkage,threadObservation,threadGroup,windowSecurity,activity,rendererSurface});
  console.log('NEGRESCO_RENDERER_IDENTITY_REVIEW',JSON.stringify(review));
+ const versionAfter=await application.evaluate(({app})=>({
+  electron:process.versions.electron,chrome:process.versions.chrome,node:process.versions.node,
+  type:process.type,platform:process.platform,arch:process.arch,packaged:app.isPackaged
+ }));
+ const versionReview=reviewRuntimeVersion({buildEvidence:electronBuildEvidence,before:versionBefore,after:versionAfter,identityReviewCategory:review.category});
+ console.log('NEGRESCO_RENDERER_RUNTIME_VERSION_REVIEW',JSON.stringify(versionReview));
+
  const kernelEvidence=await requireRendererKernelEvidence(rendererSample,'linux-packaged-main');
  // Compare namespace identities only. They never leave the test runner.
  const m48MainRelation=await probeM48NamespaceRelation(packagedMainPid,rendererPid);
