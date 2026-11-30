@@ -715,3 +715,15 @@ test('local vehicle audio inventory scans explicitly selected WAVs and filters f
  await s.getByLabel('Sistema sonoro sugerido').selectOption('compressor');await expect(table).toContainText('compressor.wav');await expect(table).not.toContainText('engine.wav');const comp=table.getByRole('row').filter({hasText:'compressor.wav'});await comp.getByText('Compressor',{exact:true}).click();await expect(comp).toContainText('Nome/caminho WAV');await expect(comp).toContainText('Áudio curto demais para FFT');
  await s.getByRole('button',{name:'Limpar verificação WAV'}).click();await expect(s.getByTestId('local-vehicle-inventory-summary')).toHaveCount(0);
 });
+
+test('local advanced WAV loop searches bounded points and exports independent circular crossfade',async({page})=>{
+ const b=Buffer.alloc(44+4800*2);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(9600,40);
+ for(let i=0;i<4800;i++)b.writeInt16LE(Math.round(10000*Math.sin(i*Math.PI/48)),44+i*2);
+ await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Sound Studio',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByText('Trabalhar com áudio real',{exact:true}).click();await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles({name:'engine.wav',mimeType:'audio/wav',buffer:b});
+ await s.getByRole('button',{name:'Buscar pontos de loop'}).click();await expect(s.getByTestId('local-loop-candidate')).toContainText('candidatos');
+ await s.getByRole('button',{name:'Gerar loop WAV'}).click();await expect(s.getByTestId('local-loop-result')).toContainText('salto de emenda');
+ const dl=page.waitForEvent('download');await s.getByRole('button',{name:'Baixar loop WAV'}).click();const download=await dl;expect(download.suggestedFilename()).toBe('negresco-engine-loop.wav');
+ const stream=await download.createReadStream();if(!stream)throw Error('download stream');const chunks:Buffer[]=[];for await(const chunk of stream)chunks.push(Buffer.from(chunk));const out=Buffer.concat(chunks);expect(out.readUInt32LE(24)).toBe(48000);expect(out.length).toBeLessThan(b.length);
+ await s.getByLabel('Crossfade do loop em ms').fill('25');await expect(s.getByTestId('local-loop-result')).toHaveCount(0);await expect(s.getByRole('button',{name:'Baixar loop WAV'})).toBeDisabled();
+});

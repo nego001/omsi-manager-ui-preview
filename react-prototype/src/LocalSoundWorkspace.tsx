@@ -6,6 +6,7 @@ import {localWaveform,copyLocalChannel} from './local-waveform.mjs';
 import type {LocalEditOperation} from './local-wav-edit.mjs';
 import {createLocalEditHistory,currentLocalEdit,appendLocalEdit,moveLocalEditHistory,type LocalEditHistory} from './local-edit-history.mjs';
 import {renderLocalWavRack} from './local-wav-rack.mjs';
+import LocalAudioLoopPanel from './LocalAudioLoopPanel';
 import LocalSpectrumPanel from './LocalSpectrumPanel';
 import LocalMultitrack from './LocalMultitrack';
 import LocalOmsiProject from './LocalOmsiProject';
@@ -31,8 +32,8 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
  const [whole,setWhole]=useState<LocalWavRender|null>(null),[exportNote,setExportNote]=useState('');
  const desktop=Boolean(window.omsiPreview)||/Electron\//i.test(navigator.userAgent);
  const epoch=useRef(0),audio=useRef<AudioContext|null>(null),node=useRef<AudioBufferSourceNode|null>(null),playEpoch=useRef(0),monitor=useRef<GainNode|null>(null);
- const mixStop=useRef<()=>void>(()=>{}),omsiStop=useRef<()=>void>(()=>{});
- function stop(){mixStop.current();omsiStop.current();timing.current=null;setPaused(false);playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;setPlaying('');}
+ const mixStop=useRef<()=>void>(()=>{}),omsiStop=useRef<()=>void>(()=>{}),loopStop=useRef<()=>void>(()=>{});
+ function stop(){mixStop.current();omsiStop.current();loopStop.current();timing.current=null;setPaused(false);playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;setPlaying('');}
  useEffect(()=>()=>{epoch.current++;playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;if(audio.current){void audio.current.close().catch(()=>{});audio.current=null;}},[]);
  useEffect(()=>{if(!active)stop();},[active]);
  function changeMode(next:WorkspaceMode){stop();setMode(next);}
@@ -150,6 +151,7 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
      {desktop&&<p>Download desativado no aplicativo desktop pela política de segurança. A cópia pode ser preparada, mas não salva nesta versão.</p>}
      {exportNote&&<p role="status">{exportNote}</p>}
     </fieldset>
+    <LocalAudioLoopPanel key={epoch.current+':'+start+':'+end} name={source.name} bytes={source.bytes} info={source.info} first={start} end={end} desktop={desktop} beforeListen={stop} stopRef={loopStop}/>
     <LocalSpectrumPanel key={source.name+":"+epoch.current} bytes={source.bytes} processed={whole?.bytes??null} info={source.info} start={start} end={end} cursor={cursor} playing={playing}/>
     <fieldset><legend>Edição de áudio não destrutiva</legend>
      <p>A primeira operação usa a seleção do original. As seguintes usam a seleção da cópia ativa. Histórico em memória: até 16 operações e 64 MiB de cópias; o original permanece intacto.</p>
