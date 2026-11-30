@@ -50,6 +50,10 @@ jobs:
         run: node scripts/verify-reader-visual-report.mjs test-results/reader-visual-report.json
       - name: Bind expected screenshots to the revision and lockfile
         run: node scripts/reader-visual-inventory.mjs capture test-results test-results/reader-visual-inventory.json
+      - name: Verify synthetic library interface without retries
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/library-preview-report.json
+        run: npx --no-install playwright test tests/fixture-library-preview.spec.ts --project=chromium --retries=0 --reporter=line,json --output=test-results/library-preview
       - name: Upload synthetic visual evidence and test diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -57,6 +61,7 @@ jobs:
           name: reader-visual-${{ matrix.os }}-${{ github.run_id }}
           path: |
             react-prototype/test-results/reader-visual-report.json
+            react-prototype/test-results/library-preview-report.json
             react-prototype/test-results/reader-visual-inventory.json
             react-prototype/test-results/**/reader-*.png
             react-prototype/test-results/**/trace.zip

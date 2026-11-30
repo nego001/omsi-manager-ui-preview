@@ -20,7 +20,7 @@ export default function FixtureLibraryPreview(){
      {(Object.keys(states) as (keyof typeof states)[]).map(k=><option key={k} value={k}>{states[k]}</option>)}</select></label>
     <button className="btn secondary" type="button" onClick={()=>{setGame('all');setStatus('all');setPage(0);}}>Limpar filtros de demonstração</button>
    </div>
-   <p role="status" aria-live="polite">{current.matchedCount} fontes fictícias · Página {page+1} de {pages.length}</p>
+   <p role="status" aria-live="polite">{current.matchedCount} {current.matchedCount===1?'fonte fictícia':'fontes fictícias'} · Página {page+1} de {pages.length}</p>
    {current.entries.length===0?<p>Nenhuma análise fictícia corresponde aos filtros.</p>:<ul>{current.entries.map(entry=><li key={entry.sourceDigest}>
     <strong>Fonte fictícia {entry.sourceDigest.slice(0,8)}</strong> — {states[entry.status]} · {entry.gameCandidate?games[entry.gameCandidate]:'Jogo não determinado'} · {entry.analysisCount} análises distintas · {entry.occurrences} ocorrências
    </li>)}</ul>}
