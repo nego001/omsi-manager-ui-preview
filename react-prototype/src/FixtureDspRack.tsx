@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import projection from 'virtual:negresco-fixture-library';
+import FixtureLiveDsp from './FixtureLiveDsp';
 const names:Record<string,string>={gain:'Ganho',lowpass:'Passa-baixas',highpass:'Passa-altas',peaking:'EQ paramétrico',compressor:'Compressor estéreo vinculado'};
 export default function FixtureDspRack(){
  const r=projection.dspPreview;
@@ -22,5 +23,6 @@ export default function FixtureDspRack(){
    <p>Origem preservada. Sem edição de arquivo real ou certificação de qualidade sonora.</p>
    <button type="button" className="btn secondary" disabled>Exportar para o jogo (bloqueado)</button>
   </details>
+  <FixtureLiveDsp/>
  </section>;
 }

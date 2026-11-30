@@ -281,3 +281,21 @@ test('professional DSP rack shows ordered calculated effects and keeps export bl
  await expect(rack.getByTestId('dsp-derived-digest')).not.toHaveText(digest);
  await expect(rack.getByRole('button',{name:'Exportar para o jogo (bloqueado)'})).toBeDisabled();
 });
+
+test('interactive DSP controls recalculate linear response and actual sample meters',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Controles DSP interativos fictícios'});
+ await s.getByText('Ajustar efeitos e resposta de frequência',{exact:true}).click();
+ const curve=s.getByTestId('live-dsp-response'),before=await curve.getAttribute('points');
+ const rms=s.getByTestId('live-dsp-rms'),old=await rms.innerText();
+ await s.getByRole('slider',{name:'Ganho EQ',exact:true}).fill('-12');
+ await expect(curve).not.toHaveAttribute('points',before!);
+ await expect(rms).not.toHaveText(old);
+ await s.getByRole('checkbox',{name:'Bypass de efeitos',exact:false}).check();
+ await expect(s.getByRole('slider',{name:'Ganho EQ',exact:true})).toBeDisabled();
+ await s.getByRole('button',{name:'Restaurar parâmetros DSP'}).click();
+ await expect(curve).toHaveAttribute('points',before!);
+ await expect(rms).toHaveText(old);
+ await expect(s.getByRole('button',{name:'Exportar edição interativa (bloqueado)'})).toBeDisabled();
+});

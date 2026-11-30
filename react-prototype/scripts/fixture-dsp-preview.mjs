@@ -20,6 +20,6 @@ export function buildFixtureDspPreview(){
   const waveform=Array.from({length:128},(_,i)=>derived.readInt16LE(44+i*128));
   return Object.freeze({id:p.id,label:p.label,...view,waveform:Object.freeze(waveform)});
  });
- const body={scope,sourceDigest:modes[0].sourceDigest,frames:modes[0].frames,sampleRate:modes[0].sampleRate,channels:2,modes:Object.freeze(modes),operationsEnabled:false};
+ const body={scope,sourceDigest:modes[0].sourceDigest,frames:modes[0].frames,sampleRate:modes[0].sampleRate,channels:2,samples:Object.freeze(Array.from({length:(bytes.length-44)/2},(_,i)=>bytes.readInt16LE(44+2*i))),modes:Object.freeze(modes),operationsEnabled:false};
  return Object.freeze({...body,projectionDigest:createHash('sha256').update(JSON.stringify(body)).digest('hex')});
 }
