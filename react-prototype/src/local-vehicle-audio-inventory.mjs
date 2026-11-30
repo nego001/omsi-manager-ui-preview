@@ -1,4 +1,5 @@
 // R05.4A — explicit, read-only inventory of browser-selected WAV objects.
+import {analyzeLocalAudioQuality} from './local-audio-quality.mjs';
 import {inspectLocalPcmWav,MAX_LOCAL_WAV_BYTES} from './local-pcm-wav.mjs';
 import {inspectLocalOmsiCfg,MAX_LOCAL_CFG_BYTES} from './local-omsi-cfg.mjs';
 import {MAX_FOLDER_ENTRIES,MAX_DEPENDENCY_READ_BYTES} from './local-omsi-dependencies.mjs';
@@ -26,10 +27,11 @@ export async function inventoryLocalVehicleAudio(cfgName,cfgBytes,encoding,files
  if(!cfg||cfg.size!==cfgBytes.byteLength||folded.get(cfgName.toLowerCase())?.length!==1)fail();
  const actual=new Uint8Array(await read(cfg,MAX_LOCAL_CFG_BYTES));
  if(actual.some((v,i)=>v!==expected[i]))fail();
- const refs=new Map(),caseRefs=new Map();
+ const refs=new Map(),caseRefs=new Map(),loopRefs=new Map();
  for(const l of config.layers){
   if(l.referenceStatus!=='declared-relative')continue;
   const refsFor=refs.get(l.path)??[];refsFor.push(l.line);refs.set(l.path,refsFor);
+  if(l.kind==='loopsound'){const list=loopRefs.get(l.path)??[];list.push(l);loopRefs.set(l.path,list);}
   const lower=l.path.toLowerCase(),related=caseRefs.get(lower)??[];related.push(l.line);caseRefs.set(lower,related);
  }
  const paths=[...entries.keys()].filter(p=>/\.wav$/i.test(p)).sort((a,b)=>Number(refs.has(b))-Number(refs.has(a))||compare(a,b));
@@ -38,7 +40,7 @@ export async function inventoryLocalVehicleAudio(cfgName,cfgBytes,encoding,files
   if(!isCurrent())fail();
   const f=entries.get(p),key=p.toLowerCase(),exact=refs.get(p)??[],related=caseRefs.get(key)??[];
   totalWavBytes+=f.size;
-  let status='verified-pcm16',audio=null,sha256=null;
+  let status='verified-pcm16',audio=null,sha256=null,quality=null;
   if(folded.get(key).length>1)status='ambiguous-case';
   else if(f.size>MAX_LOCAL_WAV_BYTES||readBytes+f.size>MAX_DEPENDENCY_READ_BYTES)status='budget-refused';
   else{
@@ -50,13 +52,15 @@ export async function inventoryLocalVehicleAudio(cfgName,cfgBytes,encoding,files
      audio=Object.freeze({channels:m.channels,rate:m.rate,frames:m.frames,durationSeconds:m.durationSeconds});
     }catch{status='invalid-or-unsupported-wav';}
     if(audio){
+     quality=await analyzeLocalAudioQuality(b,isCurrent);
      sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
      if(!isCurrent())fail();
     }
    }
   }
   counts[status]=(counts[status]??0)+1;
-  rows.push(Object.freeze({path:p,bytes:f.size,status,audio,sha256,reference:exact.length?'exact':related.length?'case-only':'not-in-selected-cfg',lines:Object.freeze([...exact]),relatedLines:Object.freeze([...related])}));
+  const loops=loopRefs.get(p)??[],rateMismatchLines=audio?loops.filter(l=>l.pitch&&l.pitch.sampleRate!==audio.rate).map(l=>l.line):[];
+  rows.push(Object.freeze({path:p,bytes:f.size,status,audio,sha256,quality,loopDeclared:loops.length>0,rateMismatchLines:Object.freeze(rateMismatchLines),reference:exact.length?'exact':related.length?'case-only':'not-in-selected-cfg',lines:Object.freeze([...exact]),relatedLines:Object.freeze([...related])}));
   onProgress(rows.length,paths.length);
  }
  if(!isCurrent())fail();

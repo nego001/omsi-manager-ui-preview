@@ -710,5 +710,7 @@ test('local vehicle audio inventory scans explicitly selected WAVs and filters f
  await expect(s.getByTestId('local-vehicle-inventory-summary')).toHaveText('2/3 WAVs verificados · 2 não referenciados neste CFG');
  const table=s.getByRole('table',{name:'Inventário WAV do veículo'});await expect(table).toContainText('engine.wav');await s.getByLabel('Filtro do inventário').selectOption('unreferenced');await expect(table).not.toContainText('engine.wav');await expect(table).toContainText('compressor.wav');
  await s.getByLabel('Filtro do inventário').selectOption('issues');await expect(table).toContainText('broken.wav');await expect(table).not.toContainText('compressor.wav');
+ await s.getByLabel('Filtro do inventário').selectOption('quality');await expect(table).toContainText('engine.wav');await expect(table).not.toContainText('broken.wav');
+ const row=table.getByRole('row').filter({hasText:'engine.wav'});await row.getByText('Revisar sinal',{exact:true}).click();await expect(row).toContainText('Silêncio digital');await expect(row).toContainText('RMS −∞ dBFS');
  await s.getByRole('button',{name:'Limpar verificação WAV'}).click();await expect(s.getByTestId('local-vehicle-inventory-summary')).toHaveCount(0);
 });

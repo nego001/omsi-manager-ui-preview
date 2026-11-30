@@ -13,3 +13,9 @@ test('R05.4A ambiguity and oversized entries are never read, other formats exclu
 test('R05.4A refuses changed CFG and cancels without reading additional WAVs',async()=>{
  const x=fixture();await assert.rejects(inventory('sound.cfg',bytes('x'.repeat(x.cfg.byteLength)),'utf-8',x.files));x.reads.length=0;let live=true;await assert.rejects(inventory('sound.cfg',x.cfg,'utf-8',x.files,()=>live,()=>{live=false;}));assert.deepEqual(x.reads,['sound.cfg','engine.wav']);
 });
+
+test('R05.4B quality and declared loop rate use the existing single read per WAV',async()=>{
+ const x=fixture();x.cfg=bytes('[loopsound]\nengine.wav\n44100\nrpm\n1200\n1\n');
+ x.files[0]=x.f('sound.cfg',x.cfg);const r=await inventory('sound.cfg',x.cfg,'utf-8',x.files);
+ const row=r.rows.find(r=>r.path==='engine.wav');assert.equal(row.loopDeclared,true);assert.deepEqual(row.rateMismatchLines,[1]);assert.deepEqual(row.quality.warnings,['digital-silence']);assert.equal(x.reads.filter(p=>p==='engine.wav').length,1);
+});
