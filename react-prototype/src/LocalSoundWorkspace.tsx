@@ -1,39 +1,61 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {inspectLocalPcmWav,readLocalPcmSegment,MAX_LOCAL_WAV_BYTES,MAX_LOCAL_DSP_FRAMES,type LocalWavInfo} from './local-pcm-wav.mjs';
 import {processDspBlocks} from './sound-dsp-core.mjs';
 import {renderLocalWavGain,localWavDerivativeName,type LocalWavRender} from './local-wav-render.mjs';
+import {localWaveform,copyLocalChannel} from './local-waveform.mjs';
 type Source={name:string;bytes:ArrayBuffer;info:LocalWavInfo};
 export default function LocalSoundWorkspace(){
  const [source,setSource]=useState<Source|null>(null),[gain,setGain]=useState(0),[start,setStart]=useState(0),[error,setError]=useState(''),[busy,setBusy]=useState(false),[playing,setPlaying]=useState('');
+ const [end,setEnd]=useState(1),[zoom,setZoom]=useState(1),[cursor,setCursor]=useState(0),[paused,setPaused]=useState(false);
+ const timing=useRef<{at:number;first:number;end:number;rate:number}|null>(null);
+ const resumeMode=useRef<'original'|'segment'|'whole'>('original');
+ const waveform=useMemo(()=>{if(!source)return null;const span=Math.max(1,Math.ceil(source.info.frames/zoom)),first=Math.min(start,source.info.frames-span);return localWaveform(source.bytes,first,first+span);},[source,start,zoom]);
  const [result,setResult]=useState<ReturnType<typeof processDspBlocks>|null>(null);
  const [whole,setWhole]=useState<LocalWavRender|null>(null),[exportNote,setExportNote]=useState('');
  const desktop=Boolean(window.omsiPreview)||/Electron\//i.test(navigator.userAgent);
  const epoch=useRef(0),audio=useRef<AudioContext|null>(null),node=useRef<AudioBufferSourceNode|null>(null),playEpoch=useRef(0),monitor=useRef<GainNode|null>(null);
- function stop(){playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;setPlaying('');}
+ function stop(){timing.current=null;setPaused(false);playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;setPlaying('');}
  useEffect(()=>()=>{epoch.current++;playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;if(audio.current){void audio.current.close().catch(()=>{});audio.current=null;}},[]);
  async function select(file:File|undefined){
-  const token=++epoch.current;stop();setSource(null);setResult(null);setWhole(null);setExportNote('');setError('');setStart(0);setGain(0);setBusy(false);
+  const token=++epoch.current;stop();setSource(null);setResult(null);setWhole(null);setExportNote('');setError('');setStart(0);setEnd(1);setZoom(1);setCursor(0);setGain(0);setBusy(false);
   if(!file)return;
   if(file.size>MAX_LOCAL_WAV_BYTES||!file.name.toLowerCase().endsWith('.wav')){setError('Selecione WAV PCM16 de até 32 MiB.');return;}
   setBusy(true);
-  try{const bytes=await file.arrayBuffer(),info=inspectLocalPcmWav(bytes);if(token===epoch.current)setSource({name:file.name,bytes,info});}
+  try{const bytes=await file.arrayBuffer(),info=inspectLocalPcmWav(bytes);if(token===epoch.current){setSource({name:file.name,bytes,info});setEnd(Math.min(info.frames,MAX_LOCAL_DSP_FRAMES));}}
   catch{if(token===epoch.current)setError('WAV inválido ou formato ainda não suportado.');}
   finally{if(token===epoch.current)setBusy(false);}
  }
- function segment(){if(!source)throw Error('no source');return readLocalPcmSegment(source.bytes,start,Math.min(MAX_LOCAL_DSP_FRAMES,source.info.frames-start));}
+ function segment(){if(!source)throw Error('no source');return readLocalPcmSegment(source.bytes,start,Math.min(MAX_LOCAL_DSP_FRAMES,end-start));}
  function process(){stop();setResult(null);setError('');try{setResult(processDspBlocks({...segment(),chain:[{type:'gain',db:gain}],ceilingDb:-1,blockFrames:1024}));}catch{setError('Não foi possível processar o trecho.');}}
- async function listen(derived:boolean){
+ useEffect(()=>{
+  if(!playing)return;
+  let id=0;const tick=()=>{const t=timing.current,ctx=audio.current;if(!t||!ctx)return;setCursor(Math.min(t.end,t.first+Math.floor(Math.max(0,ctx.currentTime-t.at)*t.rate)));id=requestAnimationFrame(tick);};
+  id=requestAnimationFrame(tick);return()=>cancelAnimationFrame(id);
+ },[playing]);
+ function pause(){
+  const t=timing.current,ctx=audio.current;if(!t||!ctx)return;
+  const p=Math.min(t.end,t.first+Math.floor(Math.max(0,ctx.currentTime-t.at)*t.rate));
+  stop();setCursor(p);setPaused(p<t.end);
+ }
+ async function listen(mode:'original'|'segment'|'whole',from=start){
   stop();setError('');const token=playEpoch.current;
   try{
-   const s=segment(),samples=derived?result?.outputSamples:s.samples;if(!samples)return;
+   if(!source)return;
+   const last=mode==='segment'?Math.min(end,start+MAX_LOCAL_DSP_FRAMES):end;
+   if(from<start||from>=last)return;
+   const samples=mode==='segment'?result?.outputSamples:null;
+   const bytes=mode==='whole'?whole?.bytes:source.bytes;
+   if(mode==='segment'&&!samples||!bytes)return;
    const ctx=audio.current??new AudioContext();audio.current=ctx;
    await ctx.resume();if(token!==playEpoch.current)return;
-   const buffer=ctx.createBuffer(s.channels,samples.length/s.channels,s.rate);
-   for(let c=0;c<s.channels;c++){const channel=buffer.getChannelData(c);for(let i=0;i<channel.length;i++)channel[i]=samples[i*s.channels+c]/32768;}
+   const {channels,rate}=source.info,buffer=ctx.createBuffer(channels,last-from,rate);
+   for(let c=0;c<channels;c++){const channel=buffer.getChannelData(c);if(samples){for(let i=0;i<channel.length;i++)channel[i]=samples[(from-start+i)*channels+c]/32768;}else copyLocalChannel(bytes,c,from,last,channel);}
    const n=ctx.createBufferSource(),level=ctx.createGain();level.gain.value=.25;n.buffer=buffer;n.connect(level);level.connect(ctx.destination);node.current=n;monitor.current=level;
-   n.onended=()=>{n.disconnect();level.disconnect();if(node.current===n){node.current=null;monitor.current=null;setPlaying('');}};
-   n.start();setPlaying(derived?'Processado':'Original');
-  }catch{if(token===playEpoch.current)setError('Reprodução local indisponível.');}
+   resumeMode.current=mode;setCursor(from);
+   n.onended=()=>{n.disconnect();level.disconnect();if(node.current===n){node.current=null;monitor.current=null;timing.current=null;setCursor(last);setPlaying('');setPaused(false);}};
+   timing.current={at:ctx.currentTime,first:from,end:last,rate};
+   n.start();setPlaying(mode==='original'?'Original':mode==='segment'?'Processado':'Cópia integral');
+  }catch{if(token===playEpoch.current){stop();setError('Reprodução local indisponível.');}}
  }
  function renderWhole(){stop();setWhole(null);setExportNote('');setError('');try{if(!source)return;setWhole(renderLocalWavGain(source.bytes,gain));}catch{setError('Não foi possível processar o WAV completo.');}}
  function downloadWhole(){if(!whole||!source||desktop)return;let url:string|undefined;try{url=URL.createObjectURL(new Blob([whole.bytes],{type:'audio/wav'}));const link=document.createElement('a');link.href=url;link.download=localWavDerivativeName(source.name);document.body.appendChild(link);try{link.click();}finally{link.remove();}const release=url;window.setTimeout(()=>URL.revokeObjectURL(release),10000);setExportNote('Download solicitado ao navegador. Verifique o destino antes de utilizar o arquivo.');}catch{if(url)URL.revokeObjectURL(url);setError('Não foi possível solicitar o download.');}}
@@ -48,13 +70,28 @@ export default function LocalSoundWorkspace(){
    {source&&<>
     <p data-testid="local-wav-info">{source.name} · {source.info.rate} Hz · {source.info.channels} canal(is) · {source.info.frames} quadros</p>
     <p>Duração: {source.info.durationSeconds.toFixed(3)} s. Prévia de até {MAX_LOCAL_DSP_FRAMES} quadros.</p>
-    <label>Início do trecho: {(start/source.info.rate).toFixed(3)} s<input type="range" aria-label="Início do trecho WAV" min={0} max={Math.max(0,source.info.frames-1)} step={1} value={start} onChange={e=>{stop();setStart(Number(e.target.value));setResult(null);}}/></label>
+    {waveform&&<svg role="img" aria-label="Forma de onda do WAV local" viewBox={`0 0 640 ${waveform.channels.length*90}`} width="100%" style={{background:'#101827',borderRadius:8}}>
+     <rect x={Math.max(0,(start-waveform.first)/(waveform.end-waveform.first)*640)} width={Math.max(0,(Math.min(end,waveform.end)-Math.max(start,waveform.first))/(waveform.end-waveform.first)*640)} height={waveform.channels.length*90} fill="#2563eb" opacity=".22"/>
+     {waveform.channels.map((bins,c)=><g key={c}><line x1="0" x2="640" y1={45+c*90} y2={45+c*90} stroke="#64748b"/>
+      {bins.map((b,i)=><line key={i} x1={(i+.5)*640/bins.length} x2={(i+.5)*640/bins.length} y1={45+c*90-b.max/32768*40} y2={45+c*90-b.min/32768*40} stroke="#38bdf8" strokeWidth={Math.max(1,640/bins.length*.8)}/>)}</g>)}
+     {cursor>=waveform.first&&cursor<=waveform.end&&<line x1={(cursor-waveform.first)/(waveform.end-waveform.first)*640} x2={(cursor-waveform.first)/(waveform.end-waveform.first)*640} y1="0" y2={waveform.channels.length*90} stroke="#fbbf24" strokeWidth="2"/>}
+    </svg>}
+    <label>Zoom da forma de onda <select aria-label="Zoom do WAV local" value={zoom} onChange={e=>setZoom(Number(e.target.value))}>{[1,2,4,8,16].map(z=><option key={z} value={z}>{z}×</option>)}</select></label>
+    <p data-testid="local-selection">{start}–{end} quadros · {((end-start)/source.info.rate).toFixed(3)} s</p>
+    <p>Cursor: {(cursor/source.info.rate).toFixed(3)} s</p>
+    <label>Início do trecho: {(start/source.info.rate).toFixed(3)} s<input type="range" aria-label="Início do trecho WAV" min={0} max={Math.max(0,source.info.frames-1)} step={1} value={start} onChange={e=>{stop();const next=Number(e.target.value);setStart(next);setEnd(old=>Math.max(old,next+1));setCursor(next);setResult(null);}}/></label>
+    <label>Fim do trecho: {(end/source.info.rate).toFixed(3)} s<input type="range" aria-label="Fim do trecho WAV" min={start+1} max={source.info.frames} step={1} value={end} onChange={e=>{stop();setEnd(Number(e.target.value));setCursor(start);setResult(null);}}/></label>
+    <button type="button" className="btn secondary" onClick={()=>{stop();setStart(0);setEnd(source.info.frames);setCursor(0);setResult(null);}}>Selecionar WAV inteiro</button>
+    <p>Processamento de prévia limitado aos primeiros {MAX_LOCAL_DSP_FRAMES} quadros da seleção; audição original pode usar a seleção inteira.</p>
     <label>Ganho local {gain} dB<input type="range" aria-label="Ganho do WAV local" min={-24} max={12} step={1} value={gain} onChange={e=>{stop();setGain(Number(e.target.value));setResult(null);setWhole(null);setExportNote('');}}/></label>
     <button type="button" className="btn secondary" onClick={process}>Processar trecho WAV</button>
     {result&&<p data-testid="local-wav-result">Pico processado: {result.outputMetrics.peak.toFixed(4)} · RMS: {result.outputMetrics.rms.toFixed(4)}</p>}
-    <button type="button" className="btn secondary" onClick={()=>void listen(false)}>Ouvir original</button>
-    <button type="button" className="btn secondary" disabled={!result} onClick={()=>void listen(true)}>Ouvir processado</button>
-    <button type="button" className="btn secondary" disabled={!playing} onClick={stop}>Parar reprodução</button>
+    <button type="button" className="btn secondary" onClick={()=>void listen('original')}>Ouvir original</button>
+    <button type="button" className="btn secondary" disabled={!result} onClick={()=>void listen('segment')}>Ouvir processado</button>
+    <button type="button" className="btn secondary" disabled={!whole} onClick={()=>void listen('whole')}>Ouvir cópia integral</button>
+    <button type="button" className="btn secondary" disabled={!playing} onClick={pause}>Pausar reprodução</button>
+    <button type="button" className="btn secondary" disabled={!paused} onClick={()=>void listen(resumeMode.current,cursor)}>Continuar reprodução</button>
+    <button type="button" className="btn secondary" disabled={!playing&&!paused} onClick={()=>{stop();setCursor(start);}}>Parar reprodução</button>
     {playing&&<p role="status">Reproduzindo: {playing} · volume de audição 25%</p>}
     <fieldset><legend>Processamento completo e cópia WAV</legend>
      <p>Aplica o ganho a todos os quadros com teto global de −1 dBFS. A cópia mantém PCM16, canais e frequência; metadados adicionais e marcadores não são preservados.</p>

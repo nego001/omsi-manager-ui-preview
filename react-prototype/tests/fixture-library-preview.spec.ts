@@ -495,3 +495,23 @@ test('local sound workspace exports complete PCM WAV derivative without touching
  expect(out.length).toBe(b.length);expect(out.readInt16LE(44)).toBe(3991);expect(b.readInt16LE(44)).toBe(2000);
  await s.getByRole('slider',{name:'Ganho do WAV local'}).fill('0');await expect(s.getByRole('button',{name:'Baixar cópia WAV'})).toBeDisabled();
 });
+
+test('local sound workspace displays actual waveform and selects frame aligned ranges',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});
+ await s.getByText('Trabalhar com áudio real',{exact:true}).click();
+ const b=Buffer.alloc(44+80000);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(80000,40);b.writeInt16LE(20000,44);
+ await s.locator('input[type=file]').setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
+ await expect(s.getByRole('img',{name:'Forma de onda do WAV local'})).toBeVisible();
+ await expect(s.getByTestId('local-selection')).toContainText('0–32768 quadros');
+ await s.getByRole('button',{name:'Selecionar WAV inteiro'}).click();
+ await expect(s.getByTestId('local-selection')).toContainText('0–40000 quadros');
+ await s.getByRole('slider',{name:'Início do trecho WAV'}).fill('1000');
+ await s.getByRole('slider',{name:'Fim do trecho WAV'}).fill('2000');
+ await expect(s.getByTestId('local-selection')).toContainText('1000–2000 quadros');
+ await s.getByRole('combobox',{name:'Zoom do WAV local'}).selectOption('4');
+ await s.getByRole('button',{name:'Processar trecho WAV'}).click();
+ await expect(s.getByTestId('local-wav-result')).toContainText('Pico processado: 0.0000');
+ await expect(s.getByRole('button',{name:'Pausar reprodução'})).toBeDisabled();
+});

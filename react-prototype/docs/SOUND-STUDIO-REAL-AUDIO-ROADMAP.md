@@ -7,3 +7,7 @@ Prioritize R02 whole-file bounded processing and safe new-file export; R03 wavef
 ## R02 — whole-file gain and browser derivative export
 
 Whole selected PCM16 WAV (32 MiB source cap) processed with two passes: sample peak and global gain protection, then canonical PCM16 WAV encoding. Original untouched, rate/channels/frame count retained, ancillary chunks deliberately discarded. Download explicit user click in browser only; Electron will-download deny stays intact. No native export, physical QA, multi-effect full-track processing, worker scheduling or true-peak claim. Three Core tests plus one browser download/byte verification test; exact library inventory 27. R01 CI evidence remains pending until observed.
+
+## R03.1 — waveform and transport
+
+Exact bounded min/max envelope per channel, zoom 1–16 anchored at selection start, frame-aligned selection, entire source/whole derivative selected-range audition, bounded segment DSP, cursor from AudioContext time, stop/pause/resume by recreating buffer at frame cursor. No loop, scrubbing while playing, timeline editing, asynchronous worker or physical listening verification yet. Full selection audio buffer may require up to twice PCM payload in Float32; original 32 MiB cap remains. Three Core tests and one browser range interaction test (28 exact library tests). Existing desktop save guard unchanged.
