@@ -2178,3 +2178,6 @@
  .gamer-premium.negresco-tools .premium-bottom-grid .premium-panel-header .premium-link{flex-basis:100%;text-align:right;padding:2px 0}
  .gamer-premium.negresco-tools .premium-hero-main[data-approved-art=true] .premium-dashboard{margin-top:18px}
 }
+
+/* R03.7 dedicated local audio workspace, bounded responsive navigation. */
+.sound-workspace-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:16px 0}.sound-workspace-summary>div{min-width:0;padding:12px;border:1px solid currentColor;border-radius:8px;display:flex;flex-direction:column;gap:5px}.sound-workspace-summary small{opacity:.8}.sound-workspace-summary strong{overflow-wrap:anywhere}.sound-workspace-nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.sound-workspace-nav button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}

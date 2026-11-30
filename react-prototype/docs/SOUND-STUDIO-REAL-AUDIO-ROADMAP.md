@@ -31,3 +31,7 @@ Independent explicitly selected PCM16 tracks (max 8, 64 MiB combined, identical 
 ## R03.6 — cumulative edit history
 
 Bounded in-memory snapshots, 16 operations / 64 MiB retained derivative bytes excluding original and temporary allocations. First edit uses original selection, subsequent edits use independent current derivative range. Undo/redo restores exact snapshot bytes, editing after undo replaces redo branch only on success, invalid or oversized operations preserve history. Discard resets to original; browser export remains explicit. No persistent project, disk writes, arbitrary effects in history, or physical listening validation. Correct prior visual file-input locator ambiguity with explicit accessible names, not reduced test coverage. Three Core and one browser contract; exact library count 33.
+
+## R03.7 — dedicated professional workspace
+
+New Sound Studio navigation destination with summary and full/editor/multitrack views. Single persistent workspace instance shared with library compatibility entry; original, edits, rack and mix session remain mounted when navigating, playback stops when leaving both audio surfaces or switching tools. Hidden workspace does not imply disk persistence; memory retained until explicit clear, reload or unmount. Browser and desktop authority unchanged. One browser integration contract; exact library count 34. No new DSP algorithm, native export, real game folder access or physical QA. CI pending.

@@ -9,7 +9,9 @@ import {renderLocalWavRack} from './local-wav-rack.mjs';
 import LocalSpectrumPanel from './LocalSpectrumPanel';
 import LocalMultitrack from './LocalMultitrack';
 type Source={name:string;bytes:ArrayBuffer;info:LocalWavInfo};
-export default function LocalSoundWorkspace(){
+type WorkspaceMode='all'|'editor'|'mix';
+export default function LocalSoundWorkspace({active=true,dedicated=false}:{active?:boolean;dedicated?:boolean}){
+ const [mode,setMode]=useState<WorkspaceMode>('all');
  const [source,setSource]=useState<Source|null>(null),[gain,setGain]=useState(0),[start,setStart]=useState(0),[error,setError]=useState(''),[busy,setBusy]=useState(false),[playing,setPlaying]=useState('');
  const [hp,setHp]=useState(false),[lp,setLp]=useState(false),[eq,setEq]=useState(false),[comp,setComp]=useState(false);
  const [hpHz,setHpHz]=useState(80),[lpHz,setLpHz]=useState(3000),[eqHz,setEqHz]=useState(1000),[eqDb,setEqDb]=useState(0),[q,setQ]=useState(1),[threshold,setThreshold]=useState(-18),[ratio,setRatio]=useState(4),[attack,setAttack]=useState(5),[release,setRelease]=useState(80),[ceiling,setCeiling]=useState(-1);
@@ -31,6 +33,9 @@ export default function LocalSoundWorkspace(){
  const mixStop=useRef<()=>void>(()=>{});
  function stop(){mixStop.current();timing.current=null;setPaused(false);playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;setPlaying('');}
  useEffect(()=>()=>{epoch.current++;playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;if(audio.current){void audio.current.close().catch(()=>{});audio.current=null;}},[]);
+ useEffect(()=>{if(!active)stop();},[active]);
+ function changeMode(next:WorkspaceMode){stop();setMode(next);}
+ const editorVisible=!dedicated||mode!=='mix',mixVisible=!dedicated||mode!=='editor';
  async function select(file:File|undefined){
   const token=++epoch.current;stop();setSource(null);setResult(null);setWhole(null);setHistory(null);setEditFirst(0);setEditEnd(1);setEditNote('');setOperation('trim');setExportNote('');setError('');setStart(0);setEnd(1);setZoom(1);setCursor(0);setGain(0);setHp(false);setLp(false);setEq(false);setComp(false);setHpHz(80);setLpHz(3000);setEqHz(1000);setEqDb(0);setQ(1);setThreshold(-18);setRatio(4);setAttack(5);setRelease(80);setCeiling(-1);setBusy(false);
   if(!file)return;
@@ -84,7 +89,9 @@ export default function LocalSoundWorkspace(){
  return <section aria-label="Sound Studio — arquivos locais" className="premium-panel" data-game-access="false">
   <h2>Negresco Sound Studio Pro · Áudio local</h2>
   <p>Abra um WAV escolhido por você. Processamento e reprodução no dispositivo; sem acesso à pasta do jogo, sem envio e sem gravação do original.</p>
+  {dedicated&&<><div className="sound-workspace-summary" aria-label="Resumo da sessão sonora"><div><small>Arquivo ativo</small><strong>{source?.name??'Nenhum WAV aberto'}</strong></div><div><small>Histórico</small><strong>{history?.index??0} operações</strong></div><div><small>Cópia integral</small><strong>{whole?'Preparada':'Não gerada'}</strong></div><div><small>Ambiente</small><strong>{desktop?'Desktop · exportação bloqueada':'Navegador · exportação disponível'}</strong></div></div><nav className="sound-workspace-nav" aria-label="Ferramentas Sound Studio">{([{id:'all',label:'Visão completa'},{id:'editor',label:'Editor e efeitos'},{id:'mix',label:'Multitrack'}] as const).map(item=><button key={item.id} type="button" className="btn secondary" aria-pressed={mode===item.id} onClick={()=>changeMode(item.id)}>{item.label}</button>)}</nav><p>A sessão permanece em memória durante a navegação. Ao sair da área sonora, a reprodução é interrompida. Fechar ou recarregar o aplicativo descarta a sessão.</p></>}
   <details><summary>Trabalhar com áudio real</summary>
+   <div hidden={!editorVisible} style={!editorVisible?{display:'none'}:undefined}>
    <label>Selecionar arquivo WAV <input aria-label="Selecionar arquivo WAV" type="file" accept=".wav,audio/wav,audio/x-wav" onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';void select(file);}}/></label>
    {busy&&<p role="status">Lendo arquivo selecionado…</p>}
    {error&&<p role="alert">{error}</p>}
@@ -167,7 +174,8 @@ export default function LocalSoundWorkspace(){
     </fieldset>
     <button type="button" className="btn secondary" onClick={clear}>Fechar arquivo WAV</button>
    </>}
-   <LocalMultitrack desktop={desktop} beforeListen={stop} stopRef={mixStop}/>
+   </div>
+   <div hidden={!mixVisible} style={!mixVisible?{display:'none'}:undefined}><LocalMultitrack desktop={desktop} beforeListen={stop} stopRef={mixStop}/></div>
    <button type="button" className="btn secondary" disabled>Salvar no jogo (bloqueado)</button>
    <p>PCM16 RIFF/WAVE mono ou estéreo, 8–96 kHz, até 32 MiB. Sem MP3, plugins ou gravação direta no jogo. Download da cópia disponível apenas no navegador.</p>
   </details>

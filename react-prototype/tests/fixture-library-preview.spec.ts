@@ -590,3 +590,21 @@ test('local WAV edit history accumulates changes and restores exact undo redo de
  const pending=page.waitForEvent('download');await s.getByRole('button',{name:'Baixar edição WAV'}).click();const download=await pending;const stream=await download.createReadStream();const chunks:Buffer[]=[];for await(const chunk of stream)chunks.push(Buffer.from(chunk));const out=Buffer.concat(chunks);expect([out.readInt16LE(44),out.readInt16LE(46)]).toEqual([300,200]);
  await s.getByRole('button',{name:'Desfazer edição'}).click();await s.getByRole('button',{name:'Desfazer edição'}).click();await expect(s.getByTestId('local-edit-result')).toHaveCount(0);await expect(s.getByTestId('local-wav-info')).toContainText('4 quadros');await expect(s.getByRole('button',{name:'Refazer edição'})).toBeEnabled();
 });
+
+test('dedicated Sound Studio preserves local edit and multitrack sessions across tool and app navigation',async({page})=>{
+ await page.goto('/');
+ const nav=page.getByRole('navigation',{name:'Navegação principal'});
+ await nav.getByRole('button',{name:'Sound Studio',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Sound Studio Pro',exact:true})).toBeVisible();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByText('Trabalhar com áudio real',{exact:true}).click();
+ const b=Buffer.alloc(52);b.write('RIFF');b.writeUInt32LE(44,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(8,40);[100,200,300,400].forEach((n,i)=>b.writeInt16LE(n,44+i*2));
+ await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
+ await s.getByRole('button',{name:'Gerar edição WAV'}).click();await expect(s.getByTestId('local-edit-history')).toContainText('1/1 operações');
+ await s.getByRole('button',{name:'Multitrack',exact:true}).click();await expect(s.getByLabel('Selecionar arquivo WAV',{exact:true})).toBeHidden();
+ await s.getByText('Abrir sessão multitrack',{exact:true}).click();await s.getByLabel('Adicionar trilhas WAV').setInputFiles({name:'turbo.wav',mimeType:'audio/wav',buffer:b});await expect(s.getByTestId('local-mix-count')).toHaveText('1 trilha(s)');
+ await nav.getByRole('button',{name:'Início',exact:true}).click();await expect(s).toBeHidden();
+ await nav.getByRole('button',{name:'Sound Studio',exact:true}).click();await expect(s.getByTestId('local-mix-count')).toHaveText('1 trilha(s)');
+ await s.getByRole('button',{name:'Editor e efeitos'}).click();await expect(s.getByTestId('local-edit-history')).toContainText('1/1 operações');
+ await nav.getByRole('button',{name:'Minha biblioteca',exact:true}).click();await expect(s.getByTestId('local-wav-info')).toContainText('motor.wav');
+ await expect(page.getByRole('button',{name:'Abrir Sound Studio',exact:true})).toBeVisible();await page.getByRole('button',{name:'Abrir Sound Studio',exact:true}).click();await expect(s.getByTestId('local-edit-history')).toContainText('1/1 operações');
+});

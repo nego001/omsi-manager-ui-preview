@@ -59,7 +59,7 @@ import {approvedArt,approvedArtComplete} from './negresco-art';
 import {House,Gamepad2,Grid2X2,Library,FileText,Clock3,History,Settings2,ShieldCheck,Search,ChevronRight,ArrowLeft,LockKeyhole,Download,Trash2,CheckCircle2,AlertTriangle,Menu,Bus,Truck,Map as MapIcon,AudioLines,Sparkles} from 'lucide-react';
 
 type GameId='omsi'|'ets2'|'ats';
-type Screen='home'|'games'|'catalog'|'library'|'details'|'queue'|'history'|'settings'|'security';
+type Screen='home'|'games'|'catalog'|'library'|'sound'|'details'|'queue'|'history'|'settings'|'security';
 type Category='Todos'|'Ônibus'|'Mapas'|'Caminhões'|'Sons'|'Gráficos';
 type Mod=CatalogMod;
 const favoriteInventoryFieldNames={
@@ -120,7 +120,7 @@ function ModArtwork({mod}:{mod:Mod}){
 }
 const nav:{id:Screen;label:string;icon:typeof House}[]=[
  {id:'home',label:'Início',icon:House},{id:'games',label:'Jogos',icon:Gamepad2},
- {id:'catalog',label:'Catálogo de mods',icon:Grid2X2},{id:'library',label:'Minha biblioteca',icon:Library},
+ {id:'catalog',label:'Catálogo de mods',icon:Grid2X2},{id:'library',label:'Minha biblioteca',icon:Library},{id:'sound',label:'Sound Studio',icon:AudioLines},
  {id:'details',label:'Detalhes',icon:FileText},{id:'queue',label:'Fila de tarefas',icon:Clock3},
  {id:'history',label:'Histórico',icon:History},{id:'settings',label:'Configurações',icon:Settings2},
  {id:'security',label:'Segurança',icon:ShieldCheck}
@@ -1795,7 +1795,7 @@ export default function App(){
  <LocalDiagnosticCenter inspections={inspections} available={!!inspectorAvailable} busy={inspecting!==null||discovering} onGames={()=>goto('games')}/>
  {inspectorAvailable&&<LocalInventoryLibrary inspections={inspections} busy={inspecting!==null||discovering} onOpenGames={()=>goto('games')} reference={localReference} onReference={changeLocalReference} onClear={()=>{setInspections({});setLocalReference(null);setLocalActivity([]);}}/>}
  <OmsiDependencyPreview hasLocalInventory={!!inspectorAvailable}/>
- <LocalSoundWorkspace/>
+ <section className="premium-panel" aria-label="Acesso ao Sound Studio"><h2>Negresco Sound Studio Pro</h2><p>Edite arquivos de áudio locais no espaço de trabalho dedicado.</p><button className="btn secondary" onClick={()=>goto('sound')}>Abrir Sound Studio</button></section>
  <FixtureLibraryPreview initialContext={fixtureLibraryContext} onDiagnostic={(id,context)=>{setFixtureScsRoot(null);setFixtureCorpusVariant(null);setFixtureLibraryContext(context);setSharedFixtureSnapshot(id);goto('history');}}/>
  <FixtureOmsiCorpusPreview initialVariant={fixtureCorpusVariant} onDiagnostic={(id,variant)=>{setFixtureScsRoot(null);setFixtureCorpusVariant(variant);setFixtureLibraryContext(null);setSharedFixtureSnapshot(id);goto('history');}}/>
  <FixtureStudioPreview/>
@@ -2327,6 +2327,8 @@ export default function App(){
      </div>
     </>}
     {screen==='security'&&<><div className="page-heading premium-admin-heading premium-security-heading"><span className="eyebrow">PROTEÇÃO DO AMBIENTE</span><h1>Central de segurança</h1><p>As ações destrutivas estão inacessíveis por projeto.</p></div><div className="security-grid"><div className="security-card"><CheckCircle2 size={25}/><h3>Modo somente leitura</h3><p>A inspeção local é manual e só conta entradas diretas de pastas conhecidas, sem ler conteúdo de arquivos.</p></div><div className="security-card"><LockKeyhole size={25}/><h3>Instalação bloqueada</h3><p>Não existe comando de instalação nem execução em segundo plano.</p></div><div className="security-card"><ShieldCheck size={25}/><h3>Desinstalação bloqueada</h3><p>Não há mecanismo capaz de apagar arquivos de jogos.</p></div><div className="security-card warning"><AlertTriangle size={25}/><h3>Testes pendentes</h3><p>Restam validações de integridade, backup, rollback, limites de caminho e permissões.</p></div></div><button className="btn secondary" onClick={notice}>Verificar disponibilidade das operações</button></>}
+    {screen==='sound'&&<div className="page-heading"><span className="eyebrow">NEGRESCO AUDIO WORKSTATION</span><h1>Sound Studio Pro</h1><p>Edição de áudio local, efeitos, análise espectral e mixagem.</p></div>}
+    <div hidden={screen!=='sound'&&screen!=='library'} style={screen!=='sound'&&screen!=='library'?{display:'none'}:undefined}><LocalSoundWorkspace active={screen==='sound'||screen==='library'} dedicated={screen==='sound'}/></div>
    </main><footer className="footer"><span>Negresco Tools · Prévia de simuladores</span><div className="negresco-footer-facts" aria-label="Resumo da sessão"><span>{localSummary.rows.length} simuladores suportados</span><span>{localSummary.observedGames} observados</span><span>{localSummary.rows.reduce((total,row)=>total+row.names,0)} nomes locais</span></div><span><ShieldCheck size={13}/> Modo demonstração seguro</span></footer>
   </div>{toast&&<div className="toast" role="status"><LockKeyhole size={16}/>{toast}<button aria-label="Fechar aviso" onClick={()=>setToast('')}>×</button></div>}
  </div></>;
