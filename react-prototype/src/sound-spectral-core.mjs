@@ -5,23 +5,7 @@ function exact(v,keys){
  if(!v||Object.getPrototypeOf(v)!==Object.prototype||Reflect.ownKeys(v).length!==keys.length)refuse();
  const out={};for(const k of keys){const d=Object.getOwnPropertyDescriptor(v,k);if(!d?.enumerable||!Object.hasOwn(d,'value'))refuse();out[k]=d.value;}return out;
 }
-function fft(re,im){
- const n=re.length;
- for(let i=1,j=0;i<n;i++){
-  let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;
-  if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}
- }
- for(let len=2;len<=n;len*=2){
-  const half=len/2,angle=-2*Math.PI/len;
-  for(let j=0;j<half;j++){
-   const c=Math.cos(angle*j),s=Math.sin(angle*j);
-   for(let i=j;i<n;i+=len){
-    const k=i+half,tr=c*re[k]-s*im[k],ti=c*im[k]+s*re[k];
-    re[k]=re[i]-tr;im[k]=im[i]-ti;re[i]+=tr;im[i]+=ti;
-   }
-  }
- }
-}
+import {fft} from './sound-fft-kernel.mjs';
 const toDb=a=>a>0?Math.max(-120,20*Math.log10(a)):-120;
 export function analyzeFixtureSpectrum(input){
  const x=exact(input,['samples','rate','channels','channel','fftSize']);

@@ -324,3 +324,18 @@ test('spectral analyzer follows live DSP and switches FFT resolution and channel
  await expect(s.getByTestId('spectral-dominant')).not.toHaveText(peak);
  await expect(s).toHaveAttribute('data-operations-enabled','false');
 });
+
+test('restoration laboratory compares reference SNR and restores exact bypass',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Laboratório de restauração sonora'});
+ await s.getByText('Comparar restauração com referência limpa',{exact:true}).click();
+ await expect(s.getByTestId('restoration-clicks')).toHaveText('3 impulsos interpolados · 3 janelas de perfil utilizadas');
+ const treated=await s.getByTestId('restoration-snr').innerText();
+ await s.getByRole('button',{name:'Comparar sem tratamento'}).click();
+ await expect(s.getByTestId('restoration-improvement')).toHaveText('Variação de SNR: 0.00 dB');
+ await expect(s.getByTestId('restoration-clicks')).toHaveText('0 impulsos interpolados · 0 janelas de perfil utilizadas');
+ await s.getByRole('button',{name:'Restaurar parâmetros de laboratório'}).click();
+ await expect(s.getByTestId('restoration-snr')).toHaveText(treated);
+ await expect(s.getByRole('button',{name:'Exportar áudio restaurado (bloqueado)'})).toBeDisabled();
+});

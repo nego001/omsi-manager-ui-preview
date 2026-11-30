@@ -39,7 +39,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "sound editor compares PCM16 amplitude and limits peak without enabling save",
  "professional DSP rack shows ordered calculated effects and keeps export blocked",
  "interactive DSP controls recalculate linear response and actual sample meters",
- "spectral analyzer follows live DSP and switches FFT resolution and channel"
+ "spectral analyzer follows live DSP and switches FFT resolution and channel",
+ "restoration laboratory compares reference SNR and restores exact bypass"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');
