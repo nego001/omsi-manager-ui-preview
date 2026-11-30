@@ -22,10 +22,17 @@ export const EXPECTED_TITLES=Object.freeze([
  'reader synthetic controls do not request network data download or change browser storage'
 ]);
 const fail=code=>{throw Error('READER_VISUAL_REPORT_'+code);};
-export function verifyReaderVisualReport(report){
+export const EXPECTED_LIBRARY_TITLES=Object.freeze([
+ "fixture library preview filters and pages without operational actions",
+ "fixture library preview preserves group uncertainty and page boundaries",
+ "details show both synthetic analyses without resolving their disagreement",
+ "comparison shows actual directional rule and evidence changes in both directions",
+ "persisted demonstration labels migrated history as a lower bound, not live storage"
+]);
+function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');
  const stats=report.stats;
- if(!stats||stats.expected!==EXPECTED_TITLES.length||stats.unexpected!==0||stats.flaky!==0||stats.skipped!==0)fail('COUNTS');
+ if(!stats||stats.expected!==titles.length||stats.unexpected!==0||stats.flaky!==0||stats.skipped!==0)fail('COUNTS');
  const specs=[];
  const walk=suite=>{
   if(!suite||typeof suite!=='object')fail('SUITE');
@@ -35,21 +42,30 @@ export function verifyReaderVisualReport(report){
   for(const nested of suite.suites||[])walk(nested);
  };
  for(const suite of report.suites)walk(suite);
- if(specs.length!==EXPECTED_TITLES.length)fail('SPEC_COUNT');
+ if(specs.length!==titles.length)fail('SPEC_COUNT');
  const seen=new Set();
  for(const spec of specs){
-  if(!spec||!EXPECTED_TITLES.includes(spec.title)||seen.has(spec.title)||typeof spec.file!=='string'||spec.file.replaceAll('\\','/').split('/').at(-1)!=='synthetic-runtime-evidence-ui.spec.ts')fail('SPEC_IDENTITY');
+  if(!spec||!titles.includes(spec.title)||seen.has(spec.title)||typeof spec.file!=='string'||spec.file.replaceAll('\\','/').split('/').at(-1)!==file)fail('SPEC_IDENTITY');
   seen.add(spec.title);
   if(spec.ok!==true||!Array.isArray(spec.tests)||spec.tests.length!==1)fail('SPEC_OUTCOME');
   const test=spec.tests[0];
   if(test.projectName!=='chromium'||test.expectedStatus!=='passed'||test.status!=='expected'||!Array.isArray(test.results)||test.results.length!==1)fail('TEST_OUTCOME');
   if(test.results[0].status!=='passed'||test.results[0].retry!==0)fail('ATTEMPT');
  }
- return {schema:1,scope:'synthetic-reader-browser-only',passed:seen.size,failed:0,skipped:0,flaky:0,operationalAuthorization:false,nativeIsolationVerified:false};
+ return {schema:1,scope,passed:seen.size,failed:0,skipped:0,flaky:0,operationalAuthorization:false,nativeIsolationVerified:false};
+}
+export function verifyReaderVisualReport(report){
+ return verifyReport(report,EXPECTED_TITLES,'synthetic-runtime-evidence-ui.spec.ts','synthetic-reader-browser-only');
+}
+export function verifyLibraryVisualReport(report){
+ return verifyReport(report,EXPECTED_LIBRARY_TITLES,'fixture-library-preview.spec.ts','synthetic-library-browser-only');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  const path=process.argv[2];
  if(!path)fail('PATH_REQUIRED');
- const result=verifyReaderVisualReport(JSON.parse(readFileSync(path,'utf8')));
- console.log('READER_VISUAL_CONTRACTS_VERIFIED',JSON.stringify(result));
+ const mode=process.argv[3]??'reader';
+ if(!['reader','library'].includes(mode)||process.argv.length>4)fail('MODE');
+ const verify=mode==='library'?verifyLibraryVisualReport:verifyReaderVisualReport;
+ const result=verify(JSON.parse(readFileSync(path,'utf8')));
+ console.log(mode==='library'?'LIBRARY_VISUAL_CONTRACTS_VERIFIED':'READER_VISUAL_CONTRACTS_VERIFIED',JSON.stringify(result));
 }
