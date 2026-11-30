@@ -697,3 +697,18 @@ test('local OMSI export preserves legacy bytes and downloads independent verifie
  const candidatePromise=page.waitForEvent('download');await s.getByRole('button',{name:'Baixar CFG candidato'}).click();const candidate=await candidatePromise;expect(candidate.suggestedFilename()).toBe('negresco-sound-edited.cfg');expect(await read(candidate)).toEqual(Buffer.concat([Buffer.from('[sound]\r\n'),Buffer.from([233]),Buffer.from('.wav\r\n0.5\r\n')]));
  await expect(s.getByRole('button',{name:'Salvar no jogo (bloqueado)'})).toBeDisabled();
 });
+
+test('local vehicle audio inventory scans explicitly selected WAVs and filters files outside the selected CFG',async({page},testInfo)=>{
+ const folder=testInfo.outputPath('vehicle-audio-inventory');await mkdir(folder,{recursive:true});
+ const content='[sound]\\nengine.wav\\n1\\n'.replaceAll('\\n','\n');
+ const b=Buffer.alloc(46);b.write('RIFF');b.writeUInt32LE(38,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(2,40);
+ await writeFile(join(folder,'sound.cfg'),content);await writeFile(join(folder,'engine.wav'),b);await writeFile(join(folder,'compressor.wav'),b);await writeFile(join(folder,'broken.wav'),'invalid');
+ await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Sound Studio',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByRole('button',{name:'Projeto OMSI',exact:true}).click();await s.getByText('Trabalhar com áudio real',{exact:true}).click();await s.getByText('Inspecionar sound.cfg real',{exact:true}).click();
+ await s.getByLabel('Selecionar configuração OMSI',{exact:true}).setInputFiles(join(folder,'sound.cfg'));await s.getByLabel('Selecionar pasta sonora OMSI',{exact:true}).setInputFiles(folder);
+ await expect(s.getByTestId('local-vehicle-inventory-summary')).toHaveCount(0);await s.getByRole('button',{name:'Inventariar WAVs da pasta'}).click();
+ await expect(s.getByTestId('local-vehicle-inventory-summary')).toHaveText('2/3 WAVs verificados · 2 não referenciados neste CFG');
+ const table=s.getByRole('table',{name:'Inventário WAV do veículo'});await expect(table).toContainText('engine.wav');await s.getByLabel('Filtro do inventário').selectOption('unreferenced');await expect(table).not.toContainText('engine.wav');await expect(table).toContainText('compressor.wav');
+ await s.getByLabel('Filtro do inventário').selectOption('issues');await expect(table).toContainText('broken.wav');await expect(table).not.toContainText('compressor.wav');
+ await s.getByRole('button',{name:'Limpar verificação WAV'}).click();await expect(s.getByTestId('local-vehicle-inventory-summary')).toHaveCount(0);
+});
