@@ -339,3 +339,21 @@ test('restoration laboratory compares reference SNR and restores exact bypass',a
  await expect(s.getByTestId('restoration-snr')).toHaveText(treated);
  await expect(s.getByRole('button',{name:'Exportar áudio restaurado (bloqueado)'})).toBeDisabled();
 });
+
+test('multitrack mixer recalculates master and respects mute solo and reset',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Mixer multitrack fictício'});
+ await s.getByText('Abrir sessão multitrack',{exact:true}).click();
+ await expect(s.getByRole('status')).toHaveText('3 faixas ativas');
+ const before=await s.getByTestId('mix-rms').innerText();
+ await s.getByRole('checkbox',{name:'Solo turbo'}).check();
+ await expect(s.getByRole('status')).toHaveText('1 faixas ativas');
+ await s.getByRole('checkbox',{name:'Mute turbo'}).check();
+ await expect(s.getByTestId('mix-peak')).toHaveText('Pico master: −∞ dBFS');
+ await s.getByRole('button',{name:'Restaurar sessão multitrack'}).click();
+ await expect(s.getByTestId('mix-rms')).toHaveText(before);
+ await s.getByRole('slider',{name:'Ganho engine'}).fill('-60');
+ await expect(s.getByTestId('mix-rms')).not.toHaveText(before);
+ await expect(s.getByRole('button',{name:'Exportar mixagem (bloqueado)'})).toBeDisabled();
+});

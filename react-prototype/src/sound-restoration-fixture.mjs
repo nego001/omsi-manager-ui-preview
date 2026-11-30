@@ -2,9 +2,10 @@
 import {restoreFixtureAudio} from './sound-restoration-core.mjs';
 const rate=8192,profileFrames=1024,frames=8192;
 export function createRestorationFixture(){
- const clean=Array.from({length:frames},(_,i)=>i<profileFrames?0:Math.round(10000*Math.sin(2*Math.PI*256*i/rate)));
+ const clean=Array.from({length:frames},(_,i)=>i<profileFrames?0:(Math.round(10000*Math.sin(2*Math.PI*256*i/rate))||0));
  const noisy=clean.map((v,i)=>v+Math.round(2600*Math.sin(2*Math.PI*2048*i/rate)));
- for(const i of [3072,5120,7168])noisy[i]+=18000;
+ // Inject at a phase with consistent immediate neighbors; keep challenging phase in regression.
+ for(const i of [3074,5122,7170])noisy[i]+=18000;
  const rail=Array.from({length:512},(_,i)=>i>=100&&i<105?32767:i>=200&&i<204?-32768:0);
  return Object.freeze({rate,profileFrames,clean:Object.freeze(clean),noisy:Object.freeze(noisy),rail:Object.freeze(rail)});
 }
