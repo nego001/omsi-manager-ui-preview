@@ -424,3 +424,18 @@ test('vehicle environment renders scheduled events and changes listener perspect
  await expect(s.getByTestId('vehicle-perspective')).toHaveText('Interior · filtro 700 Hz · ganho −6 dB');
  await expect(s.getByRole('button',{name:'Exportar ambiente (bloqueado)'})).toBeDisabled();
 });
+
+test('spatial laboratory recalculates radial Doppler and reflection energy',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Laboratório de áudio espacial fictício'});
+ await s.getByText('Simular propagação e reflexões',{exact:true}).click();
+ await expect(s.getByTestId('spatial-target')).toHaveText('Frequência prevista: 527.38 Hz');
+ await s.getByRole('slider',{name:'Velocidade radial'}).fill('0');
+ await expect(s.getByTestId('spatial-target')).toHaveText('Frequência prevista: 512.00 Hz');
+ await s.getByRole('slider',{name:'Intensidade das reflexões'}).fill('0');
+ await expect(s.getByTestId('spatial-wet')).toHaveText('RMS das reflexões: 0.000000');
+ await s.getByRole('button',{name:'Restaurar parâmetros espaciais'}).click();
+ await expect(s.getByTestId('spatial-wet')).not.toHaveText('RMS das reflexões: 0.000000');
+ await expect(s.getByRole('button',{name:'Exportar áudio espacial (bloqueado)'})).toBeDisabled();
+});
