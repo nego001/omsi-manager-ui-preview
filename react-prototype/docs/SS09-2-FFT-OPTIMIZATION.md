@@ -1,0 +1,3 @@
+# SS09.2 — bounded FFT optimization
+
+Private stage twiddle tables reuse the exact previous cosine/sine expressions for powers of two through 2048. Total maximum retained numeric payload is 32752 bytes (2047 complex pairs); larger stages use original calculation. Bit reversal swaps use scalars. No signal buffers are cached. The old kernel is retained only as a test reference. Exact equality is required for complex forward and inverse outputs across powers of two 2–4096; round-trip tolerance 1e-12. Paired warmed benchmark alternates order, reports median batch time, and imposes no speed gate. No claims about production throughput, SIMD, playback or native access.
