@@ -190,4 +190,91 @@ jobs:
               "originalGateWaived":False, "operationsEnabled":False
           }, separators=(",", ":")))
           require(complete)
+          # F4.09A.12: distinguish inherited bytes from Negresco additions.
+          # Report exact known names only; never enumerate arbitrary host paths.
+          expected_added = {
+              "resources/app.asar",
+              "OMSI-Manager-Preview.sh",
+              "OMSI-Manager-Auto",
+              "OMSI-Manager-Preview-build.json",
+              "OMSI-Manager-Preview-electron-evidence.json",
+              "OMSI-Manager-Desktop-Integration.cjs",
+              "OMSI-Manager-Linux-Diagnostics.cjs",
+          }
+          with zipfile.ZipFile(archive) as z:
+              inherited_paths = {
+                  "OMSI-Manager-Preview" if info.filename == "electron" else info.filename
+                  for info in z.infolist()
+                  if not info.is_dir() and info.filename != "resources/default_app.asar"
+              }
+          actual_paths = set()
+          unsafe_entries = 0
+          unsafe_modes = 0
+          sandbox_special_mode_observed = False
+          stack = [(package_root, "")]
+          visited = 0
+          while stack:
+              directory, prefix = stack.pop()
+              for child in directory.iterdir():
+                  visited += 1
+                  require(visited <= 4096)
+                  rel = prefix + child.name
+                  st = child.lstat()
+                  mode = stat.S_IMODE(st.st_mode)
+                  if mode & 0o022:
+                      unsafe_modes += 1
+                  if mode & 0o7000:
+                      if rel == "chrome-sandbox" and stat.S_ISREG(st.st_mode) and mode & 0o7000 == 0o4000:
+                          sandbox_special_mode_observed = True
+                      else:
+                          unsafe_modes += 1
+                  if stat.S_ISDIR(st.st_mode):
+                      stack.append((child, rel + "/"))
+                  elif stat.S_ISREG(st.st_mode):
+                      actual_paths.add(rel)
+                  else:
+                      unsafe_entries += 1
+          expected = inherited_paths | expected_added
+          missing_added = len(expected_added - actual_paths)
+          unexpected = len(actual_paths - expected)
+          helper_matches = 0
+          for name, source_name in (
+              ("OMSI-Manager-Desktop-Integration.cjs", "linux-desktop-integration.cjs"),
+              ("OMSI-Manager-Linux-Diagnostics.cjs", "linux-session-diagnostics.cjs"),
+          ):
+              if name not in actual_paths:
+                  continue
+              src = pathlib.Path("scripts") / source_name
+              dst = package_root / name
+              if src.is_symlink() or not src.is_file() or src.stat().st_size > 1048576:
+                  continue
+              if dst.stat().st_size != src.stat().st_size:
+                  continue
+              with src.open("rb") as a, dst.open("rb") as b:
+                  if digest(a, 1048576) == digest(b, 1048576):
+                      helper_matches += 1
+          launcher_permissions = all(
+              name in actual_paths and (package_root / name).stat().st_mode & 0o111 == 0o111
+              for name in ("OMSI-Manager-Preview", "OMSI-Manager-Preview.sh", "OMSI-Manager-Auto")
+          )
+          inventory_ok = actual_paths == expected and unsafe_entries == 0
+          permission_checks_ok = unsafe_modes == 0 and launcher_permissions
+          print("NEGRESCO_ADDED_PACKAGE_BOUNDARY", json.dumps({
+              "schema":"NEGRESCO_ADDED_PACKAGE_BOUNDARY_V1",
+              "inheritedRegularFiles":len(inherited_paths),
+              "expectedAddedFiles":len(expected_added), "missingExpectedAdded":missing_added,
+              "unexpectedRegularFiles":unexpected, "unsafeEntries":unsafe_entries,
+              "unsafeModeObservations":unsafe_modes,
+              "chromeSandboxSetuidBitObserved":sandbox_special_mode_observed,
+              "chromeSandboxOwnershipVerified":False,
+              "launcherExecuteBitsPresent":launcher_permissions,
+              "copiedHelpersMatched":helper_matches,
+              "regularFileInventoryMatched":inventory_ok,
+              "boundedModeChecksPassed":permission_checks_ok,
+              "customAppArchiveContentsIndependentlyVerified":False,
+              "nativeLauncherReproducibleBuildVerified":False,
+              "fullPackageVerified":False, "independentSignatureVerified":False,
+              "originalGateWaived":False, "operationsEnabled":False
+          }, separators=(",", ":")))
+          require(inventory_ok and permission_checks_ok and helper_matches == 2)
           PY
