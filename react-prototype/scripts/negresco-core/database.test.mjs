@@ -192,3 +192,36 @@ test('persisted weighted query reaches all 256 stored snapshots with stable pagi
  assert.equal(seen.length,256);assert.equal(new Set(seen).size,256);
  assert.deepEqual(seen,[...seen].sort());assert.equal(d.status().snapshotCount,256);
 });
+
+test('library query cache reuses one immutable index across different filters and pages',t=>{
+ const d=lab(t);d.open(3);d.putBatch([fixture(),fixture('b'.repeat(64))]);
+ assert.equal(d.libraryCacheStatus().cached,false);
+ const first=d.queryLibrary(libraryQuery({limit:1}));
+ const second=d.queryLibrary(libraryQuery({offset:1,limit:1,expectedIndexDigest:first.indexDigest}));
+ assert.equal(second.entries[0].sourceDigest,'b'.repeat(64));
+ assert.equal(d.queryLibrary(libraryQuery({game:'omsi'})).matchedCount,2);
+ const status=d.libraryCacheStatus();
+ assert.equal(status.builds,1);assert.equal(status.hits,2);assert.equal(status.cached,true);
+ assert.equal(status.databaseRowsRecheckedPerQuery,true);assert.equal(status.operationsEnabled,false);
+ assert.ok(Object.isFrozen(status));
+});
+test('library query cache invalidates on writes, failed transactions and reopening',t=>{
+ const d=lab(t);d.open(3);d.putBatch([fixture()]);const first=d.queryLibrary(libraryQuery());
+ d.putBatch([fixture()]);assert.equal(d.libraryCacheStatus().cached,false);
+ const second=d.queryLibrary(libraryQuery());assert.notEqual(first.indexDigest,second.indexDigest);
+ assert.equal(second.recordedOccurrences,2);
+ assert.throws(()=>d.putBatch([fixture(),{...fixture(),scope:'real-mod'}]),refuse);
+ assert.equal(d.libraryCacheStatus().cached,false);assert.deepEqual(d.queryLibrary(libraryQuery()),second);
+ d.close();assert.throws(()=>d.libraryCacheStatus(),refuse);d.open(3);
+ assert.equal(d.libraryCacheStatus().cached,false);assert.deepEqual(d.queryLibrary(libraryQuery()),second);
+ assert.equal(d.libraryCacheStatus().builds,4);assert.equal(d.libraryCacheStatus().invalidations,3);
+});
+test('library query cache clears on refusal and stale digest never returns old page',t=>{
+ const d=lab(t);d.open(3);d.putBatch([fixture(),fixture('b'.repeat(64))]);
+ const first=d.queryLibrary(libraryQuery({limit:1}));d.putBatch([fixture()]);
+ assert.throws(()=>d.queryLibrary(libraryQuery({offset:1,limit:1,expectedIndexDigest:first.indexDigest})),refuse);
+ assert.equal(d.libraryCacheStatus().cached,false);
+ assert.equal(d.queryLibrary(libraryQuery()).recordedOccurrences,3);
+ assert.throws(()=>d.queryLibrary(libraryQuery({operationsEnabled:true})),refuse);
+ assert.equal(d.libraryCacheStatus().cached,false);
+});

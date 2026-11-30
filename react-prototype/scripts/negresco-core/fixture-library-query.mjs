@@ -45,3 +45,14 @@ export function queryFixtureLibrary(inputs,query){
 export function queryWeightedFixtureLibrary(rows,query){
  try{return project(createWeightedFixtureLibraryIndex(rows),queryData(query,MAX_WEIGHTED_LIBRARY_ROWS));}catch{refuse();}
 }
+
+// A prepared query owns a recomputed, deeply immutable index. No caller-supplied
+// index, authorization, clock or mutable source references are retained.
+export function prepareWeightedFixtureLibrary(rows){
+ try{
+  const index=createWeightedFixtureLibraryIndex(rows);
+  return Object.freeze({query(query){
+   try{return project(index,queryData(query,MAX_WEIGHTED_LIBRARY_ROWS));}catch{refuse();}
+  }});
+ }catch{refuse();}
+}

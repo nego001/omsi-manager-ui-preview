@@ -6,7 +6,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createFixtureSnapshot} from './snapshot.mjs';
-import {queryWeightedFixtureLibrary} from './fixture-library-query.mjs';
+import {prepareWeightedFixtureLibrary} from './fixture-library-query.mjs';
 import {MAX_WEIGHTED_LIBRARY_ROWS,MAX_LIBRARY_ROW_OCCURRENCES} from './fixture-library-index.mjs';
 import {createHash} from 'node:crypto';
 const fail=()=>{throw Error('CORE_FIXTURE_DATABASE_REFUSED');};
@@ -30,7 +30,9 @@ function decode(row){
 }
 export function createFixtureDatabaseLab(){
  const directory=mkdtempSync(join(tmpdir(),'negresco-core-fixture-'));
- let db=null,disposed=false;
+ let db=null,disposed=false,libraryCache=null;
+ const libraryCounts={hits:0,builds:0,invalidations:0};
+ function clearLibraryCache(){if(libraryCache!==null){libraryCache=null;libraryCounts.invalidations++;}}
  function need(){if(disposed||!db)fail();return db;}
  function version(){return need().prepare('PRAGMA user_version').get().user_version;}
  function transaction(fn){
@@ -66,7 +68,7 @@ export function createFixtureDatabaseLab(){
    d.exec('PRAGMA user_version=3');
   });
  }
- function close(){if(!db)return false;db.close();db=null;return true;}
+ function close(){clearLibraryCache();if(!db)return false;db.close();db=null;return true;}
  function open(target=2,fault='none'){
   if(disposed||db||![1,2,3].includes(target)||!['none','rollback-v2','rollback-v3'].includes(fault)||
      (fault==='rollback-v2'&&target!==2)||(fault==='rollback-v3'&&target!==3))fail();
@@ -94,6 +96,8 @@ export function createFixtureDatabaseLab(){
   const values=Array.from({length:inputs.length},(_,i)=>{
    const desc=Object.getOwnPropertyDescriptor(inputs,String(i));if(!desc||!Object.hasOwn(desc,'value'))fail();return desc.value;
   });
+  // Invalidate before attempted writes, even if the transaction later rolls back.
+  clearLibraryCache();
   return transaction(d=>{
    const ids=[];
    for(const input of values){
@@ -147,8 +151,13 @@ export function createFixtureDatabaseLab(){
   try{
    const rows=need().prepare('SELECT snapshot_id,payload,source_digest,occurrences,history_complete FROM snapshots ORDER BY snapshot_id LIMIT ?').all(MAX_WEIGHTED_LIBRARY_ROWS+1);
    if(rows.length>MAX_WEIGHTED_LIBRARY_ROWS)fail();
-   const inputs=[],history=new Map();let recordedOccurrences=0;
-   for(const row of rows){
+   // Re-read and hash all bounded SQLite rows on every query, including history flags.
+   // The cache never hides a changed row behind an in-process generation counter.
+   const fingerprint=createHash('sha256').update(JSON.stringify(rows),'utf8').digest('hex');
+   if(libraryCache?.fingerprint!==fingerprint){
+    clearLibraryCache();
+    const inputs=[],history=new Map();let recordedOccurrences=0;
+    for(const row of rows){
     validateHistory(row);
     const snapshot=decode(row);
     const input={scope:snapshot.scope,sourceDigest:snapshot.sourceDigest,gate:snapshot.gate,observations:snapshot.observations};
@@ -156,7 +165,11 @@ export function createFixtureDatabaseLab(){
     const previous=history.get(snapshot.sourceDigest)??true;
     history.set(snapshot.sourceDigest,previous&&row.history_complete===1);
    }
-   const projection=queryWeightedFixtureLibrary(inputs,query);
+    libraryCache={fingerprint,prepared:prepareWeightedFixtureLibrary(inputs),history,recordedOccurrences};
+    libraryCounts.builds++;
+   }else libraryCounts.hits++;
+   const {prepared,history,recordedOccurrences}=libraryCache;
+   const projection=prepared.query(query);
    const entries=Object.freeze(projection.entries.map(entry=>Object.freeze({...entry,
     recordedOccurrences:entry.occurrences,historyComplete:history.get(entry.sourceDigest)})));
    const body={schema:'negresco.persisted-fixture-library-query.v1',scope:'synthetic-fixture',databaseSchemaVersion:3,
@@ -166,8 +179,13 @@ export function createFixtureDatabaseLab(){
     persistentFixtureStorage:true,fixtureDatabaseQueried:true,productionDatabase:false,sourceAuthenticityVerified:false,
     realReadsPerformed:false,productionAdmissionAvailable:false,operationsEnabled:false};
    return Object.freeze({...body,reportDigest:createHash('sha256').update(JSON.stringify(body),'utf8').digest('hex')});
-  }catch{fail();}
+  }catch{clearLibraryCache();fail();}
+ }
+ function libraryCacheStatus(){
+  if(version()!==3)fail();
+  return Object.freeze({scope:'synthetic-fixture',cached:libraryCache!==null,...libraryCounts,
+   databaseRowsRecheckedPerQuery:true,operationsEnabled:false});
  }
  function dispose(){if(disposed)return false;close();rmSync(directory,{recursive:true,force:true});disposed=true;return true;}
- return Object.freeze({open,close,dispose,status,putBatch,select,findBySource,historyBySource,queryLibrary});
+ return Object.freeze({open,close,dispose,status,putBatch,select,findBySource,historyBySource,queryLibrary,libraryCacheStatus});
 }
