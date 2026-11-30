@@ -24,7 +24,23 @@ test('fixture preview details remain bound to queried source and analysis identi
   assert.equal(analyses.reduce((n,s)=>n+s.occurrences,0),entry.occurrences);
   for(const s of analyses){
    assert.equal(s.compatibility,'unknown');assert.equal(s.installation,'not-verified');
-   assert.ok(s.observations.every(o=>o.ruleVersion==='1.0.0'&&!Object.hasOwn(o,'sourceDigest')));
+   assert.ok(s.observations.every(o=>['1.0.0','2.0.0'].includes(o.ruleVersion)&&!Object.hasOwn(o,'sourceDigest')));
   }
  }
+});
+
+test('preview compares exactly the two distinct snapshots in both directions',()=>{
+ const r=buildFixtureLibraryPreview(),key='d'.repeat(64);
+ assert.deepEqual(Object.keys(r.comparisons),[key]);
+ const [a,b]=r.comparisons[key];
+ assert.equal(a.beforeSnapshotId,r.details[key][0].snapshotId);
+ assert.equal(a.afterSnapshotId,r.details[key][1].snapshotId);
+ assert.equal(b.beforeSnapshotId,a.afterSnapshotId);assert.equal(b.afterSnapshotId,a.beforeSnapshotId);
+ assert.notEqual(a.comparisonDigest,b.comparisonDigest);
+ assert.equal(a.changedModuleCount,2);assert.equal(b.changedModuleCount,2);
+ assert.equal(a.modules[0].beforeRule,b.modules[0].afterRule);
+ assert.equal(a.modules[0].afterRule,b.modules[0].beforeRule);
+ assert.deepEqual(a.modules[2].evidenceAdded,b.modules[2].evidenceRemoved);
+ assert.deepEqual(a.modules[2].evidenceRemoved,b.modules[2].evidenceAdded);
+ assert.equal(a.beforeGate,b.afterGate);assert.equal(a.afterGate,b.beforeGate);
 });

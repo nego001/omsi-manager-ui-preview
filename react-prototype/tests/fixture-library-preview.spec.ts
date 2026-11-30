@@ -56,3 +56,28 @@ test('details show both synthetic analyses without resolving their disagreement'
  await lab.getByRole('combobox',{name:'Jogo candidato'}).selectOption('omsi');
  await expect(details).toHaveCount(0);
 });
+
+test('comparison shows actual directional rule and evidence changes in both directions',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const lab=page.getByRole('region',{name:'Biblioteca inteligente fictícia'});
+ await lab.getByText('Explorar análises de demonstração',{exact:true}).click();
+ await lab.getByRole('combobox',{name:'Estado da análise'}).selectOption('multiple-snapshots');
+ await lab.getByText('Ver detalhes da fonte fictícia dddddddd',{exact:true}).click();
+ await lab.getByText('Comparar snapshots fictícios',{exact:true}).click();
+ const comparison=lab.getByRole('region',{name:'Comparação fictícia de snapshots'});
+ await expect(comparison.getByTestId('fixture-comparison-count')).toHaveText('2 módulos alterados');
+ const structure=comparison.getByTestId('fixture-comparison-structure');
+ const definitions=comparison.getByTestId('fixture-comparison-definitions');
+ const initial=await structure.getByText('Regra:',{exact:false}).innerText();
+ const gate=await comparison.getByTestId('fixture-comparison-gate').innerText();
+ const added=await definitions.getByText('Adicionada:',{exact:false}).innerText();
+ const removed=await definitions.getByText('Removida:',{exact:false}).innerText();
+ await comparison.getByRole('combobox',{name:'Sentido da comparação'}).selectOption('1');
+ const [left,right]=initial.replace('Regra: ','').split(' → ');
+ await expect(structure.getByText('Regra:',{exact:false})).toHaveText('Regra: '+right+' → '+left);
+ await expect(definitions.getByText('Adicionada:',{exact:false})).toHaveText(removed.replace('Removida:','Adicionada:'));
+ await expect(definitions.getByText('Removida:',{exact:false})).toHaveText(added.replace('Adicionada:','Removida:'));
+ await expect(comparison.getByTestId('fixture-comparison-gate')).not.toHaveText(gate);
+ await expect(comparison).toHaveAttribute('data-operations-enabled','false');
+});

@@ -7,6 +7,36 @@ const gateLabels={'fixture-pass':'Triagem fictícia aprovada','fixture-refused':
 const moduleLabels:Record<string,string>={structure:'Estrutura',metadata:'Metadados',definitions:'Definições',resources:'Recursos',audio:'Áudio',media:'Mídia',compatibility:'Compatibilidade'};
 const moduleStates={complete:'Completa',incomplete:'Incompleta',blocked:'Bloqueada'} as const;
 const signalLabels={'format-specific':'Formato específico',structural:'Estrutural',declared:'Declarado',filename:'Nome de arquivo'} as const;
+const changeLabels={absent:'Ausente em ambos',added:'Adicionado',removed:'Removido',changed:'Alterado',unchanged:'Sem alteração'} as const;
+const comparisonGates={'fixture-pass':'Aprovada na simulação','fixture-refused':'Recusada na simulação','fixture-incomplete':'Incompleta na simulação'} as const;
+function SnapshotComparison({sourceDigest}:{sourceDigest:string}){
+ const [direction,setDirection]=useState(0);
+ const options=projection.comparisons[sourceDigest];
+ const result=options[direction];
+ return <details>
+  <summary>Comparar snapshots fictícios</summary>
+  <section aria-label="Comparação fictícia de snapshots" data-operations-enabled="false">
+   <p>Ordem dos snapshots escolhida para comparação, sem indicar data, confiança ou versão definitiva.</p>
+   <label>Sentido da comparação <select value={direction} onChange={e=>setDirection(e.target.value==='1'?1:0)}>
+    {options.map((c,i)=><option value={i} key={c.comparisonDigest}>{c.beforeSnapshotId.slice(0,12)} → {c.afterSnapshotId.slice(0,12)}</option>)}
+   </select></label>
+   <p data-testid="fixture-comparison-gate">Triagem: {comparisonGates[result.beforeGate]} → {comparisonGates[result.afterGate]}</p>
+   <p>Estado: {states[result.beforeStatus]} → {states[result.afterStatus]}</p>
+   <p>Candidato: {result.beforeCandidate?games[result.beforeCandidate]:'Não determinado'} → {result.afterCandidate?games[result.afterCandidate]:'Não determinado'}</p>
+   <p data-testid="fixture-comparison-count">{result.changedModuleCount} módulos alterados</p>
+   <ul>{result.modules.map(m=><li key={m.moduleId} data-testid={'fixture-comparison-'+m.moduleId}>
+    <strong>{moduleLabels[m.moduleId]??m.moduleId}</strong> · {changeLabels[m.change]}
+    {m.change!=='unchanged'&&m.change!=='absent'&&<>
+     <p>Regra: {m.beforeRule??'Ausente'} → {m.afterRule??'Ausente'}</p>
+     <p>Estado do módulo: {m.beforeState?moduleStates[m.beforeState]:'Ausente'} → {m.afterState?moduleStates[m.afterState]:'Ausente'}</p>
+     {m.evidenceAdded.length>0&&<p>Adicionada: {m.evidenceAdded.map(e=>games[e.game]+' · '+signalLabels[e.signal]).join('; ')}</p>}
+     {m.evidenceRemoved.length>0&&<p>Removida: {m.evidenceRemoved.map(e=>games[e.game]+' · '+signalLabels[e.signal]).join('; ')}</p>}
+    </>}
+   </li>)}</ul>
+   <p>Comparação de declarações fictícias; não comprova compatibilidade, origem ou instalação.</p>
+  </section>
+ </details>;
+}
 export default function FixtureLibraryPreview(){
  const [game,setGame]=useState<keyof typeof games>('all');
  const [status,setStatus]=useState<keyof typeof states>('all');
@@ -42,6 +72,7 @@ export default function FixtureLibraryPreview(){
        {analysis.missingModules.length>0&&<p>Módulos ausentes: {analysis.missingModules.map(id=>moduleLabels[id]??id).join(', ')}</p>}
        <p>Compatibilidade desconhecida · instalação não verificada.</p>
       </article>)}
+      {projection.comparisons[entry.sourceDigest]&&<SnapshotComparison key={entry.sourceDigest} sourceDigest={entry.sourceDigest}/>}
      </section>
     </details>
    </li>)}</ul>}

@@ -1,4 +1,5 @@
 // Build/dev server only: project fixed synthetic snapshots into browser-safe data.
+import {compareFixtureSnapshots} from './negresco-core/fixture-snapshot-comparison.mjs';
 import {queryFixtureLibrary} from './negresco-core/fixture-library-query.mjs';
 import {MODULES,createFixtureSnapshot} from './negresco-core/snapshot.mjs';
 const fixture=(sourceDigest,game,gate='fixture-pass')=>({scope:'synthetic-fixture',sourceDigest,gate,
@@ -7,8 +8,13 @@ const fixture=(sourceDigest,game,gate='fixture-pass')=>({scope:'synthetic-fixtur
 export function buildFixtureLibraryPreview(){
  const a=fixture('a'.repeat(64),'omsi'),b=fixture('b'.repeat(64),'ets2'),c=fixture('c'.repeat(64),'ats');
  const d=fixture('d'.repeat(64),'omsi'),e=fixture('e'.repeat(64),'ats','fixture-incomplete');
- const inputs=[a,a,b,c,d,fixture(d.sourceDigest,'omsi','fixture-refused'),e];
+ const divergent=fixture(d.sourceDigest,'omsi','fixture-refused');
+ divergent.observations[0].ruleVersion='2.0.0';
+ divergent.observations[2].evidence=[{game:'ats',signal:'declared'}];
+ const inputs=[a,a,b,c,d,divergent,e];
  const snapshots=new Map(inputs.map(input=>{const s=createFixtureSnapshot(input);return [s.snapshotId,s];}));
+ const rawInputs=new Map(inputs.map(input=>[createFixtureSnapshot(input).snapshotId,input]));
+ const comparisons={};
  const details={};
  const views={};
  for(const game of [null,'omsi','ets2','ats'])for(const status of [null,'probable','unknown','ambiguous','incomplete','blocked','multiple-snapshots']){
@@ -33,5 +39,18 @@ export function buildFixtureLibraryPreview(){
   }while(offset!==null);
   views[(game??'all')+':'+(status??'all')]=pages;
  }
- return {scope:'synthetic-fixture',operationsEnabled:false,views,details};
+ for(const [sourceDigest,analyses] of Object.entries(details)){
+  if(analyses.length!==2)continue;
+  // Canonical snapshot ID order, not a chronology or preference.
+  const ids=analyses.map(s=>s.snapshotId);
+  comparisons[sourceDigest]=[ids,[...ids].reverse()].map(([first,second])=>{
+   const c=compareFixtureSnapshots(rawInputs.get(first),rawInputs.get(second));
+   if(c.sourceDigest!==sourceDigest||c.beforeSnapshotId!==first||c.afterSnapshotId!==second||
+      c.operationsEnabled!==false||c.realReadsPerformed!==false)throw Error('FIXTURE_LIBRARY_PREVIEW_REFUSED');
+   return {beforeSnapshotId:first,afterSnapshotId:second,beforeGate:c.beforeGate,afterGate:c.afterGate,
+    beforeStatus:c.beforeStatus,afterStatus:c.afterStatus,beforeCandidate:c.beforeCandidate,afterCandidate:c.afterCandidate,
+    changedModuleCount:c.changedModuleCount,modules:c.modules,comparisonDigest:c.comparisonDigest};
+  });
+ }
+ return {scope:'synthetic-fixture',operationsEnabled:false,views,details,comparisons};
 }
