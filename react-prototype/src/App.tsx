@@ -50,6 +50,7 @@ import {LocalDiagnosticCenter} from './LocalDiagnosticCenter';
 import {LocalInventoryLibrary} from './LocalInventoryLibrary';
 import FixtureLibraryPreview,{type FixtureLibraryContext} from './FixtureLibraryPreview';
 import FixtureOmsiCorpusPreview from './FixtureOmsiCorpusPreview';
+import FixtureStudioPreview from './FixtureStudioPreview';
 import FixtureScsCorpusPreview from './FixtureScsCorpusPreview';
 import SharedFixtureDiagnostic from './SharedFixtureDiagnostic';
 import {OmsiDependencyPreview} from './OmsiDependencyPreview';
@@ -1795,6 +1796,7 @@ export default function App(){
  <OmsiDependencyPreview hasLocalInventory={!!inspectorAvailable}/>
  <FixtureLibraryPreview initialContext={fixtureLibraryContext} onDiagnostic={(id,context)=>{setFixtureScsRoot(null);setFixtureCorpusVariant(null);setFixtureLibraryContext(context);setSharedFixtureSnapshot(id);goto('history');}}/>
  <FixtureOmsiCorpusPreview initialVariant={fixtureCorpusVariant} onDiagnostic={(id,variant)=>{setFixtureScsRoot(null);setFixtureCorpusVariant(variant);setFixtureLibraryContext(null);setSharedFixtureSnapshot(id);goto('history');}}/>
+ <FixtureStudioPreview/>
  <FixtureScsCorpusPreview initialRoot={fixtureScsRoot} onDiagnostic={(id,root)=>{setFixtureScsRoot(root);setFixtureCorpusVariant(null);setFixtureLibraryContext(null);setSharedFixtureSnapshot(id);goto('history');}}/>
  
  {favoriteMods.length>0&&<section className="library-by-game" aria-label="Resumo de favoritos por simulador">

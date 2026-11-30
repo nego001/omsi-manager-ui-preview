@@ -33,7 +33,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "controlled corpus opens its own shared diagnostic and restores selected variant",
  "SCS corpus preserves game uncertainty and shared diagnostic identity by root",
  "review checklist remains non executable after all corpus findings are reviewed",
- "workspace rehearsal shows distinct derivative and permits only discarding the preview"
+ "workspace rehearsal shows distinct derivative and permits only discarding the preview",
+ "studio resource inspector filters parsed and unreadable assets without authorizing edits"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');

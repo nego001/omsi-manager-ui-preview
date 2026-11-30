@@ -214,3 +214,22 @@ test('workspace rehearsal shows distinct derivative and permits only discarding 
  await expect(w.getByTestId('fixture-workspace-result')).toHaveCount(0);
  await expect(w.getByRole('button',{name:'Abrir ensaio de cópia de trabalho'})).toBeEnabled();
 });
+
+test('studio resource inspector filters parsed and unreadable assets without authorizing edits',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Negresco Studio recursos fictícios'});
+ await s.getByText('Explorar recursos inspecionados',{exact:true}).click();
+ await expect(s.getByRole('status')).toHaveText('5 recursos nesta seleção');
+ await s.getByRole('combobox',{name:'Tipo de recurso'}).selectOption('audio');
+ await expect(s.getByRole('status')).toHaveText('2 recursos nesta seleção');
+ await expect(s.getByRole('article',{name:'Sound/engine.wav'}).getByText('44100 Hz',{exact:true})).toBeVisible();
+ await expect(s.getByRole('article',{name:'Sound/broken.wav'}).getByText('Métricas indisponíveis.',{exact:false})).toBeVisible();
+ await s.getByRole('combobox',{name:'Tipo de recurso'}).selectOption('texture');
+ await expect(s.getByRole('article',{name:'Texture/body.dds'}).getByText('4 × 4 px',{exact:true})).toBeVisible();
+ await expect(s.getByText('136 bytes repetidos.',{exact:false})).toBeVisible();
+ await s.getByRole('combobox',{name:'Tipo de recurso'}).selectOption('model');
+ await expect(s.getByRole('status')).toHaveText('1 recursos nesta seleção');
+ await expect(s.getByRole('article',{name:'Model/body.o3d'}).getByText('38 bytes',{exact:true})).toBeVisible();
+ await expect(s.getByRole('button',{name:'Editar recurso real (bloqueado)'})).toBeDisabled();
+});
