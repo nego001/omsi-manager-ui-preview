@@ -5,6 +5,8 @@ on:
     paths:
       - 'react-prototype/scripts/negresco-core/fixture-library-*.mjs'
       - 'react-prototype/scripts/negresco-core/snapshot.mjs'
+      - 'react-prototype/scripts/negresco-core/database.mjs'
+      - 'react-prototype/scripts/fixture-library-cache-benchmark.mjs'
       - 'react-prototype/scripts/fixture-library-benchmark.mjs'
       - '.github/workflows/negresco-library-benchmark.yml'
   workflow_dispatch:
@@ -28,3 +30,6 @@ jobs:
           node-version: '22'
       - name: Measure isolated synthetic query workloads
         run: node react-prototype/scripts/fixture-library-benchmark.mjs
+
+      - name: Measure SQLite cold and warm index queries
+        run: node react-prototype/scripts/fixture-library-cache-benchmark.mjs

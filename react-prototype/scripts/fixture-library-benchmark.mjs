@@ -4,7 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
 import {MODULES} from './negresco-core/snapshot.mjs';
-import {queryFixtureLibrary,queryWeightedFixtureLibrary} from './negresco-core/fixture-library-query.mjs';
+import {queryFixtureLibrary,queryWeightedFixtureLibrary,prepareWeightedFixtureLibrary} from './negresco-core/fixture-library-query.mjs';
 const cases=[
  {id:'duplicate-heavy',unique:1,weight:128,paired:true},
  {id:'mixed',unique:8,weight:16,paired:true},
@@ -20,11 +20,12 @@ const fixture=i=>{
 const query={game:null,status:null,sourcePrefix:null,offset:0,limit:32,expectedIndexDigest:null};
 const WARMUP=5,SAMPLES=21;
 function run(c,mode){
- assert.ok(c&&(mode==='weighted'||(mode==='legacy'&&c.paired)));
+ assert.ok(c&&(mode==='weighted'||mode==='prepared'||(mode==='legacy'&&c.paired)));
  assert.equal(typeof global.gc,'function');
  const rows=Array.from({length:c.unique},(_,i)=>({input:fixture(i),occurrences:c.weight}));
  const inputs=mode==='legacy'?rows.flatMap(r=>Array(r.occurrences).fill(r.input)):rows;
- const fn=mode==='legacy'?queryFixtureLibrary:queryWeightedFixtureLibrary;
+ const prepared=mode==='prepared'?prepareWeightedFixtureLibrary(rows):null;
+ const fn=mode==='legacy'?queryFixtureLibrary:mode==='prepared'?(_inputs,q)=>prepared.query(q):queryWeightedFixtureLibrary;
  const first=fn(inputs,query);
  assert.equal(first.sourceCount,c.unique);assert.equal(first.returnedCount,Math.min(c.unique,32));assert.equal(first.operationsEnabled,false);
  for(let i=0;i<WARMUP;i++)assert.equal(fn(inputs,query).queryDigest,first.queryDigest);
@@ -52,17 +53,17 @@ if(process.argv[2]==='--case'){
  const results=[];
  for(const c of cases){
   const pair=[];
-  for(const mode of c.paired?['legacy','weighted']:['weighted']){
+  for(const mode of c.paired?['legacy','weighted','prepared']:['weighted','prepared']){
    const child=spawnSync(process.execPath,['--expose-gc',fileURLToPath(import.meta.url),'--case',c.id,mode],
     {encoding:'utf8',timeout:60000,maxBuffer:1024*1024,windowsHide:true});
    assert.ifError(child.error);assert.equal(child.status,0,child.stderr);assert.equal(child.signal,null);
    const result=JSON.parse(child.stdout);
    assert.equal(result.case,c.id);assert.equal(result.mode,mode);pair.push(result);results.push(result);
   }
-  if(c.paired){assert.equal(pair[0].indexDigest,pair[1].indexDigest);assert.equal(pair[0].queryDigest,pair[1].queryDigest);}
+  for(const candidate of pair.slice(1)){assert.equal(pair[0].indexDigest,candidate.indexDigest);assert.equal(pair[0].queryDigest,candidate.queryDigest);}
  }
- console.log(JSON.stringify({schema:'negresco.fixture-library-benchmark.v1',scope:'synthetic-fixture',platform:process.platform,arch:process.arch,node:process.version,
-  measurement:'first-page query only, preconstructed inputs, separate process per case and mode',
+ console.log(JSON.stringify({schema:'negresco.fixture-library-benchmark.v2',scope:'synthetic-fixture',platform:process.platform,arch:process.arch,node:process.version,
+  measurement:'first-page query only, preconstructed inputs, prepared mode excludes one-time index construction, separate process per case and mode',
   memoryNote:'heap samples are not peak; maxRSS includes Node startup, warmups and fixture setup; not incremental memory',
   realReadsPerformed:false,productionDatabase:false,operationsEnabled:false,results},null,2));
 }
