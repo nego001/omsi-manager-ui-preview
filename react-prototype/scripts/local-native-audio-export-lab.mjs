@@ -24,6 +24,7 @@ export async function rehearseNativeWavPublication({trustedRoot,bytes,expectedSh
   file=await open(target,'wx+',0o600);
   if(!await current())fail();
   await file.writeFile(snapshot);await file.sync();
+  if(!await current())fail();
   const stat=await file.stat();if(!stat.isFile()||stat.size!==snapshot.length||stat.nlink!==1)fail();
   const verified=Buffer.alloc(snapshot.length);let at=0;
   while(at<verified.length){const {bytesRead}=await file.read(verified,at,verified.length-at,at);if(!bytesRead)fail();at+=bytesRead;}

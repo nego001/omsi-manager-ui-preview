@@ -8,8 +8,8 @@ function exact(value,keys){
  if(!value||Object.getPrototypeOf(value)!==Object.prototype||Reflect.ownKeys(value).length!==keys.length)fail();
  return Object.fromEntries(keys.map(k=>{const d=Object.getOwnPropertyDescriptor(value,k);if(!d?.enumerable||!Object.hasOwn(d,'value'))fail();return [k,d.value];}));
 }
-export function createAudioExportAdmissionLab({confirm,now=()=>performance.now(),ttlMs=60000}){
- if(typeof confirm!=='function'||typeof now!=='function'||!Number.isSafeInteger(ttlMs)||ttlMs<1||ttlMs>60000)fail();
+export function createAudioExportAdmissionLab({confirm,publish=null,now=()=>performance.now(),ttlMs=60000}){
+ if(typeof confirm!=='function'||(publish!==null&&typeof publish!=='function')||typeof now!=='function'||!Number.isSafeInteger(ttlMs)||ttlMs<1||ttlMs>60000)fail();
  let pending=null,running=false;
  function retire(){
   if(!pending)return;
@@ -54,7 +54,15 @@ export function createAudioExportAdmissionLab({confirm,now=()=>performance.now()
    if(approved===false)return Object.freeze({status:'cancelled',operationsEnabled:false});
    if(approved!==true||hash(p.bytes)!==p.sha256)fail();
    inspectLocalPcmWav(p.bytes);
-   // Deliberately no publication adapter. Only this rehearsal receipt is allowed.
+   // Trusted lab adapter only; the renderer never provides it or receives a path.
+   if(publish!==null){
+    const result=await publish({bytes:p.bytes,sha256:p.sha256,isCurrent:()=>valid(p),signal:p.signal});
+    if(!valid(p))fail();
+    if(result?.status==='cancelled')return Object.freeze({status:'cancelled',operationsEnabled:false});
+    if(result?.status!=='verified-copy'||result.bytes!==p.bytes.byteLength||result.sha256!==p.sha256||result.operationsEnabled!==false)fail();
+    return Object.freeze({status:'verified-lab-copy',bytes:p.bytes.byteLength,sha256:p.sha256,consentObserved:true,filesystemWritten:true,operationsEnabled:false});
+   }
+   // Without an adapter only an admission receipt is allowed.
    return Object.freeze({status:'admission-verified',bytes:p.bytes.byteLength,sha256:p.sha256,consentObserved:true,filesystemWritten:false,operationsEnabled:false});
   }finally{new Uint8Array(p.bytes).fill(0);running=false;}
  }
