@@ -52,3 +52,25 @@ test('V2 cannot upgrade incomplete query, watchdog or conflicting audit records'
   assert.equal(r.nativeIsolationVerified,false);assert.equal(r.operationsEnabled,false);
  }
 });
+
+const engineCounts=()=>({before:{state:'no-events',count:0},restricted:{state:'events-present',count:1},after:{state:'no-events',count:0},queryOnly:true,appIdFilterRequested:true,trialTimeBoundsRequested:true,rawEventsExposed:false,engineOptionsChanged:false});
+const v3=()=>({...v2(),schema:'NEGRESCO_WINDOWS_WFP_OBSERVATION_V3',engineEventEnumeration:engineCounts()});
+test('V3 bounded engine counts are diagnostic, not correlated drop evidence',()=>{
+ const r=validate(v3());assert.deepEqual(r.engineEventEnumeration,engineCounts());assert.ok(Object.isFrozen(r.engineEventEnumeration.restricted));
+ for(const k of ['engineRecordIdentityVerified','engineRecordTypeVerified','engineNetworkDenialVerified','matchedBlockRecordReported','originalGatePassed','operationsEnabled'])assert.equal(r[k],false);
+});
+test('V3 enforces complete bounded count semantics for each trial',()=>{
+ for(const [state,count] of [['events-present',0],['events-present',33],['no-events',1],['query-limit',32],['unavailable',0],['access-denied',0],['collection-disabled',0],['other',null]]){
+  const q=v3();q.engineEventEnumeration.restricted={state,count};assert.throws(()=>validate(q),bad);
+ }
+ for(const state of ['query-limit','unavailable','access-denied','collection-disabled']){
+  const q=v3();q.engineEventEnumeration.restricted={state,count:null};assert.equal(validate(q).engineEventEnumeration.restricted.state,state);
+ }
+});
+test('V3 rejects raw records, missing trial counts and changes to host options',()=>{
+ for(const p of [{rawEventsExposed:true},{queryOnly:false},{appIdFilterRequested:false},{trialTimeBoundsRequested:false},{engineOptionsChanged:true},{rawEvents:[]}]){
+  const q=v3();Object.assign(q.engineEventEnumeration,p);assert.throws(()=>validate(q),bad);
+ }
+ const q=v3();delete q.engineEventEnumeration.after;assert.throws(()=>validate(q),bad);
+ assert.throws(()=>validate({...v2(),engineEventEnumeration:engineCounts()}),bad);
+});

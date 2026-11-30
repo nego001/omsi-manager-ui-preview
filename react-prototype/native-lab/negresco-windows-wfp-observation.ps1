@@ -144,6 +144,71 @@ public static class NegrescoAppContainerFixture{
   }catch{return "unavailable";}
   finally{if(data!=IntPtr.Zero)AuditFree(data);}
  }
+ // Read-only, x64 ABI. Restrict enumeration to the disposable worker AppId
+ // and each verified trial interval. Do not dereference or export event records.
+ [StructLayout(LayoutKind.Sequential)] struct ConditionValue{public uint Type;public IntPtr Blob;}
+ [StructLayout(LayoutKind.Sequential)] struct EventCondition{public Guid Field;public uint Match;public ConditionValue Value;}
+ [StructLayout(LayoutKind.Sequential)] struct EventTemplate{public uint StartLow,StartHigh,EndLow,EndHigh,Count;public IntPtr Conditions;}
+ [DllImport("fwpuclnt.dll",ExactSpelling=true,CharSet=CharSet.Unicode)]
+ static extern uint FwpmEngineOpen0(string server,uint authn,IntPtr identity,IntPtr session,out IntPtr engine);
+ [DllImport("fwpuclnt.dll",ExactSpelling=true,CharSet=CharSet.Unicode)]
+ static extern uint FwpmGetAppIdFromFileName0(string file,out IntPtr blob);
+ [DllImport("fwpuclnt.dll",ExactSpelling=true)]
+ static extern uint FwpmNetEventCreateEnumHandle0(IntPtr engine,ref EventTemplate template,out IntPtr enumeration);
+ [DllImport("fwpuclnt.dll",ExactSpelling=true)]
+ static extern uint FwpmNetEventEnum0(IntPtr engine,IntPtr enumeration,uint requested,out IntPtr entries,out uint count);
+ [DllImport("fwpuclnt.dll",ExactSpelling=true)]
+ static extern uint FwpmNetEventDestroyEnumHandle0(IntPtr engine,IntPtr enumeration);
+ [DllImport("fwpuclnt.dll",ExactSpelling=true)]
+ static extern uint FwpmEngineClose0(IntPtr engine);
+ [DllImport("fwpuclnt.dll",ExactSpelling=true)]
+ static extern void FwpmFreeMemory0(ref IntPtr pointer);
+ public sealed class EngineSample{public string State;public int? Count;}
+ static EngineSample Sample(string state,int? count){return new EngineSample{State=state,Count=count};}
+ static EngineSample QueryError(uint status){
+  return Sample(status==5?"access-denied":status==0x80320013u?"collection-disabled":"unavailable",null);
+ }
+ public static EngineSample ObserveEngine(string exe,TrialIdentity trial){
+  if(!Environment.Is64BitProcess||Marshal.SizeOf(typeof(EventTemplate))!=32||Marshal.SizeOf(typeof(EventCondition))!=40||
+    Marshal.OffsetOf(typeof(EventTemplate),"Conditions").ToInt32()!=24||Marshal.OffsetOf(typeof(EventCondition),"Value").ToInt32()!=24||
+    Marshal.OffsetOf(typeof(ConditionValue),"Blob").ToInt32()!=8)return Sample("unavailable",null);
+  if(trial==null||trial.Pid==0||trial.EndUtc<trial.StartUtc||(trial.EndUtc-trial.StartUtc).TotalSeconds>30||
+    !File.Exists(exe)||Path.GetFileName(exe)!="NegrescoWfpNetWorker.exe")throw new InvalidOperationException("invalid fixture interval");
+  IntPtr engine=IntPtr.Zero,blob=IntPtr.Zero,condition=IntPtr.Zero,enumeration=IntPtr.Zero,entries=IntPtr.Zero;
+  try{
+   uint status=FwpmEngineOpen0(null,10,IntPtr.Zero,IntPtr.Zero,out engine);
+   if(status!=0)return QueryError(status);
+   if(engine==IntPtr.Zero)return Sample("unavailable",null);
+   status=FwpmGetAppIdFromFileName0(exe,out blob);
+   if(status!=0)return QueryError(status);
+   if(blob==IntPtr.Zero)return Sample("unavailable",null);
+   EventCondition c=new EventCondition{Field=new Guid("d78e1e87-8644-4ea5-9437-d809ecefc971"),Match=0,
+    Value=new ConditionValue{Type=12,Blob=blob}};
+   condition=Marshal.AllocHGlobal(Marshal.SizeOf(typeof(EventCondition)));Marshal.StructureToPtr(c,condition,false);
+   ulong start=(ulong)trial.StartUtc.ToFileTimeUtc(),end=(ulong)trial.EndUtc.ToFileTimeUtc();
+   EventTemplate template=new EventTemplate{StartLow=(uint)start,StartHigh=(uint)(start>>32),EndLow=(uint)end,EndHigh=(uint)(end>>32),Count=1,Conditions=condition};
+   status=FwpmNetEventCreateEnumHandle0(engine,ref template,out enumeration);
+   if(status!=0)return QueryError(status);
+   if(enumeration==IntPtr.Zero)return Sample("unavailable",null);
+   uint count;
+   status=FwpmNetEventEnum0(engine,enumeration,33,out entries,out count);
+   if(status!=0)return QueryError(status);
+   if(count>33||(count>0&&entries==IntPtr.Zero))return Sample("unavailable",null);
+   return count==33?Sample("query-limit",null):Sample(count==0?"no-events":"events-present",(int)count);
+  }catch{return Sample("unavailable",null);}
+  finally{
+   bool clean=true;
+   try{if(entries!=IntPtr.Zero)FwpmFreeMemory0(ref entries);}
+   finally{
+    try{if(enumeration!=IntPtr.Zero&&FwpmNetEventDestroyEnumHandle0(engine,enumeration)!=0)clean=false;}
+    finally{
+     try{if(condition!=IntPtr.Zero)Marshal.FreeHGlobal(condition);if(blob!=IntPtr.Zero)FwpmFreeMemory0(ref blob);}
+     finally{if(engine!=IntPtr.Zero&&FwpmEngineClose0(engine)!=0)clean=false;}
+    }
+   }
+   if(!clean)throw new InvalidOperationException("engine cleanup refused");
+  }
+ }
  public static string Stage="setup";public static int Code=0;
  public static uint RestrictedPid=0;public static int RestrictedPort=0;
  public sealed class TrialIdentity{
@@ -347,6 +412,14 @@ public static class NegrescoAppContainerFixture{
  $auditBefore=ObserveWfp ([NegrescoAppContainerFixture]::BeforeIdentity) $suffix
  $auditRestricted=ObserveWfp ([NegrescoAppContainerFixture]::RestrictedIdentity) $suffix
  $auditAfter=ObserveWfp ([NegrescoAppContainerFixture]::AfterIdentity) $suffix
+ $stage='engine-enumeration'
+ function ObserveEngineCount($trial){
+  $sample=[NegrescoAppContainerFixture]::ObserveEngine($helper,$trial)
+  return [ordered]@{state=$sample.State;count=$sample.Count}
+ }
+ $engineBefore=ObserveEngineCount ([NegrescoAppContainerFixture]::BeforeIdentity)
+ $engineRestricted=ObserveEngineCount ([NegrescoAppContainerFixture]::RestrictedIdentity)
+ $engineAfter=ObserveEngineCount ([NegrescoAppContainerFixture]::AfterIdentity)
  $stage='cleanup'
  [IO.Directory]::Delete($root,$true)
  $root=$null
@@ -369,7 +442,8 @@ public static class NegrescoAppContainerFixture{
   default {throw 'refused'}
  }
  $report=[ordered]@{
-  schema='NEGRESCO_WINDOWS_WFP_OBSERVATION_V2'
+  schema='NEGRESCO_WINDOWS_WFP_OBSERVATION_V3'
+  engineEventEnumeration=[ordered]@{before=$engineBefore;restricted=$engineRestricted;after=$engineAfter;queryOnly=$true;appIdFilterRequested=$true;trialTimeBoundsRequested=$true;rawEventsExposed=$false;engineOptionsChanged=$false}
   effectiveTokenAudit=[ordered]@{before=[NegrescoAppContainerFixture]::BeforeIdentity.EffectiveAuditMask;restricted=[NegrescoAppContainerFixture]::RestrictedIdentity.EffectiveAuditMask;after=[NegrescoAppContainerFixture]::AfterIdentity.EffectiveAuditMask;queryOnly=$true;sampledVerifiedTrialTokens=$true;rawTokenDataExposed=$false;privilegesChanged=$false}
   scope='disposable-windows-appcontainer-network'
   outcome=$outcome;progress=$progress;directWinsockWorker=$true

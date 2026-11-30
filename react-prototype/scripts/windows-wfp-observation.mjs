@@ -21,14 +21,27 @@ function effectiveTokenAudit(input){
  v.queryOnly!==true||v.sampledVerifiedTrialTokens!==true||v.rawTokenDataExposed!==false||v.privilegesChanged!==false)refuse();
  return Object.freeze(v);
 }
+function engineEventEnumeration(input){
+ const v=exact(input,['before','restricted','after','queryOnly','appIdFilterRequested','trialTimeBoundsRequested','rawEventsExposed','engineOptionsChanged']);
+ if(v.queryOnly!==true||v.appIdFilterRequested!==true||v.trialTimeBoundsRequested!==true||v.rawEventsExposed!==false||v.engineOptionsChanged!==false)refuse();
+ function sample(input){
+  const s=exact(input,['state','count']);
+  if(!['events-present','no-events','query-limit','access-denied','collection-disabled','unavailable'].includes(s.state))refuse();
+  if(s.state==='events-present'?!(Number.isSafeInteger(s.count)&&s.count>=1&&s.count<=32):s.state==='no-events'?s.count!==0:s.count!==null)refuse();
+  return Object.freeze(s);
+ }
+ return Object.freeze({...v,before:sample(v.before),restricted:sample(v.restricted),after:sample(v.after)});
+}
 export function validateWfpObservation(input){
  try{
   // Read the schema as an own data property; retain V1 historical compatibility.
   const d=Object.getOwnPropertyDescriptor(input,'schema');
-  if(!d||!Object.hasOwn(d,'value')||!['NEGRESCO_WINDOWS_WFP_OBSERVATION_V1','NEGRESCO_WINDOWS_WFP_OBSERVATION_V2'].includes(d.value))refuse();
-  const v2=d.value==='NEGRESCO_WINDOWS_WFP_OBSERVATION_V2';
-  const v=exact(input,[...baseKeys,...auditKeys,...(v2?['effectiveTokenAudit']:[])]);
+  if(!d||!Object.hasOwn(d,'value')||!['NEGRESCO_WINDOWS_WFP_OBSERVATION_V1','NEGRESCO_WINDOWS_WFP_OBSERVATION_V2','NEGRESCO_WINDOWS_WFP_OBSERVATION_V3'].includes(d.value))refuse();
+  const v3=d.value==='NEGRESCO_WINDOWS_WFP_OBSERVATION_V3';
+  const v2=v3||d.value==='NEGRESCO_WINDOWS_WFP_OBSERVATION_V2';
+  const v=exact(input,[...baseKeys,...auditKeys,...(v2?['effectiveTokenAudit']:[]),...(v3?['engineEventEnumeration']:[])]);
   const tokenAudit=v2?effectiveTokenAudit(v.effectiveTokenAudit):null;
+  const engineEvents=v3?engineEventEnumeration(v.engineEventEnumeration):null;
   if(v.existingSecurityLogOnly!==true||
    v.eventIdentityMatchIncludesPathSuffix!==true||v.rawEventDataExposed!==false)refuse();
   const raw=Object.fromEntries(baseKeys.map(k=>[k,v[k]]));
@@ -46,6 +59,8 @@ export function validateWfpObservation(input){
   return Object.freeze({schema:v.schema,scope:v.scope,worker,
    auditBefore:before,auditRestricted:restricted,auditAfter:after,category,
    ...(v2?{effectiveTokenAudit:tokenAudit,effectivePolicyIndependentlyVerified:false}:{}),
+   // V3 engine counts are separate from the Security-log correlation above.
+   ...(v3?{engineEventEnumeration:engineEvents,engineRecordIdentityVerified:false,engineRecordTypeVerified:false,engineNetworkDenialVerified:false}:{}),
    matchedBlockRecordReported:restricted.blocked>0,positiveAuditControlsMatched:controls,
    existingSecurityLogOnly:true,eventIdentityMatchIncludesPathSuffix:true,
    rawEventDataExposed:false,fullExecutablePathIndependentlyVerified:false,
