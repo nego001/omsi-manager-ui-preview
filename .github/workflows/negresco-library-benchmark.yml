@@ -1,0 +1,30 @@
+name: Negresco synthetic library benchmark
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/scripts/negresco-core/fixture-library-*.mjs'
+      - 'react-prototype/scripts/negresco-core/snapshot.mjs'
+      - 'react-prototype/scripts/fixture-library-benchmark.mjs'
+      - '.github/workflows/negresco-library-benchmark.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Measure isolated synthetic query workloads
+        run: node react-prototype/scripts/fixture-library-benchmark.mjs
