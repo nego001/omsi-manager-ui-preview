@@ -16,3 +16,17 @@ test('inconsistent counts and malformed nested records refused',()=>{for(const a
 test('actual native worker controls remain mandatory',()=>{for(const p of [{positiveBefore:false},{directWinsockWorker:false},{outcome:'completed'},{originalGateWaived:true},{auditPolicyChanged:true}])assert.throws(()=>validate({...good(),...p}),bad);});
 test('no raw event export or authorization fields',()=>{for(const p of [{rawEventDataExposed:true},{existingSecurityLogOnly:false},{eventIdentityMatchIncludesPathSuffix:false},{rawXml:'private'}])assert.throws(()=>validate({...good(),...p}),bad);});
 test('frozen derived report does not certify provenance or isolation',()=>{const r=validate(good());assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.auditRestricted)&&Object.isFrozen(r.worker));for(const k of ['auditProvenanceIndependentlyVerified','fullExecutablePathIndependentlyVerified','nativeIsolationVerified','productionAdmissionAvailable','operationsEnabled'])assert.equal(r[k],false);});
+
+test('matched block does not hide a truncated or unavailable control query',()=>{
+ for(const phase of ['auditBefore','auditAfter'])for(const [state,category] of [['query-limit','bounded-query-incomplete'],['unavailable','audit-unavailable']]){
+  const q={...good(),auditBefore:allowed(),auditAfter:allowed(),auditRestricted:blocked(),[phase]:{...none(),state}};
+  const r=validate(q);assert.equal(r.category,category);
+  assert.equal(r.matchedBlockRecordReported,true);assert.equal(r.positiveAuditControlsMatched,false);
+  assert.equal(r.originalGatePassed,false);
+ }
+});
+test('conflicting records remain visible even with another incomplete query',()=>{
+ const r=validate({...good(),auditBefore:blocked(),auditAfter:{...none(),state:'query-limit'}});
+ assert.equal(r.category,'mixed-or-conflicting-filtering-records');
+ assert.equal(r.productionAdmissionAvailable,false);
+});

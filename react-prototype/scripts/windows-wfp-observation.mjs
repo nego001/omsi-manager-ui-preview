@@ -26,10 +26,10 @@ export function validateWfpObservation(input){
   const controls=before.allowed>0&&before.blocked===0&&after.allowed>0&&after.blocked===0;
   const contradictory=before.blocked>0||after.blocked>0||restricted.allowed>0;
   const category=contradictory?'mixed-or-conflicting-filtering-records':
-   restricted.blocked>0&&controls?'matched-block-record-with-positive-audit-controls':
-   restricted.blocked>0?'matched-block-record-without-complete-audit-controls':
    [before,restricted,after].some(x=>x.state==='query-limit')?'bounded-query-incomplete':
    [before,restricted,after].some(x=>x.state==='unavailable')?'audit-unavailable':
+   restricted.blocked>0&&controls?'matched-block-record-with-positive-audit-controls':
+   restricted.blocked>0?'matched-block-record-without-complete-audit-controls':
    controls?'positive-audit-controls-without-restricted-block-record':'no-correlated-block-record';
   return Object.freeze({schema:v.schema,scope:v.scope,worker,
    auditBefore:before,auditRestricted:restricted,auditAfter:after,category,

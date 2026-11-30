@@ -24,6 +24,9 @@ export function reviewAuditAvailability(input){
   const category=!stable?'sampled-audit-configuration-changed':
    !known?'audit-configuration-unavailable':
    before.securityChannel==='disabled'?'security-channel-disabled':
+   fixture.category==='mixed-or-conflicting-filtering-records'?'conflicting-filtering-records-require-review':
+   fixture.category==='bounded-query-incomplete'?'bounded-audit-query-incomplete':
+   fixture.category==='audit-unavailable'?'fixture-audit-query-unavailable':
    fixture.matchedBlockRecordReported?'matched-block-record-requires-review':
    !failureConfigured?'system-failure-audit-not-configured':
    !successConfigured?'system-success-audit-not-configured':

@@ -15,3 +15,20 @@ test('matched block record remains review-only',()=>{const q=good('success-and-f
 test('reject mutations and unexpected output fields',()=>{for(const p of [{queryOnly:false},{privilegesChanged:true},{auditPolicyChanged:true},{firewallChanged:true},{rawPolicyDataExposed:true},{rawFlags:4},{systemConnectionAudit:'other'}])assert.throws(()=>sample({...s(),...p}));});
 test('native fixture controls cannot be bypassed',()=>{const q=good();q.fixture.positiveAfter=false;assert.throws(()=>review(q));});
 test('result frozen with no qualification authority',()=>{const r=review(good());assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.before));for(const k of ['perUserEffectivePolicyVerified','continuousPolicyStabilityVerified','nativeIsolationVerified','productionAdmissionAvailable','operationsEnabled'])assert.equal(r[k],false);});
+
+test('configured audit policy does not mask incomplete or unavailable fixture queries',()=>{
+ for(const [state,category] of [['query-limit','bounded-audit-query-incomplete'],['unavailable','fixture-audit-query-unavailable']]){
+  for(const phase of ['auditBefore','auditRestricted','auditAfter']){
+   const q=good('success-and-failure');q.fixture[phase]={...none(),state};
+   const r=review(q);assert.equal(r.category,category);
+   assert.equal(r.systemFailureAuditConfigured,true);assert.equal(r.originalGatePassed,false);
+  }
+ }
+});
+test('matched block does not hide mixed filtering records or incomplete control evidence',()=>{
+ for(const [before,category] of [[{state:'matched',allowed:0,blocked:1},'conflicting-filtering-records-require-review'],[{...none(),state:'query-limit'},'bounded-audit-query-incomplete'],[{...none(),state:'unavailable'},'fixture-audit-query-unavailable']]){
+  const q=good('success-and-failure');q.fixture.auditRestricted={state:'matched',allowed:0,blocked:1};q.fixture.auditBefore=before;
+  const r=review(q);assert.equal(r.category,category);assert.equal(r.fixture.matchedBlockRecordReported,true);
+  assert.equal(r.productionAdmissionAvailable,false);
+ }
+});
