@@ -5,7 +5,7 @@ on:
   pull_request:
 concurrency:
   group: react-prototype-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.head_ref != 'feat/f4-negresco-runtime-integration' && github.ref_name != 'feat/f4-negresco-runtime-integration' }}
 
 jobs:
   build:

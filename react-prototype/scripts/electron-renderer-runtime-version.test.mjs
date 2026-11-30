@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reviewRuntimeVersion as review,EXPECTED_RUNTIME} from './electron-renderer-runtime-version.mjs';
+const sample=()=>({...EXPECTED_RUNTIME,type:'browser',platform:'linux',arch:'x64',packaged:true});
+const evidence=()=>({schema:'OMSI_ELECTRON_LINUX_BUILD_IDENTITY_V1',source:'installed-npm-package-explicit-packager-input-and-elf-bytes',platform:'linux',declaredElectronRange:'45.5.0',resolvedPackageVersion:'45.5.0',packagedELFSha256:'a'.repeat(64),packagedELFBytes:100,explicitPackagerVersionInput:true,nativeRuntimeVersionIndependentlyVerified:false,packageSignatureVerified:false,rendererSandboxVerified:false,hostPolicyChanged:false,sandboxBypassApplied:false,nativeUbuntu24GatePassed:false,releaseAuthorized:false});
+const input=()=>({buildEvidence:evidence(),before:sample(),after:sample(),identityReviewCategory:'candidate-ready-for-independent-review'});
+test('matching release and package with identity candidate remains review-only',()=>{const r=review(input());assert.equal(r.category,'version-bound-identity-review-candidate');assert.equal(r.runtimeMatchesDocumentedRelease,true);assert.equal(r.packageVersionCorrespondence,true);});
+test('version change between samples remains inconclusive',()=>{const q=input();q.after.chrome='156.0.8078.110';assert.equal(review(q).category,'runtime-version-samples-changed');});
+test('same incorrect versions are not a documented release match',()=>{for(const k of ['electron','chrome','node']){const q=input();q.before[k]=q.after[k]='1.2.3';assert.equal(review(q).category,'runtime-release-version-mismatch');}});
+test('missing packaged evidence cannot qualify correspondence',()=>assert.equal(review({...input(),buildEvidence:null}).category,'packaged-build-evidence-incomplete'));
+test('identity incomplete remains incomplete despite version match',()=>assert.equal(review({...input(),identityReviewCategory:'insufficient-native-identity-evidence'}).category,'version-matched-identity-incomplete'));
+test('wrong process role or platform or architecture and unpackaged context refused',()=>{for(const p of [{type:'renderer'},{platform:'win32'},{arch:'arm64'},{packaged:false}])assert.throws(()=>review({...input(),before:{...sample(),...p}}));});
+test('malformed versions and extra fields refused',()=>{for(const p of [{electron:'45.5.0-dev'},{node:null},{chrome:'a'.repeat(4096)},{pid:42}])assert.throws(()=>review({...input(),before:{...sample(),...p}}));});
+test('unsigned evidence cannot be promoted to signature verification',()=>{const q=input();q.buildEvidence.packageSignatureVerified=true;assert.throws(()=>review(q));});
+test('result immutable and cannot certify independent identity or source',()=>{const r=review(input());assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.expectedRuntime));for(const k of ['runtimeVersionIndependentlyAttested','upstreamSourceCorrespondenceVerified','packageSignatureVerified','independentReviewerApproved','rendererIdentityCertified','fullElectronSandboxCertified','originalGateWaived','productionAdmissionAvailable','operationsEnabled'])assert.equal(r[k],false);});
