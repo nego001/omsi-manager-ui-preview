@@ -6,6 +6,9 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createFixtureSnapshot} from './snapshot.mjs';
+import {queryFixtureLibrary} from './fixture-library-query.mjs';
+import {MAX_LIBRARY_FIXTURES} from './fixture-library-index.mjs';
+import {createHash} from 'node:crypto';
 const fail=()=>{throw Error('CORE_FIXTURE_DATABASE_REFUSED');};
 const DIGEST=/^[a-f0-9]{64}$/;
 const MAX_ROWS=256,MAX_PAYLOAD=65536;
@@ -138,6 +141,34 @@ export function createFixtureDatabaseLab(){
    recordedOccurrences:entries.reduce((sum,e)=>sum+e.recordedOccurrences,0),historyComplete:entries.every(e=>e.historyComplete),
    persistentFixtureStorage:true,productionDatabase:false,sourceAuthenticityVerified:false,operationsEnabled:false});
  }
+ function queryLibrary(query){
+  if(version()!==3)fail();
+  // Bound the entire source set before expansion. Never silently truncate a library.
+  try{
+   const rows=need().prepare('SELECT snapshot_id,payload,source_digest,occurrences,history_complete FROM snapshots ORDER BY snapshot_id LIMIT ?').all(MAX_LIBRARY_FIXTURES+1);
+   if(rows.length>MAX_LIBRARY_FIXTURES)fail();
+   const inputs=[],history=new Map();
+   for(const row of rows){
+    validateHistory(row);
+    if(row.occurrences>MAX_LIBRARY_FIXTURES-inputs.length)fail();
+    const snapshot=decode(row);
+    const input={scope:snapshot.scope,sourceDigest:snapshot.sourceDigest,gate:snapshot.gate,observations:snapshot.observations};
+    for(let i=0;i<row.occurrences;i++)inputs.push(input);
+    const previous=history.get(snapshot.sourceDigest)??true;
+    history.set(snapshot.sourceDigest,previous&&row.history_complete===1);
+   }
+   const projection=queryFixtureLibrary(inputs,query);
+   const entries=Object.freeze(projection.entries.map(entry=>Object.freeze({...entry,
+    recordedOccurrences:entry.occurrences,historyComplete:history.get(entry.sourceDigest)})));
+   const body={schema:'negresco.persisted-fixture-library-query.v1',scope:'synthetic-fixture',databaseSchemaVersion:3,
+    indexDigest:projection.indexDigest,queryDigest:projection.queryDigest,query:projection.query,
+    sourceCount:projection.sourceCount,matchedCount:projection.matchedCount,returnedCount:projection.returnedCount,
+    nextOffset:projection.nextOffset,entries,recordedOccurrences:inputs.length,historyComplete:[...history.values()].every(Boolean),
+    persistentFixtureStorage:true,fixtureDatabaseQueried:true,productionDatabase:false,sourceAuthenticityVerified:false,
+    realReadsPerformed:false,productionAdmissionAvailable:false,operationsEnabled:false};
+   return Object.freeze({...body,reportDigest:createHash('sha256').update(JSON.stringify(body),'utf8').digest('hex')});
+  }catch{fail();}
+ }
  function dispose(){if(disposed)return false;close();rmSync(directory,{recursive:true,force:true});disposed=true;return true;}
- return Object.freeze({open,close,dispose,status,putBatch,select,findBySource,historyBySource});
+ return Object.freeze({open,close,dispose,status,putBatch,select,findBySource,historyBySource,queryLibrary});
 }

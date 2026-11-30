@@ -134,3 +134,47 @@ test('v3 fault from v1 leaves the completed v2 migration intact and v3 retryable
  d.close();assert.equal(d.open(3).schemaVersion,3);
  assert.equal(d.historyBySource(hash).entries[0].historyComplete,false);
 });
+
+const libraryQuery=(patch={})=>({game:null,status:null,sourcePrefix:null,offset:0,limit:32,expectedIndexDigest:null,...patch});
+test('persisted library query reconstructs duplicate and divergent groups after reopen',t=>{
+ const d=lab(t);d.open(3);
+ d.putBatch([fixture(),fixture(),fixture(hash,'2.0.0'),fixture('b'.repeat(64))]);
+ const first=d.queryLibrary(libraryQuery());d.close();d.open(3);
+ assert.deepEqual(d.queryLibrary(libraryQuery()),first);
+ assert.equal(first.recordedOccurrences,4);assert.equal(first.sourceCount,2);assert.equal(first.historyComplete,true);
+ const group=first.entries.find(e=>e.sourceDigest===hash);
+ assert.equal(group.recordedOccurrences,3);assert.equal(group.analysisCount,2);assert.equal(group.status,'multiple-snapshots');
+ assert.equal(group.gameCandidate,null);assert.equal(group.historyComplete,true);
+ assert.equal(first.fixtureDatabaseQueried,true);assert.equal(first.productionDatabase,false);assert.equal(first.operationsEnabled,false);
+ assert.equal(d.queryLibrary(libraryQuery({status:'multiple-snapshots'})).matchedCount,1);
+});
+test('persisted library query keeps incomplete migrated history explicit',t=>{
+ const d=lab(t);d.open(2);d.putBatch([fixture(),fixture()]);d.close();d.open(3);
+ d.putBatch([fixture(),fixture('b'.repeat(64))]);
+ const r=d.queryLibrary(libraryQuery());assert.equal(r.recordedOccurrences,3);assert.equal(r.historyComplete,false);
+ assert.equal(r.entries[0].historyComplete,false);assert.equal(r.entries[0].recordedOccurrences,2);
+ assert.equal(r.entries[1].historyComplete,true);
+});
+test('persisted library pagination refuses stale occurrence index and invalid query',t=>{
+ const d=lab(t);d.open(3);d.putBatch([fixture(),fixture('b'.repeat(64))]);
+ const first=d.queryLibrary(libraryQuery({limit:1}));assert.equal(first.nextOffset,1);
+ const second=d.queryLibrary(libraryQuery({offset:1,limit:1,expectedIndexDigest:first.indexDigest}));
+ assert.equal(second.entries[0].sourceDigest,'b'.repeat(64));assert.equal(second.nextOffset,null);
+ d.putBatch([fixture()]);assert.throws(()=>d.queryLibrary(libraryQuery({offset:1,limit:1,expectedIndexDigest:first.indexDigest})),refuse);
+ assert.throws(()=>d.queryLibrary(libraryQuery({operationsEnabled:true})),refuse);
+ assert.ok(Object.isFrozen(first)&&Object.isFrozen(first.entries)&&Object.isFrozen(first.entries[0]));
+});
+test('persisted query refuses over-budget collections without truncating or modifying storage',t=>{
+ const d=lab(t);d.open(3);
+ for(let i=0;i<4;i++)d.putBatch(Array(32).fill(fixture()));
+ assert.equal(d.queryLibrary(libraryQuery()).recordedOccurrences,128);
+ d.putBatch([fixture('b'.repeat(64))]);
+ assert.throws(()=>d.queryLibrary(libraryQuery()),refuse);
+ assert.equal(d.status().snapshotCount,2);assert.equal(d.historyBySource(hash).recordedOccurrences,128);
+});
+test('persisted query is unavailable on old schemas and closed or disposed lab',t=>{
+ const d=lab(t);d.open(2);assert.throws(()=>d.queryLibrary(libraryQuery()),refuse);
+ d.close();assert.throws(()=>d.queryLibrary(libraryQuery()),refuse);
+ d.open(3);const r=d.queryLibrary(libraryQuery());assert.equal(r.sourceCount,0);assert.equal(r.recordedOccurrences,0);
+ d.dispose();assert.throws(()=>d.queryLibrary(libraryQuery()),refuse);
+});
