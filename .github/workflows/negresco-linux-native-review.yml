@@ -47,7 +47,73 @@ jobs:
       - name: Build exact Linux x64 unsigned package
         run: npm run package:linux
       - name: Verify existing package identity
+        id: package_identity
         run: node scripts/electron-build-identity-ci.mjs
       - name: Run original strict packaged smoke (no waiver)
         timeout-minutes: 5
         run: xvfb-run -a npm run test:portable:linux
+      - name: Compare packaged ELF to pinned official Electron release asset
+        if: ${{ always() && steps.package_identity.outcome == 'success' }}
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          temp=$(mktemp -d)
+          trap 'rm -rf "$temp"' EXIT
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 150 --max-filesize 123890853 \
+            'https://github.com/electron/electron/releases/download/v45.5.0/electron-v45.5.0-linux-x64.zip' -o "$temp/electron.zip"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 30 --max-filesize 6740 \
+            'https://github.com/electron/electron/releases/download/v45.5.0/SHASUMS256.txt' -o "$temp/SHASUMS256.txt"
+          python3 -I -S -B - "$temp" <<'PY'
+          import hashlib, json, pathlib, sys, zipfile
+          root = pathlib.Path(sys.argv[1])
+          expected = "36b44cd0c3d355ee74557bea2353e4539f96e1a09733a52a052bd093134a6142"
+          manifest_expected = "054c448bc59cbb549fdec34b866e62828ca74a124d195d47ce0423423e9ff2b7"
+          def require(condition):
+              if not condition:
+                  raise SystemExit("NEGRESCO_OFFICIAL_RELEASE_CORRESPONDENCE_REFUSED")
+          def digest(stream, limit):
+              h, count = hashlib.sha256(), 0
+              while True:
+                  block = stream.read(1024 * 1024)
+                  if not block:
+                      break
+                  count += len(block)
+                  require(count <= limit)
+                  h.update(block)
+              return h.hexdigest(), count
+          archive = root / "electron.zip"
+          manifest = root / "SHASUMS256.txt"
+          require(archive.stat().st_size == 123890853 and manifest.stat().st_size == 6740)
+          with archive.open("rb") as stream:
+              require(digest(stream, 123890853) == (expected, 123890853))
+          data = manifest.read_bytes()
+          require(len(data) == 6740 and hashlib.sha256(data).hexdigest() == manifest_expected)
+          rows = [line.split() for line in data.decode("ascii").splitlines()]
+          matches = [row for row in rows if len(row) == 2 and row[1] in ("electron-v45.5.0-linux-x64.zip", "*electron-v45.5.0-linux-x64.zip")]
+          require(len(matches) == 1 and matches[0][0] == expected)
+          with zipfile.ZipFile(archive) as z:
+              members = [m for m in z.infolist() if m.filename == "electron"]
+              require(len(members) == 1)
+              member = members[0]
+              require(not member.is_dir() and not member.flag_bits & 1 and 4 <= member.file_size <= 1073741824)
+              with z.open(member) as stream:
+                  magic = stream.read(4)
+                  require(magic == b"\x7fELF")
+              with z.open(member) as stream:
+                  official = digest(stream, member.file_size)
+              require(official[1] == member.file_size)
+          packaged = pathlib.Path("release/OMSI-Manager-Preview-linux-x64/OMSI-Manager-Preview")
+          require(packaged.is_file() and not packaged.is_symlink() and packaged.stat().st_size == official[1])
+          with packaged.open("rb") as stream:
+              require(digest(stream, official[1]) == official)
+          print("NEGRESCO_OFFICIAL_RELEASE_CORRESPONDENCE", json.dumps({
+              "schema":"NEGRESCO_OFFICIAL_RELEASE_CORRESPONDENCE_V1",
+              "electronVersion":"45.5.0", "platform":"linux-x64",
+              "releaseAssetDigestMatched":True, "releaseChecksumManifestDigestMatched":True,
+              "releaseManifestEntryMatched":True, "packagedELFBytesMatched":True,
+              "sourceToBinaryReproducibilityVerified":False, "independentSignatureVerified":False,
+              "fullPackageVerified":False, "rendererIdentityCertified":False,
+              "fullElectronSandboxCertified":False, "originalGateWaived":False,
+              "operationsEnabled":False
+          }, separators=(",", ":")))
+          PY
