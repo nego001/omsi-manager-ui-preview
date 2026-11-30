@@ -1,9 +1,12 @@
 import {useEffect,useRef,useState} from 'react';
 import {resolveLocalOmsiDependencies,MAX_FOLDER_ENTRIES,type DependencyReport,type DependencyStatus} from './local-omsi-dependencies.mjs';
 import LocalOmsiRpmDesigner from './LocalOmsiRpmDesigner';
+import LocalOmsiEventBench from './LocalOmsiEventBench';
 import type {SelectedOmsiFile} from './local-omsi-rpm.mjs';
 const labels:Record<DependencyStatus,string>={'matched-pcm16':'WAV PCM16 verificado','missing':'Ausente na seleção','case-mismatch':'Diferença de maiúsculas','ambiguous-case':'Ambiguidade de maiúsculas','unsafe-or-invalid':'Referência não autorizada','budget-refused':'Limite de leitura','read-failed':'Falha de leitura','invalid-or-unsupported-wav':'WAV inválido ou não suportado'};
 export default function LocalOmsiDependencies({name,bytes,encoding,beforeListen,stopRef}:{name:string;bytes:ArrayBuffer;encoding:'utf-8'|'windows-1252';beforeListen:()=>void;stopRef:{current:()=>void}}){
+ const rpmStop=useRef<()=>void>(()=>{}),eventStop=useRef<()=>void>(()=>{});
+ useEffect(()=>{stopRef.current=()=>{rpmStop.current();eventStop.current();};return()=>{stopRef.current=()=>{};};},[stopRef]);
  const [files,setFiles]=useState<SelectedOmsiFile[]>([]);
  const [report,setReport]=useState<DependencyReport|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[page,setPage]=useState(0);const epoch=useRef(0);
  useEffect(()=>()=>{epoch.current++;},[]);
@@ -28,7 +31,8 @@ export default function LocalOmsiDependencies({name,bytes,encoding,beforeListen,
    <div style={{overflowX:'auto'}}><table aria-label="Dependências WAV selecionadas"><thead><tr><th>Linha</th><th>Referência</th><th>Diagnóstico</th><th>Arquivo candidato</th><th>Áudio</th></tr></thead><tbody>{report.rows.slice(page*20,page*20+20).map(row=><tr key={row.line}><td>{row.line}</td><td>{row.path}</td><td>{labels[row.status]}</td><td>{row.candidate??'—'}</td><td>{row.audio?row.audio.rate+' Hz · '+row.audio.channels+' canal(is) · '+row.audio.durationSeconds.toFixed(3)+' s'+(row.declaredRateDiffers?' · taxa declarada diferente (revisar)':''):'—'}</td></tr>)}</tbody></table></div>
    <button type="button" className="btn secondary" disabled={!page} onClick={()=>setPage(p=>p-1)}>Dependências anteriores</button><button type="button" className="btn secondary" disabled={(page+1)*20>=report.rows.length} onClick={()=>setPage(p=>p+1)}>Próximas dependências</button>
    <details><summary>WAVs sem correspondência exata ({report.unmatchedWavs.length})</summary><p>Primeiros 100 caminhos; podem ser usados por outras configurações.</p><ul>{report.unmatchedWavs.slice(0,100).map(p=><li key={p}>{p}</li>)}</ul></details>
-   <LocalOmsiRpmDesigner name={name} bytes={bytes} encoding={encoding} files={files} report={report} beforeListen={beforeListen} stopRef={stopRef}/>
+   <LocalOmsiRpmDesigner name={name} bytes={bytes} encoding={encoding} files={files} report={report} beforeListen={beforeListen} stopRef={rpmStop}/>
+   <LocalOmsiEventBench name={name} bytes={bytes} encoding={encoding} files={files} report={report} beforeListen={beforeListen} stopRef={eventStop}/>
    <p>Verificação limitada à seleção e ao formato PCM16 suportado. Não confirma execução no jogo.</p>
   </>}
   <button type="button" className="btn secondary" disabled={!busy&&!report&&!error} onClick={clear}>Limpar verificação WAV</button>

@@ -664,3 +664,17 @@ test('local OMSI configuration editor drafts numeric layer changes and preserves
  await s.getByLabel('Parâmetro CFG linha 10',{exact:true}).fill('9');await s.getByRole('button',{name:'Gerar rascunho CFG'}).click();await expect(s.getByTestId('local-omsi-draft-summary')).toHaveCount(0);
  await expect(s.getByRole('button',{name:'Salvar no jogo (bloqueado)'})).toBeDisabled();
 });
+
+test('local OMSI event bench evaluates manual trigger conditions and prepares verified one shot WAVs',async({page},testInfo)=>{
+ const folder=testInfo.outputPath('sound-event');await mkdir(folder,{recursive:true});
+ const content='[sound]\ndoor.wav\n1\n[trigger]\ndoor_open\n[conditionBool]\npower\n1\n';
+ const b=Buffer.alloc(46);b.write('RIFF');b.writeUInt32LE(38,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(2,40);
+ await writeFile(join(folder,'sound.cfg'),content);await writeFile(join(folder,'door.wav'),b);
+ await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Sound Studio',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByRole('button',{name:'Projeto OMSI',exact:true}).click();await s.getByText('Trabalhar com áudio real',{exact:true}).click();await s.getByText('Inspecionar sound.cfg real',{exact:true}).click();
+ await s.getByLabel('Selecionar configuração OMSI',{exact:true}).setInputFiles(join(folder,'sound.cfg'));await s.getByLabel('Selecionar pasta sonora OMSI',{exact:true}).setInputFiles(folder);
+ await s.getByText('Testar eventos do veículo',{exact:true}).click();await expect(s.getByRole('table',{name:'Diagnóstico de eventos OMSI'})).toContainText('Condição não resolvida');
+ await s.getByLabel('Variável evento power',{exact:true}).fill('0');await expect(s.getByRole('button',{name:'Preparar evento WAV'})).toBeDisabled();
+ await s.getByLabel('Variável evento power',{exact:true}).fill('1');await s.getByRole('button',{name:'Preparar evento WAV'}).click();await expect(s.getByTestId('local-event-prepared')).toHaveText('1 WAV(s) preparado(s)');
+ await expect(s.getByRole('button',{name:'Disparar evento sonoro'})).toBeEnabled();await s.getByLabel('Variável evento power',{exact:true}).fill('0');await expect(s.getByRole('button',{name:'Disparar evento sonoro'})).toBeDisabled();
+});

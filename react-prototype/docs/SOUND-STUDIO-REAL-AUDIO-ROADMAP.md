@@ -51,3 +51,7 @@ Strict supported subset of verified local loopsound layers: same pitch variable,
 ## R04.4 — numeric configuration draft editor
 
 Existing recognized numeric fields only: volume, declared sample rate, pitch reference, curve X/Y, existing condition values/relation codes. Bounded 512 patches, exact line targeting, validated numeric domain and strictly increasing curve X. Preserves decoded original line separators, untouched text and unknown directives; legacy text draft is not a byte-preserving encoded export. Original bytes remain unchanged. Draft separate from RPM audition; no new directives, variable edits, semantic condition execution, file export or game write. Three Core and one browser contract; exact library count 38. CI pending.
+
+## R04.5 — manual vehicle event bench
+
+Verified selected [sound]/[trigger] one-shots only; explicit typed variable inputs, conservative local AND condition policy (not claimed OMSI trigger precedence), blocked/unresolved layers prevent partial audition. No assumed event names; unknown directives block; spatial tags ignored. Separate prepare and explicit Web Audio one-shot playback, revalidated CFG and chosen WAV bytes, max four active layers/16 MiB, combined monitor gain ≤0.25. Shared stop with RPM/other audio modes. No scripts, automatic vehicle event scheduling, loopsound trigger playback, file writes or physical QA. Three Core and one browser preparation contract; exact library count 39. CI pending.
