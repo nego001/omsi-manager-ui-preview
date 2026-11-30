@@ -94,3 +94,55 @@ export function linearDspResponse(chain,rate){
   return Object.freeze({hz,db:20*Math.log10(Math.max(1e-12,magnitude))});
  }));
 }
+
+// SS09.3 — stage state survives arbitrary frame-aligned blocks. Offline two-pass ceiling.
+export function processDspBlocks(input){
+ const x=exact(input,['samples','rate','channels','chain','ceilingDb','blockFrames']);
+ const {rate,channels:ch,ceilingDb,blockFrames}=x;
+ if(!Number.isSafeInteger(rate)||rate<8000||rate>96000||![1,2].includes(ch)||!finite(ceilingDb,-24,0)||
+ !Number.isSafeInteger(blockFrames)||blockFrames<1||blockFrames>32768||
+ !Array.isArray(x.samples)||Object.getPrototypeOf(x.samples)!==Array.prototype||x.samples.length<ch||
+ x.samples.length%ch!==0||x.samples.length/ch>32768||Reflect.ownKeys(x.samples).length!==x.samples.length+1)refuse();
+ const n=x.samples.length,chain=validateChain(x.chain,rate),signal=new Float64Array(n);
+ for(let i=0;i<n;i++){
+  const d=Object.getOwnPropertyDescriptor(x.samples,String(i));
+  if(!d?.enumerable||!Object.hasOwn(d,'value')||!Number.isInteger(d.value)||d.value< -32768||d.value>32767)refuse();
+  signal[i]=d.value/32768;
+ }
+ const originalMetrics=measure(signal),stages=[];
+ const block=blockFrames*ch;
+ for(const s of chain){
+  let minGain=1,g=1;
+  if(s.type==='gain'){
+   const factor=db(s.db);
+   for(let start=0;start<n;start+=block)for(let i=start;i<Math.min(n,start+block);i++)signal[i]*=factor;
+  }else if(s.type==='compressor'){
+   const attack=Math.exp(-1/(rate*s.attackMs/1000)),release=Math.exp(-1/(rate*s.releaseMs/1000)),threshold=db(s.thresholdDb);
+   for(let start=0;start<n;start+=block){
+    const end=Math.min(n,start+block);
+    for(let i=start;i<end;i+=ch){
+     let peak=0;for(let c=0;c<ch;c++)peak=Math.max(peak,Math.abs(signal[i+c]));
+     const desired=peak>threshold?(peak/threshold)**(1/s.ratio-1):1;
+     const a=desired<g?attack:release;g=a*g+(1-a)*desired;minGain=Math.min(minGain,g);
+     for(let c=0;c<ch;c++)signal[i+c]*=g;
+    }
+   }
+  }else{
+   const [b0,b1,b2,a1,a2]=coefficients(s,rate),z1=new Float64Array(ch),z2=new Float64Array(ch);
+   for(let start=0;start<n;start+=block){
+    const end=Math.min(n,start+block);
+    for(let i=start;i<end;i++){const c=i%ch,v=signal[i],y=b0*v+z1[c];z1[c]=b1*v-a1*y+z2[c];z2[c]=b2*v-a2*y;signal[i]=y;}
+   }
+  }
+  stages.push(Object.freeze({settings:s,metrics:measure(signal),minimumCompressorGain:s.type==='compressor'?minGain:null}));
+ }
+ // Global ceiling requires full-signal observation before quantization; not independent block normalization.
+ const pre=measure(signal),ceiling=Math.floor(32767*db(ceilingDb)),gain=pre.peak?Math.min(1,ceiling/(32768*pre.peak)):1;
+ const output=new Float64Array(n);
+ for(let start=0;start<n;start+=block)for(let i=start;i<Math.min(n,start+block);i++){
+  const v=Math.sign(signal[i])*Math.round(Math.abs(signal[i])*32768*gain);
+  if(!Number.isSafeInteger(v)||Math.abs(v)>ceiling)refuse();output[i]=v===0?0:v/32768;
+ }
+ return Object.freeze({stages:Object.freeze(stages),originalMetrics,outputMetrics:measure(output),ceilingSample:ceiling,peakProtectionGain:gain,
+  outputSamples:Object.freeze(Array.from(output,v=>v*32768)),operationsEnabled:false});
+}
