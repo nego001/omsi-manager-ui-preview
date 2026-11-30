@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {inspectLocalOmsiCfg,MAX_LOCAL_CFG_BYTES,type LocalOmsiReport} from './local-omsi-cfg.mjs';
+import LocalOmsiDependencies from './LocalOmsiDependencies';
 type Encoding='utf-8'|'windows-1252';
 export default function LocalOmsiProject(){
  const [encoding,setEncoding]=useState<Encoding>('windows-1252'),[source,setSource]=useState<{name:string;bytes:ArrayBuffer}|null>(null),[report,setReport]=useState<LocalOmsiReport|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[page,setPage]=useState(0),[showRaw,setShowRaw]=useState(false);
@@ -24,16 +25,17 @@ export default function LocalOmsiProject(){
    {source&&<p>{source.name} · {source.bytes.byteLength} bytes</p>}
    {report&&<>
     <p data-testid="local-omsi-summary">{report.layers.length} camada(s) · {report.directives.length} diretiva(s) · {report.issues.length} aviso(s)</p>
-    <p>Referências declaradas: não verificadas no disco. Valores são uma projeção parcial; não demonstram compatibilidade com o OMSI.</p>
+    <p>Referências declaradas: veja a verificação da pasta selecionada abaixo. Valores são uma projeção parcial; não demonstram compatibilidade com o OMSI.</p>
     <div style={{overflowX:'auto'}}><table aria-label="Camadas sonoras declaradas"><thead><tr><th>Linha</th><th>Tipo</th><th>WAV declarado</th><th>Volume</th><th>Pitch declarado</th><th>Referência</th></tr></thead><tbody>{report.layers.slice(page*20,page*20+20).map(l=><tr key={l.line}><td>{l.line}</td><td>{l.kind}</td><td style={{overflowWrap:'anywhere'}}>{l.path||'Ausente'}</td><td>{l.volume??'Não interpretado'}</td><td>{l.pitch?l.pitch.variable+' / '+l.pitch.reference+' / '+l.pitch.sampleRate+' Hz':'—'}</td><td>{l.referenceStatus==='declared-relative'?'Relativa · não resolvida':l.referenceStatus==='unsafe-path'?'Caminho não autorizado':'Inválida'}</td></tr>)}</tbody></table></div>
     <button type="button" className="btn secondary" disabled={page===0} onClick={()=>setPage(p=>p-1)}>Camadas anteriores</button>
     <button type="button" className="btn secondary" disabled={(page+1)*20>=report.layers.length} onClick={()=>setPage(p=>p+1)}>Próximas camadas</button>
     <details><summary>Diretivas e avisos (primeiros 100 de cada)</summary><ul>{report.directives.slice(0,100).map(d=><li key={d.line}>Linha {d.line} · [{d.tag}] · {d.status}</li>)}</ul><ul>{report.issues.slice(0,100).map((i,n)=><li key={n}>Linha {i.line} · {i.code}</li>)}</ul></details>
     <button type="button" className="btn secondary" onClick={()=>setShowRaw(x=>!x)}>{showRaw?'Ocultar CFG original':'Mostrar CFG original'}</button>
     {showRaw&&<textarea aria-label="Conteúdo original CFG" readOnly value={report.sourceText} rows={12} style={{width:'100%',maxWidth:'100%'}}/>}
+    {source&&<LocalOmsiDependencies key={epoch.current+':'+encoding} name={source.name} bytes={source.bytes} encoding={encoding}/>}
    </>}
    <button type="button" className="btn secondary" disabled={!source&&!busy} onClick={()=>void load(undefined)}>Fechar configuração OMSI</button>
-   <p>Leitura local somente. Sem resolução de dependências, edição, exportação ou execução de scripts nesta fase.</p>
+   <p>Leitura local somente. Sem acesso fora da seleção, edição, exportação ou execução de scripts.</p>
   </details>
  </fieldset>;
 }

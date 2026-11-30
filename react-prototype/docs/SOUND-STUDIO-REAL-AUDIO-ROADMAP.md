@@ -39,3 +39,7 @@ New Sound Studio navigation destination with summary and full/editor/multitrack 
 ## R04.1 — explicitly selected real OMSI CFG
 
 Read-only browser file chooser, max 1 MiB, explicit Windows-1252 or UTF-8, 16384 lines/4096 directives, inventory with original line numbers and raw text. Extract sound/loopsound declared WAV, preliminary numeric gain/pitch, flag unsafe relative path candidates and unknown or incomplete commands; other directives recognized but never evaluated. Free text following a directive is retained as extra lines, not claimed to be parsed comments. No dependency resolution, game path access, execution, editing or export. Three Core tests, one browser upload contract; exact library count 35. Real vehicle corpus and full compatibility not yet verified.
+
+## R04.2 — selected-folder WAV dependency inspection
+
+Browser directory picker, explicit root containing same named CFG and identical bytes; 4096 entries, 32 MiB per PCM16 WAV, 128 MiB aggregate requested reads. Exact relative paths only; case mismatch/collision, invalid/unsafe references, missing, unsupported WAV, budget and read failures reported without guessing. Matched duplicate references reuse metadata; audio buffers not retained. Unmatched WAV paths are not claimed unused globally. Read-only; no traversal or native path operations, no automatic playback or full simulator verification. Three Core contracts and one actual browser directory upload test; exact library count 36. CI pending.

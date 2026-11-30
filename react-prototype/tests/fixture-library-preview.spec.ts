@@ -1,3 +1,5 @@
+import {mkdir,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
 import {test,expect} from '@playwright/test';
 test('fixture library preview filters and pages without operational actions',async({page})=>{
  await page.goto('/');
@@ -619,4 +621,18 @@ test('local OMSI inspector reads selected CFG references without resolving paths
  await s.getByRole('button',{name:'Mostrar CFG original'}).click();await expect(s.getByLabel('Conteúdo original CFG')).toHaveValue(content);
  await expect(s.getByRole('button',{name:'Salvar no jogo (bloqueado)'})).toBeDisabled();
  await s.getByRole('button',{name:'Fechar configuração OMSI'}).click();await expect(s.getByTestId('local-omsi-summary')).toHaveCount(0);
+});
+
+test('local OMSI dependency resolver verifies selected folder CFG identity and matched WAV bytes',async({page},testInfo)=>{
+ const folder=testInfo.outputPath('sound');await mkdir(join(folder,'motor'),{recursive:true});
+ const content='[sound]\nmotor\\low.wav\n1\n[sound]\nTurbo.wav\n1\n[sound]\nmissing.wav\n1\n';
+ const b=Buffer.alloc(46);b.write('RIFF');b.writeUInt32LE(38,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(2,40);
+ await writeFile(join(folder,'sound.cfg'),content);await writeFile(join(folder,'motor','low.wav'),b);await writeFile(join(folder,'turbo.wav'),b);
+ await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Sound Studio',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByRole('button',{name:'Projeto OMSI',exact:true}).click();await s.getByText('Trabalhar com áudio real',{exact:true}).click();await s.getByText('Inspecionar sound.cfg real',{exact:true}).click();
+ await s.getByLabel('Selecionar configuração OMSI',{exact:true}).setInputFiles(join(folder,'sound.cfg'));
+ await s.getByLabel('Selecionar pasta sonora OMSI',{exact:true}).setInputFiles(folder);
+ await expect(s.getByTestId('local-omsi-dependencies-summary')).toHaveText('1/3 referências WAV verificadas · 3 arquivos selecionados');
+ const table=s.getByRole('table',{name:'Dependências WAV selecionadas'});await expect(table).toContainText('WAV PCM16 verificado');await expect(table).toContainText('Diferença de maiúsculas');await expect(table).toContainText('Ausente na seleção');
+ await s.getByRole('button',{name:'Limpar verificação WAV'}).click();await expect(s.getByTestId('local-omsi-dependencies-summary')).toHaveCount(0);
 });
