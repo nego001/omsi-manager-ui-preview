@@ -17,8 +17,8 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
  const [hp,setHp]=useState(false),[lp,setLp]=useState(false),[eq,setEq]=useState(false),[comp,setComp]=useState(false);
  const [hpHz,setHpHz]=useState(80),[lpHz,setLpHz]=useState(3000),[eqHz,setEqHz]=useState(1000),[eqDb,setEqDb]=useState(0),[q,setQ]=useState(1),[threshold,setThreshold]=useState(-18),[ratio,setRatio]=useState(4),[attack,setAttack]=useState(5),[release,setRelease]=useState(80),[ceiling,setCeiling]=useState(-1);
  const maxHz=Math.min(20000,Math.floor((source?.info.rate??48000)*.45));
- const chain:DspStage[]=[{type:'gain',db:gain}];if(hp)chain.push({type:'highpass',hz:Math.min(hpHz,maxHz),q:.707});if(eq)chain.push({type:'peaking',hz:Math.min(eqHz,maxHz),q,db:eqDb});if(lp)chain.push({type:'lowpass',hz:Math.min(lpHz,maxHz),q:.707});if(comp)chain.push({type:'compressor',thresholdDb:threshold,ratio,attackMs:attack,releaseMs:release});
- const response=source?linearDspResponse(chain,source.info.rate):[];
+ const chain=useMemo(()=>{const c:DspStage[]=[{type:'gain',db:gain}];if(hp)c.push({type:'highpass',hz:Math.min(hpHz,maxHz),q:.707});if(eq)c.push({type:'peaking',hz:Math.min(eqHz,maxHz),q,db:eqDb});if(lp)c.push({type:'lowpass',hz:Math.min(lpHz,maxHz),q:.707});if(comp)c.push({type:'compressor',thresholdDb:threshold,ratio,attackMs:attack,releaseMs:release});return c;},[gain,hp,hpHz,eq,eqHz,q,eqDb,lp,lpHz,comp,threshold,ratio,attack,release,maxHz]);
+ const response=useMemo(()=>source?linearDspResponse(chain,source.info.rate):[],[chain,source]);
  const [end,setEnd]=useState(1),[zoom,setZoom]=useState(1),[cursor,setCursor]=useState(0),[paused,setPaused]=useState(false);
  const timing=useRef<{at:number;first:number;end:number;rate:number}|null>(null);
  const resumeMode=useRef<'original'|'segment'|'whole'|'edit'>('original');
