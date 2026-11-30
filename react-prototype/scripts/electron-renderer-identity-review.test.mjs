@@ -21,3 +21,18 @@ test('unsafe flags cannot be promoted by positive category',()=>{const a=input()
 test('activity must match two positive trials',()=>{const a=input();a.activity.trialCategories[1]='workload-incomplete';assert.equal(review(a).checks.targetedActivityCorrelation,false);});
 test('whole observation continuity and surface are required',()=>{const a=input();a.continuity.opaqueOneTimeProofConsumed=false;a.rendererSurface.nodeRequireAbsent=false;assert.equal(review(a).missing.length,2);});
 test('invalid envelope and accessors rejected',()=>{assert.throws(()=>review({...input(),authority:true}));let invoked=false;const a=input();Object.defineProperty(a,'metricPairMatched',{enumerable:true,get(){invoked=true;return true;}});assert.throws(()=>review(a));assert.equal(invoked,false);});
+
+test('sparse, accessor and decorated trial arrays cannot supply two observations',()=>{
+ const good='targeted-renderer-activity-correlated';
+ let invoked=false;
+ const accessor=[good,good];Object.defineProperty(accessor,'1',{enumerable:true,get(){invoked=true;return good;}});
+ const decorated=[good,good];decorated.extra=true;
+ for(const values of [Array(2),[good,,],accessor,decorated]){
+  const a=input();a.activity.trialCategories=values;
+  const r=review(a);
+  assert.equal(r.checks.targetedActivityCorrelation,false);
+  assert.equal(r.category,'insufficient-native-identity-evidence');
+  assert.equal(r.productionAdmissionAvailable,false);
+ }
+ assert.equal(invoked,false);
+});

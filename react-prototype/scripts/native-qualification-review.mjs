@@ -55,9 +55,15 @@ export function reconcileF408NativeReview(input){
    group=logged(l.threadGroup,['observation','windowSecurity','electronMetricSampleMatched']),activity=logged(l.activity,['observation']);
   check([link,thread,group].every(x=>x.electronMetricSampleMatched===true));
   check(link.observation?.chainLength===4&&group.observation?.sampledThreads===12&&group.observation.restrictedThreads===12);
-  check(Array.isArray(l.workloads)&&l.workloads.length===2&&l.workloads.every((v,i)=>{
-   const x=exact(v,['trial','category','operationsEnabled']);return x.trial===i+1&&x.category==='duration-completed'&&x.operationsEnabled===false;
-  }));
+  // A sparse array skips callbacks in every(); require both own data entries.
+  check(Array.isArray(l.workloads)&&Object.getPrototypeOf(l.workloads)===Array.prototype&&
+   l.workloads.length===2&&Reflect.ownKeys(l.workloads).length===3);
+  for(let i=0;i<2;i++){
+   const d=Object.getOwnPropertyDescriptor(l.workloads,String(i));
+   check(d&&d.enumerable&&Object.hasOwn(d,'value'));
+   const x=exact(d.value,['trial','category','operationsEnabled']);
+   check(x.trial===i+1&&x.category==='duration-completed'&&x.operationsEnabled===false);
+  }
   // Recompute five observation-derived checks. Three checks are reported only in
   // the review log, since raw metrics, continuity tokens and renderer surface
   // inputs were deliberately not retained. Do not fabricate those inputs.

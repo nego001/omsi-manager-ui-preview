@@ -41,10 +41,20 @@ function group(v){
  Number.isSafeInteger(v.sampledThreads)&&v.sampledThreads>=1&&v.sampledThreads<=128&&v.restrictedThreads===v.sampledThreads&&
  v.kernelFlagsIncomplete===0&&v.privilegeOrFilterIncomplete===0&&v.unavailableThreads===0&&v.stableSampledMembership===true;
 }
+function densePositiveTrials(values){
+ try{
+  if(!Array.isArray(values)||Object.getPrototypeOf(values)!==Array.prototype||
+     values.length!==2||Reflect.ownKeys(values).length!==3)return false;
+  for(let i=0;i<2;i++){
+   const d=Object.getOwnPropertyDescriptor(values,String(i));
+   if(!d||!d.enumerable||!Object.hasOwn(d,'value')||d.value!=='targeted-renderer-activity-correlated')return false;
+  }
+  return true;
+ }catch{return false;}
+}
 function activity(v){
  return v?.schema==='NEGRESCO_RENDERER_ACTIVITY_CORRELATION_V1'&&safe(v)&&v.category==='repeated-targeted-activity-correlated'&&
- v.electronMetricSampleMatched===true&&v.trials===2&&Array.isArray(v.trialCategories)&&v.trialCategories.length===2&&
- v.trialCategories.every(x=>x==='targeted-renderer-activity-correlated');
+ v.electronMetricSampleMatched===true&&v.trials===2&&densePositiveTrials(v.trialCategories);
 }
 export function reviewRendererIdentity(input){
  const q=exact(input,['metricPairMatched','continuity','linkage','threadObservation','threadGroup','windowSecurity','activity','rendererSurface']);
