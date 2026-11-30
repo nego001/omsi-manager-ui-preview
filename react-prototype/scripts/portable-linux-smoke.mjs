@@ -11,6 +11,7 @@ import {verifyPackagedCSPRuntime} from './verify-packaged-csp-runtime.mjs';
 import {verifyHomeLayout} from './desktop-layout-contract.mjs';
 import {probePackagedRendererKernelEvidence,PACKAGED_RENDERER_REFUSAL_REASONS,COMMAND_LINE_SHAPES} from './electron-renderer-kernel-evidence.mjs';
 import {verifyEvidence as verifyElectronBuildEvidence} from './electron-build-identity.mjs';
+import {reviewRoleControls} from './electron-renderer-role-controls.mjs';
 import {reviewRuntimeVersion} from './electron-renderer-runtime-version.mjs';
 import {matchedTabMetricPair,reviewRendererIdentity} from './electron-renderer-identity-review.mjs';
 import {runBoundedRendererWorkload,classifyRendererWorkloadResult} from './electron-renderer-workload.mjs';
@@ -172,6 +173,10 @@ try{
   type:process.type,platform:process.platform,arch:process.arch,packaged:app.isPackaged
  }));
  const electronBuildEvidence=await verifyElectronBuildEvidence(dirname(executable),'45.5.0').catch(()=>null);
+ const roleMetricsBefore=await application.evaluate(({app})=>{
+  const rows=app.getAppMetrics();return rows.length>64?null:rows.map(m=>({pid:m.pid,type:m.type,creationTime:m.creationTime}));
+ });
+
 
  // Supplemental native experiment executes before the existing strict gate.
  const linkage=await observePackagedRendererLinkage(packagedMainPid,rendererPid,executable).catch(()=>null);
@@ -235,6 +240,13 @@ try{
  }));
  const versionReview=reviewRuntimeVersion({buildEvidence:electronBuildEvidence,before:versionBefore,after:versionAfter,identityReviewCategory:review.category});
  console.log('NEGRESCO_RENDERER_RUNTIME_VERSION_REVIEW',JSON.stringify(versionReview));
+ const roleMetricsAfter=await application.evaluate(({app})=>{
+  const rows=app.getAppMetrics();return rows.length>64?null:rows.map(m=>({pid:m.pid,type:m.type,creationTime:m.creationTime}));
+ });
+ let roleControls=null;
+ try{roleControls=reviewRoleControls(packagedMainPid,rendererPid,roleMetricsBefore,roleMetricsAfter);}catch{}
+ console.log('NEGRESCO_RENDERER_ROLE_CONTROLS',JSON.stringify({scenario:'linux-packaged-main',observation:roleControls,originalGateWaived:false,operationsEnabled:false}));
+
 
  const kernelEvidence=await requireRendererKernelEvidence(rendererSample,'linux-packaged-main');
  // Compare namespace identities only. They never leave the test runner.
