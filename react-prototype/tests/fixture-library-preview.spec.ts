@@ -267,3 +267,17 @@ test('sound editor compares PCM16 amplitude and limits peak without enabling sav
  await expect(wave).not.toHaveAttribute('points',original!);
  await expect(s.getByRole('button',{name:'Salvar áudio no jogo (bloqueado)'})).toBeDisabled();
 });
+
+test('professional DSP rack shows ordered calculated effects and keeps export blocked',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const rack=page.getByRole('region',{name:'Rack DSP profissional fictício'});
+ await rack.getByText('Explorar rack DSP e cadeia de efeitos',{exact:true}).click();
+ await expect(rack.getByRole('status')).toHaveText('4 efeitos na cadeia');
+ await expect(rack.getByText('EQ paramétrico',{exact:true})).toBeVisible();
+ const digest=await rack.getByTestId('dsp-derived-digest').innerText();
+ await rack.getByRole('combobox',{name:'Preset DSP'}).selectOption('lowpass');
+ await expect(rack.getByRole('status')).toHaveText('1 efeitos na cadeia');
+ await expect(rack.getByTestId('dsp-derived-digest')).not.toHaveText(digest);
+ await expect(rack.getByRole('button',{name:'Exportar para o jogo (bloqueado)'})).toBeDisabled();
+});
