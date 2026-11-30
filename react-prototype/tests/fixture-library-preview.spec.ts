@@ -406,3 +406,21 @@ test('engine designer computes RPM load layer envelopes and keeps export blocked
  await expect(s.getByTestId('engine-target')).toHaveText('1400 RPM · 70% de carga');
  await expect(s.getByRole('button',{name:'Exportar motor para o jogo (bloqueado)'})).toBeDisabled();
 });
+
+test('vehicle environment renders scheduled events and changes listener perspective',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Ambiente sonoro de veículo fictício'});
+ await s.getByText('Simular ambiente e eventos do veículo',{exact:true}).click();
+ await expect(s.getByRole('status')).toHaveText('3 eventos na sessão');
+ const near=await s.getByTestId('vehicle-rms').innerText();
+ await s.getByRole('slider',{name:'Distância do ouvinte'}).fill('10');
+ await expect(s.getByTestId('vehicle-perspective')).toHaveText('Exterior · ganho de distância 0.100×');
+ await expect(s.getByTestId('vehicle-rms')).not.toHaveText(near);
+ await s.getByRole('checkbox',{name:'Ar comprimido'}).uncheck();
+ await expect(s.getByRole('status')).toHaveText('2 eventos na sessão');
+ await s.getByRole('combobox',{name:'Perspectiva sonora'}).selectOption('interior');
+ await expect(s.getByRole('slider',{name:'Distância do ouvinte'})).toBeDisabled();
+ await expect(s.getByTestId('vehicle-perspective')).toHaveText('Interior · filtro 700 Hz · ganho −6 dB');
+ await expect(s.getByRole('button',{name:'Exportar ambiente (bloqueado)'})).toBeDisabled();
+});
