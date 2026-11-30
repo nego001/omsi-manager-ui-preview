@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('fixture library preview filters and pages without operational actions',async({page})=>{
  await page.goto('/');
- await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Biblioteca',exact:true}).click();
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
  const lab=page.getByRole('region',{name:'Biblioteca inteligente fictícia'});
  await expect(lab).toHaveAttribute('data-real-reads','false');
  await lab.getByText('Explorar análises de demonstração',{exact:true}).click();
@@ -20,7 +20,7 @@ test('fixture library preview filters and pages without operational actions',asy
 
 test('fixture library preview preserves group uncertainty and page boundaries',async({page})=>{
  await page.goto('/');
- await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Biblioteca',exact:true}).click();
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
  const lab=page.getByRole('region',{name:'Biblioteca inteligente fictícia'});
  await lab.getByText('Explorar análises de demonstração',{exact:true}).click();
  const previous=lab.getByRole('button',{name:'Página anterior da demonstração'});
@@ -41,7 +41,7 @@ test('fixture library preview preserves group uncertainty and page boundaries',a
 
 test('details show both synthetic analyses without resolving their disagreement',async({page})=>{
  await page.goto('/');
- await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Biblioteca',exact:true}).click();
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
  const lab=page.getByRole('region',{name:'Biblioteca inteligente fictícia'});
  await lab.getByText('Explorar análises de demonstração',{exact:true}).click();
  await lab.getByRole('combobox',{name:'Estado da análise'}).selectOption('multiple-snapshots');
