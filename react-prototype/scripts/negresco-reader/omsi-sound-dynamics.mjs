@@ -1,5 +1,6 @@
 // SS08.2: deterministic parameter evaluation, never playback or event execution.
 import {inspectFixtureOmsiSoundModel} from './omsi-sound-model.mjs';
+import {interpolateOmsiCurve as interpolate} from '../../src/omsi-curve-preview.mjs';
 const fail=()=>{throw Error('FIXTURE_OMSI_DYNAMICS_REFUSED');};
 const freeze=Object.freeze;
 function stateMap(v){
@@ -12,14 +13,6 @@ function stateMap(v){
   m.set(key,d.value);
  }
  return m;
-}
-// Only consumes validated, strictly increasing points from the parser.
-function interpolate(points,x){
- if(x<=points[0].x)return points[0].y;
- if(x>=points.at(-1).x)return points.at(-1).y;
- let lo=0,hi=points.length-1;
- while(hi-lo>1){const mid=(lo+hi)>>1;if(points[mid].x<=x)lo=mid;else hi=mid;}
- const a=points[lo],b=points[hi];return a.y+(b.y-a.y)*((x-a.x)/(b.x-a.x));
 }
 export function evaluateFixtureOmsiDynamics(input,variables){
  try{

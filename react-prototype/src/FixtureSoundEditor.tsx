@@ -8,6 +8,7 @@ import FixtureTimePitch from './FixtureTimePitch';
 import FixtureEngineDesigner from './FixtureEngineDesigner';
 import FixtureVehicleEnvironment from './FixtureVehicleEnvironment';
 import FixtureSpatialStudio from './FixtureSpatialStudio';
+import FixtureOmsiConfigStudio from './FixtureOmsiConfigStudio';
 function Wave({samples,channels,label,channel}:{samples:number[];channels:number;label:string;channel:number}){
  const values=samples.filter((_,i)=>i%channels===channel);
  const points=values.map((v,i)=>`${i*300/Math.max(1,values.length-1)},${50-v/32768*48}`).join(' ');
@@ -40,5 +41,6 @@ export default function FixtureSoundEditor(){
   <FixtureEngineDesigner/>
   <FixtureVehicleEnvironment/>
   <FixtureSpatialStudio/>
+  <FixtureOmsiConfigStudio/>
  </section>;
 }

@@ -439,3 +439,24 @@ test('spatial laboratory recalculates radial Doppler and reflection energy',asyn
  await expect(s.getByTestId('spatial-wet')).not.toHaveText('RMS das reflexões: 0.000000');
  await expect(s.getByRole('button',{name:'Exportar áudio espacial (bloqueado)'})).toBeDisabled();
 });
+
+test('OMSI configuration studio edits layer gain, conditions and draft independently',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Editor de configuração OMSI fictício'});
+ await s.getByText('Editar configuração sonora de demonstração',{exact:true}).click();
+ await expect(s.getByTestId('omsi-config-rate')).toHaveText('Taxa prevista: 44100 Hz');
+ await s.getByRole('slider',{name:'Referência de pitch OMSI'}).fill('600');
+ await expect(s.getByTestId('omsi-config-rate')).toHaveText('Taxa prevista: 88200 Hz');
+ await s.getByRole('slider',{name:'Volume da camada OMSI'}).fill('0');
+ await expect(s.getByTestId('omsi-config-gain')).toHaveText('Ganho paramétrico: 0.000×');
+ await s.getByRole('slider',{name:'Condição RPM mínimo OMSI'}).fill('1500');
+ await expect(s.getByRole('status')).toHaveText('Condição: não atendida');
+ await s.getByRole('combobox',{name:'Camada sonora OMSI'}).selectOption('high');
+ await expect(s.getByTestId('omsi-config-rate')).toHaveText('Taxa prevista: 44100 Hz');
+ await s.getByText('Inspecionar configuração gerada',{exact:true}).click();
+ await expect(s.getByTestId('omsi-config-text')).toContainText('[conditionSingle]');
+ await s.getByRole('button',{name:'Restaurar configuração OMSI'}).click();
+ await expect(s.getByRole('status')).toHaveText('Condição: atendida');
+ await expect(s.getByRole('button',{name:'Exportar configuração OMSI (bloqueado)'})).toBeDisabled();
+});
