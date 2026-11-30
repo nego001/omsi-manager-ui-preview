@@ -1,0 +1,5 @@
+# F4.09A.17 — Launcher environment boundary and independent review status
+
+PR #171 remains draft with no submitted reviews at inspection. The independent native qualification is not complete. A.16 evidence remains valid for its original revision only.
+
+Concrete hardening: Electron v45.5.0 shell/app/electron_main_delegate.cc declares ELECTRON_DISABLE_SANDBOX and its startup handling can append a sandbox-disabling switch. Both Linux launchers already reject inherited runtime options; extend that refusal to this variable by presence, including empty values. The main-process command-line guard and strict smoke remain unchanged. No host policy changes. A disposable target test runs the real packaged launchers with clean controls before and after nine forbidden environment cases each; no actual Electron or game content is launched by that test. New execution pending. This is prevention before Electron initialization, not a sandbox attestation. Independent reviewer and Windows explicit-denial evidence remain required.
