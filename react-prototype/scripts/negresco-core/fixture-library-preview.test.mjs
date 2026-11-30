@@ -60,7 +60,7 @@ test('build preview uses restored SQLite records and discloses incomplete migrat
 });
 
 test('shared diagnostic uses exact stored snapshot identity and sanitized core observations',()=>{
- const r=buildFixtureLibraryPreview();assert.equal(Object.keys(r.diagnostics).length,7);
+ const r=buildFixtureLibraryPreview();assert.equal(Object.keys(r.diagnostics).length,8);
  for(const [sourceDigest,analyses] of Object.entries(r.details))for(const a of analyses){
   const d=r.diagnostics[a.snapshotId];assert.equal(d.sourceDigest,sourceDigest);assert.equal(d.snapshotId,a.snapshotId);
   assert.equal(d.status,a.status);assert.equal(d.gameCandidate,a.gameCandidate);assert.equal(d.gate,a.gate);
@@ -78,4 +78,17 @@ test('controlled corpus shares a distinct content-derived incomplete snapshot an
  assert.equal(c.provenance.version,null);assert.equal(c.provenance.mediaStatus,'not-inspected');
  assert.equal(Object.values(r.details).flat().some(a=>a.snapshotId===d.snapshotId),false);
  assert.equal(d.operationsEnabled,false);
+});
+
+test('SCS corpus preserves shared-format uncertainty and exact diagnostic identity',()=>{
+ const r=buildFixtureLibraryPreview(),c=r.scsCorpus;
+ assert.deepEqual(r.diagnostics[c.diagnostic.snapshotId],c.diagnostic);
+ assert.deepEqual(c.possibleGames,['ets2','ats']);assert.equal(c.gameIdentified,false);
+ assert.equal(c.diagnostic.gameCandidate,null);assert.equal(c.diagnostic.status,'incomplete');
+ assert.notEqual(c.diagnostic.snapshotId,r.omsiCorpus.diagnostic.snapshotId);
+ assert.equal(c.summary.errors,1);assert.equal(c.summary.warnings,1);assert.equal(c.summary.unknown,2);
+ assert.deepEqual(c.findings.find(x=>x.code==='MISSING_REFERENCE').affectedRoots,['def/a.sui','def/b.sui']);
+ assert.deepEqual(c.findings.find(x=>x.code==='CASE_MISMATCH').affectedRoots,['def/b.sui']);
+ assert.deepEqual(c.findings.find(x=>x.code==='MATCHED_UNREADABLE_TARGET').affectedRoots,['def/a.sui']);
+ assert.equal(c.operationsEnabled,false);assert.equal(c.sourceAuthenticityVerified,false);
 });

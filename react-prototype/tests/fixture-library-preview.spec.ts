@@ -157,3 +157,22 @@ test('controlled corpus opens its own shared diagnostic and restores selected va
  await expect(corpus.getByRole('combobox',{name:'Variante do corpus'})).toHaveValue('b.bus');
  await expect(corpus.getByText('other.wav',{exact:true})).toBeVisible();
 });
+
+test('SCS corpus preserves game uncertainty and shared diagnostic identity by root',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const c=page.getByRole('region',{name:'Corpus SCS de dependências'});
+ await c.getByText('Consultar diagnóstico SCS calculado',{exact:true}).click();
+ await expect(c.getByRole('status')).toHaveText('4 achados nesta seleção');
+ await c.getByRole('combobox',{name:'Raiz SCS'}).selectOption('def/b.sui');
+ await expect(c.getByRole('status')).toHaveText('2 achados nesta seleção');
+ const prefix=(await c.getByTestId('scs-corpus-snapshot').innerText()).replace('Snapshot ','');
+ await c.getByRole('button',{name:'Consultar diagnóstico compartilhado SCS'}).click();
+ const d=page.getByRole('region',{name:'Diagnóstico compartilhado fictício'});
+ await expect(d).toHaveAttribute('data-snapshot-id',new RegExp('^'+prefix+'[a-f0-9]{52}$'));
+ await expect(d.getByTestId('shared-fixture-diagnostic-state')).toHaveText('Incompleta · Jogo não determinado');
+ await expect(d.getByRole('region',{name:'Procedência e dependências SCS'})).toBeVisible();
+ await expect(d).toHaveAttribute('data-operations-enabled','false');
+ await d.getByRole('button',{name:'Voltar à Biblioteca Inteligente'}).click();
+ await expect(c.getByRole('combobox',{name:'Raiz SCS'})).toHaveValue('def/b.sui');
+});

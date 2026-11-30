@@ -1,6 +1,7 @@
 // Build/dev server only: project fixed synthetic snapshots into browser-safe data.
 import {compareFixtureSnapshots} from './negresco-core/fixture-snapshot-comparison.mjs';
 import {createFixtureDatabaseLab} from './negresco-core/database.mjs';
+import {buildFixtureScsCorpus} from './fixture-scs-corpus.mjs';
 import {buildFixtureOmsiCorpus} from './fixture-omsi-corpus.mjs';
 import {MODULES,projectFixtureSnapshot} from './negresco-core/snapshot.mjs';
 const fixture=(sourceDigest,game,gate='fixture-pass')=>({scope:'synthetic-fixture',sourceDigest,gate,
@@ -80,6 +81,9 @@ export function buildFixtureLibraryPreview(){
  const omsiCorpus=buildFixtureOmsiCorpus();
  if(Object.hasOwn(diagnostics,omsiCorpus.diagnostic.snapshotId))throw Error('FIXTURE_LIBRARY_PREVIEW_REFUSED');
  diagnostics[omsiCorpus.diagnostic.snapshotId]=omsiCorpus.diagnostic;
- return {scope:'synthetic-fixture',operationsEnabled:false,history,views,details,comparisons,diagnostics,omsiCorpus};
+ const scsCorpus=buildFixtureScsCorpus();
+ if(Object.hasOwn(diagnostics,scsCorpus.diagnostic.snapshotId))throw Error('FIXTURE_LIBRARY_PREVIEW_REFUSED');
+ diagnostics[scsCorpus.diagnostic.snapshotId]=scsCorpus.diagnostic;
+ return {scope:'synthetic-fixture',operationsEnabled:false,history,views,details,comparisons,diagnostics,omsiCorpus,scsCorpus};
  }finally{db.dispose();}
 }
