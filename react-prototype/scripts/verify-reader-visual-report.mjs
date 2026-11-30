@@ -46,7 +46,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "independent time pitch editor compares duration and measured spectral peak",
  "engine designer computes RPM load layer envelopes and keeps export blocked",
  "vehicle environment renders scheduled events and changes listener perspective",
- "spatial laboratory recalculates radial Doppler and reflection energy"
+ "spatial laboratory recalculates radial Doppler and reflection energy",
+ "OMSI configuration studio edits layer gain, conditions and draft independently"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');
