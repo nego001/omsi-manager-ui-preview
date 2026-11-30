@@ -48,6 +48,7 @@ import {appendLocalActivity,type LocalActivity,type LocalActivityAction} from '.
 import {LocalSessionActivity} from './LocalSessionActivity';
 import {LocalDiagnosticCenter} from './LocalDiagnosticCenter';
 import {LocalInventoryLibrary} from './LocalInventoryLibrary';
+import LocalSoundWorkspace from './LocalSoundWorkspace';
 import FixtureLibraryPreview,{type FixtureLibraryContext} from './FixtureLibraryPreview';
 import FixtureOmsiCorpusPreview from './FixtureOmsiCorpusPreview';
 import FixtureStudioPreview from './FixtureStudioPreview';
@@ -1794,6 +1795,7 @@ export default function App(){
  <LocalDiagnosticCenter inspections={inspections} available={!!inspectorAvailable} busy={inspecting!==null||discovering} onGames={()=>goto('games')}/>
  {inspectorAvailable&&<LocalInventoryLibrary inspections={inspections} busy={inspecting!==null||discovering} onOpenGames={()=>goto('games')} reference={localReference} onReference={changeLocalReference} onClear={()=>{setInspections({});setLocalReference(null);setLocalActivity([]);}}/>}
  <OmsiDependencyPreview hasLocalInventory={!!inspectorAvailable}/>
+ <LocalSoundWorkspace/>
  <FixtureLibraryPreview initialContext={fixtureLibraryContext} onDiagnostic={(id,context)=>{setFixtureScsRoot(null);setFixtureCorpusVariant(null);setFixtureLibraryContext(context);setSharedFixtureSnapshot(id);goto('history');}}/>
  <FixtureOmsiCorpusPreview initialVariant={fixtureCorpusVariant} onDiagnostic={(id,variant)=>{setFixtureScsRoot(null);setFixtureCorpusVariant(variant);setFixtureLibraryContext(null);setSharedFixtureSnapshot(id);goto('history');}}/>
  <FixtureStudioPreview/>

@@ -460,3 +460,20 @@ test('OMSI configuration studio edits layer gain, conditions and draft independe
  await expect(s.getByRole('status')).toHaveText('Condição: atendida');
  await expect(s.getByRole('button',{name:'Exportar configuração OMSI (bloqueado)'})).toBeDisabled();
 });
+
+test('local sound workspace imports explicitly selected PCM WAV and processes a real file input',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});
+ await s.getByText('Trabalhar com áudio real',{exact:true}).click();
+ const b=Buffer.alloc(52);b.write('RIFF');b.writeUInt32LE(44,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(8,40);[1000,-1000,2000,-2000].forEach((v,i)=>b.writeInt16LE(v,44+i*2));
+ await s.locator('input[type=file]').setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
+ await expect(s.getByTestId('local-wav-info')).toHaveText('motor.wav · 48000 Hz · 1 canal(is) · 4 quadros');
+ await s.getByRole('slider',{name:'Ganho do WAV local'}).fill('6');
+ await s.getByRole('button',{name:'Processar trecho WAV'}).click();
+ await expect(s.getByTestId('local-wav-result')).toContainText('Pico processado: 0.1218');
+ await expect(s.getByRole('button',{name:'Ouvir processado'})).toBeEnabled();
+ await expect(s.getByRole('button',{name:'Salvar no jogo (bloqueado)'})).toBeDisabled();
+ await s.getByRole('button',{name:'Fechar arquivo WAV'}).click();
+ await expect(s.getByTestId('local-wav-info')).toHaveCount(0);
+});
