@@ -35,7 +35,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "review checklist remains non executable after all corpus findings are reviewed",
  "workspace rehearsal shows distinct derivative and permits only discarding the preview",
  "studio resource inspector filters parsed and unreadable assets without authorizing edits",
- "texture editor previews independently calculated BMP pixels without enabling save"
+ "texture editor previews independently calculated BMP pixels without enabling save",
+ "sound editor compares PCM16 amplitude and limits peak without enabling save"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');

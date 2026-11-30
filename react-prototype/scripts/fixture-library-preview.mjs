@@ -1,6 +1,7 @@
 // Build/dev server only: project fixed synthetic snapshots into browser-safe data.
 import {compareFixtureSnapshots} from './negresco-core/fixture-snapshot-comparison.mjs';
 import {createFixtureDatabaseLab} from './negresco-core/database.mjs';
+import {buildFixtureSoundPreview} from './fixture-sound-preview.mjs';
 import {buildFixtureTexturePreview} from './fixture-texture-preview.mjs';
 import {buildFixtureStudioPreview} from './fixture-studio-preview.mjs';
 import {buildFixtureWorkspacePreview} from './fixture-workspace-preview.mjs';
@@ -91,6 +92,6 @@ export function buildFixtureLibraryPreview(){
  const reviewPlans=buildFixtureReviewPlans(omsiCorpus,scsCorpus);
  const workspace=buildFixtureWorkspacePreview();
  if(workspace.sourceSnapshotId!==omsiCorpus.diagnostic.snapshotId||workspace.sourceReportDigest!==omsiCorpus.analysisDigest)throw Error('FIXTURE_LIBRARY_PREVIEW_REFUSED');
- return {scope:'synthetic-fixture',operationsEnabled:false,history,views,details,comparisons,diagnostics,omsiCorpus,scsCorpus,reviewPlans,workspace,studio:buildFixtureStudioPreview(),texturePreview:buildFixtureTexturePreview()};
+ return {scope:'synthetic-fixture',operationsEnabled:false,history,views,details,comparisons,diagnostics,omsiCorpus,scsCorpus,reviewPlans,workspace,studio:buildFixtureStudioPreview(),texturePreview:buildFixtureTexturePreview(),soundPreview:buildFixtureSoundPreview()};
  }finally{db.dispose();}
 }

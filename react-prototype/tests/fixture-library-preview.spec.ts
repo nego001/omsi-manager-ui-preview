@@ -249,3 +249,21 @@ test('texture editor previews independently calculated BMP pixels without enabli
  await expect(s.getByTestId('texture-derived-digest')).not.toHaveText(first);
  await expect(s.getByRole('button',{name:'Salvar textura no jogo (bloqueado)'})).toBeDisabled();
 });
+
+test('sound editor compares PCM16 amplitude and limits peak without enabling save',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Editor de áudio fictício'});
+ await s.getByText('Comparar áudio original e derivado',{exact:true}).click();
+ await expect(s.getByTestId('sound-derived-peak')).toHaveText('12000');
+ await s.getByRole('combobox',{name:'Transformação de áudio'}).selectOption('gain-double');
+ await expect(s.getByTestId('sound-derived-peak')).toHaveText('32767');
+ await expect(s.getByText('Ganho reduzido para evitar saturação.',{exact:false})).toBeVisible();
+ await s.getByRole('combobox',{name:'Transformação de áudio'}).selectOption('normalize');
+ await expect(s.getByTestId('sound-derived-peak')).toHaveText('29490');
+ const wave=s.getByRole('img',{name:'Forma de onda derivada'}).locator('polyline');
+ const original=await wave.getAttribute('points');
+ await s.getByRole('combobox',{name:'Canal exibido'}).selectOption('1');
+ await expect(wave).not.toHaveAttribute('points',original!);
+ await expect(s.getByRole('button',{name:'Salvar áudio no jogo (bloqueado)'})).toBeDisabled();
+});
