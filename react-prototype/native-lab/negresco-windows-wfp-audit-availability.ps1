@@ -10,9 +10,28 @@ public static class NegrescoAuditAvailability {
   public Guid Subcategory;public uint Flags;public Guid Category;
  }
  [DllImport("advapi32.dll",SetLastError=true)]
- [return:MarshalAs(UnmanagedType.Bool)]
+ [return:MarshalAs(UnmanagedType.U1)]
  static extern bool AuditQuerySystemPolicy([In] Guid[] subcategories,uint count,out IntPtr policy);
  [DllImport("advapi32.dll")] static extern void AuditFree(IntPtr p);
+ // AUDIT_POLICY_INFORMATION uses a ULONG mask; zero is documented as
+ // POLICY_AUDIT_EVENT_UNCHANGED, not explicit POLICY_AUDIT_EVENT_NONE.
+ static string Classify(uint flags){
+  switch(flags){
+   case 0:return "unchanged";
+   case 1:return "success-only";
+   case 2:return "failure-only";
+   case 3:return "success-and-failure";
+   case 4:return "disabled";
+   default:return "unknown-flags";
+  }
+ }
+ public static bool ClassificationSelfTest(){
+  string[] expected={"unchanged","success-only","failure-only","success-and-failure","disabled"};
+  for(uint i=0;i<5;i++)if(Classify(i)!=expected[i])return false;
+  foreach(uint value in new uint[]{5,6,7,8,16,0x80000000u,uint.MaxValue})
+   if(Classify(value)!="unknown-flags")return false;
+  return true;
+ }
  public static string Query(){
   Guid sub=new Guid("0CCE9226-69AE-11D9-BED3-505054503030");
   IntPtr data=IntPtr.Zero;
@@ -24,18 +43,13 @@ public static class NegrescoAuditAvailability {
    if(data==IntPtr.Zero)return "unavailable";
    AuditInfo info=(AuditInfo)Marshal.PtrToStructure(data,typeof(AuditInfo));
    if(info.Subcategory!=sub)return "unavailable";
-   switch(info.Flags){
-    case 1:return "success-only";
-    case 2:return "failure-only";
-    case 3:return "success-and-failure";
-    case 4:return "disabled";
-    default:return "unknown-flags";
-   }
+   return Classify(info.Flags);
   }catch{return "unavailable";}
   finally{if(data!=IntPtr.Zero)AuditFree(data);}
  }
 }
 '@ -ErrorAction Stop
+ if(-not [NegrescoAuditAvailability]::ClassificationSelfTest()){throw 'classifier-self-test-refused'}
  $policy=[NegrescoAuditAvailability]::Query()
  $channel='unavailable'
  try{

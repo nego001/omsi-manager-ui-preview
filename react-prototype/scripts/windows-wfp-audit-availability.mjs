@@ -7,7 +7,7 @@ function exact(v,keys){
 }
 export function validateAuditAvailabilitySample(v){
  const q=exact(v,['schema','systemConnectionAudit','securityChannel','queryOnly','privilegesChanged','auditPolicyChanged','firewallChanged','rawPolicyDataExposed']);
- if(q.schema!=='NEGRESCO_WFP_AUDIT_AVAILABILITY_SAMPLE_V1'||!['success-only','failure-only','success-and-failure','disabled','unknown-flags','access-denied','unavailable'].includes(q.systemConnectionAudit)||
+ if(q.schema!=='NEGRESCO_WFP_AUDIT_AVAILABILITY_SAMPLE_V1'||!['success-only','failure-only','success-and-failure','disabled','unchanged','unknown-flags','access-denied','unavailable'].includes(q.systemConnectionAudit)||
  !['enabled','disabled','unavailable'].includes(q.securityChannel)||q.queryOnly!==true||
  ['privilegesChanged','auditPolicyChanged','firewallChanged','rawPolicyDataExposed'].some(k=>q[k]!==false))refuse();
  return Object.freeze(q);

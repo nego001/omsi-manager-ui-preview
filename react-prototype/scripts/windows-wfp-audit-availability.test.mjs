@@ -32,3 +32,11 @@ test('matched block does not hide mixed filtering records or incomplete control 
   assert.equal(r.productionAdmissionAvailable,false);
  }
 });
+
+test('documented unchanged audit mask is distinct from explicit disabled and unknown bits',()=>{
+ const q=good('unchanged');assert.equal(sample(q.before).systemConnectionAudit,'unchanged');
+ const r=review(q);assert.equal(r.category,'audit-configuration-unavailable');
+ assert.equal(r.systemSuccessAuditConfigured,null);assert.equal(r.systemFailureAuditConfigured,null);
+ assert.equal(r.eventDeliveryGuaranteed,false);assert.equal(r.originalGatePassed,false);
+ q.after=s('disabled');assert.equal(review(q).category,'sampled-audit-configuration-changed');
+});
