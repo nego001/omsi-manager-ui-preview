@@ -225,3 +225,39 @@ test('library query cache clears on refusal and stale digest never returns old p
  assert.throws(()=>d.queryLibrary(libraryQuery({operationsEnabled:true})),refuse);
  assert.equal(d.libraryCacheStatus().cached,false);
 });
+
+test('persisted library batch returns exactly the same ordered reports with one SQLite row check',t=>{
+ const d=lab(t);d.open(3);d.putBatch([fixture(),fixture(),fixture('b'.repeat(64))]);
+ const queries=[libraryQuery({limit:1}),libraryQuery({game:'omsi'}),libraryQuery({status:'blocked'})];
+ const before=d.libraryCacheStatus(),batch=d.queryLibraryBatch(queries),after=d.libraryCacheStatus();
+ assert.equal(after.rowChecks-before.rowChecks,1);assert.equal(after.builds-before.builds,1);
+ assert.equal(after.databaseRowsRecheckedPerBatch,true);
+ assert.deepEqual(batch,queries.map(q=>d.queryLibrary(q)));
+ assert.ok(Object.isFrozen(batch)&&batch.every(Object.isFrozen));
+ assert.equal(new Set(batch.map(x=>x.indexDigest)).size,1);
+});
+test('persisted library batch shares fresh history across pages and refuses stale digest without partial reports',t=>{
+ const d=lab(t);d.open(3);d.putBatch([fixture(),fixture('b'.repeat(64))]);
+ const first=d.queryLibrary(libraryQuery({limit:1}));
+ const page2=libraryQuery({offset:1,limit:1,expectedIndexDigest:first.indexDigest});
+ const before=d.libraryCacheStatus();
+ const batch=d.queryLibraryBatch([libraryQuery({limit:1}),page2]);
+ assert.equal(batch[1].entries[0].sourceDigest,'b'.repeat(64));
+ assert.equal(d.libraryCacheStatus().rowChecks-before.rowChecks,1);
+ assert.equal(d.libraryCacheStatus().hits-before.hits,1);
+ d.putBatch([fixture()]);
+ assert.throws(()=>d.queryLibraryBatch([libraryQuery(),page2]),refuse);
+ assert.equal(d.libraryCacheStatus().cached,false);
+ assert.equal(d.queryLibrary(libraryQuery()).recordedOccurrences,3);
+});
+test('persisted library batch bounds requests, refuses getters, sparse arrays and invalid entries',t=>{
+ const d=lab(t);d.open(3);
+ for(const invalid of [null,[],Array(33).fill(libraryQuery()),Array(2),{0:libraryQuery(),length:1}])assert.throws(()=>d.queryLibraryBatch(invalid),refuse);
+ let invoked=false;const accessor=[libraryQuery()];Object.defineProperty(accessor,'0',{get(){invoked=true;return libraryQuery();}});
+ assert.throws(()=>d.queryLibraryBatch(accessor),refuse);assert.equal(invoked,false);
+ assert.throws(()=>d.queryLibraryBatch([libraryQuery(),libraryQuery({operationsEnabled:true})]),refuse);
+ assert.equal(d.libraryCacheStatus().cached,false);
+ assert.equal(d.queryLibraryBatch(Array(32).fill(libraryQuery())).length,32);
+ d.close();assert.throws(()=>d.queryLibraryBatch([libraryQuery()]),refuse);
+ d.open(3);assert.equal(d.queryLibraryBatch([libraryQuery()])[0].sourceCount,0);
+});

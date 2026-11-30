@@ -24,10 +24,13 @@ export function buildFixtureLibraryPreview(){
  const details={};
  const views={};
  const history={schemaVersion:3,recordedOccurrences:0,historyComplete:true,snapshotCount:reopened.snapshotCount};
- for(const game of [null,'omsi','ets2','ats'])for(const status of [null,'probable','unknown','ambiguous','incomplete','blocked','multiple-snapshots']){
+ const queries=[null,'omsi','ets2','ats'].flatMap(game=>[null,'probable','unknown','ambiguous','incomplete','blocked','multiple-snapshots'].map(status=>({game,status,sourcePrefix:null,offset:0,limit:2,expectedIndexDigest:null})));
+ const firstPages=db.queryLibraryBatch(queries);
+ for(let i=0;i<queries.length;i++){
+  const {game,status}=queries[i];
   const pages=[];let offset=0,expectedIndexDigest=null;
   do{
-   const result=db.queryLibrary({game,status,sourcePrefix:null,offset,limit:2,expectedIndexDigest});
+   const result=offset===0?firstPages[i]:db.queryLibrary({game,status,sourcePrefix:null,offset,limit:2,expectedIndexDigest});
    if(result.operationsEnabled!==false||result.realReadsPerformed!==false||result.fixtureDatabaseQueried!==true||result.productionDatabase!==false)throw Error('FIXTURE_LIBRARY_PREVIEW_REFUSED');
    history.recordedOccurrences=result.recordedOccurrences;history.historyComplete=result.historyComplete;
    for(const entry of result.entries){

@@ -31,7 +31,7 @@ function decode(row){
 export function createFixtureDatabaseLab(){
  const directory=mkdtempSync(join(tmpdir(),'negresco-core-fixture-'));
  let db=null,disposed=false,libraryCache=null;
- const libraryCounts={hits:0,builds:0,invalidations:0};
+ const libraryCounts={hits:0,builds:0,invalidations:0,rowChecks:0};
  function clearLibraryCache(){if(libraryCache!==null){libraryCache=null;libraryCounts.invalidations++;}}
  function need(){if(disposed||!db)fail();return db;}
  function version(){return need().prepare('PRAGMA user_version').get().user_version;}
@@ -145,11 +145,11 @@ export function createFixtureDatabaseLab(){
    recordedOccurrences:entries.reduce((sum,e)=>sum+e.recordedOccurrences,0),historyComplete:entries.every(e=>e.historyComplete),
    persistentFixtureStorage:true,productionDatabase:false,sourceAuthenticityVerified:false,operationsEnabled:false});
  }
- function queryLibrary(query){
+ function loadLibraryCache(){
   if(version()!==3)fail();
-  // One validated weighted input per stored snapshot; never expand occurrences.
-  try{
+  // One bounded SQLite read per single query or entire synchronous batch.
    const rows=need().prepare('SELECT snapshot_id,payload,source_digest,occurrences,history_complete FROM snapshots ORDER BY snapshot_id LIMIT ?').all(MAX_WEIGHTED_LIBRARY_ROWS+1);
+   libraryCounts.rowChecks++;
    if(rows.length>MAX_WEIGHTED_LIBRARY_ROWS)fail();
    // Re-read and hash all bounded SQLite rows on every query, including history flags.
    // The cache never hides a changed row behind an in-process generation counter.
@@ -168,7 +168,10 @@ export function createFixtureDatabaseLab(){
     libraryCache={fingerprint,prepared:prepareWeightedFixtureLibrary(inputs),history,recordedOccurrences};
     libraryCounts.builds++;
    }else libraryCounts.hits++;
-   const {prepared,history,recordedOccurrences}=libraryCache;
+   return libraryCache;
+ }
+ function projectLibrary(cache,query){
+   const {prepared,history,recordedOccurrences}=cache;
    const projection=prepared.query(query);
    const entries=Object.freeze(projection.entries.map(entry=>Object.freeze({...entry,
     recordedOccurrences:entry.occurrences,historyComplete:history.get(entry.sourceDigest)})));
@@ -179,13 +182,29 @@ export function createFixtureDatabaseLab(){
     persistentFixtureStorage:true,fixtureDatabaseQueried:true,productionDatabase:false,sourceAuthenticityVerified:false,
     realReadsPerformed:false,productionAdmissionAvailable:false,operationsEnabled:false};
    return Object.freeze({...body,reportDigest:createHash('sha256').update(JSON.stringify(body),'utf8').digest('hex')});
+ }
+ function queryLibrary(query){
+  try{return projectLibrary(loadLibraryCache(),query);}catch{clearLibraryCache();fail();}
+ }
+ function queryLibraryBatch(queries){
+  try{
+   if(!Array.isArray(queries)||Object.getPrototypeOf(queries)!==Array.prototype||
+      queries.length<1||queries.length>32||Reflect.ownKeys(queries).length!==queries.length+1)fail();
+   const values=Array.from({length:queries.length},(_,i)=>{
+    const descriptor=Object.getOwnPropertyDescriptor(queries,String(i));
+    if(!descriptor?.enumerable||!Object.hasOwn(descriptor,'value'))fail();
+    return descriptor.value;
+   });
+   const cache=loadLibraryCache();
+   // All projections share the same immutable index and history. No partial result.
+   return Object.freeze(values.map(query=>projectLibrary(cache,query)));
   }catch{clearLibraryCache();fail();}
  }
  function libraryCacheStatus(){
   if(version()!==3)fail();
   return Object.freeze({scope:'synthetic-fixture',cached:libraryCache!==null,...libraryCounts,
-   databaseRowsRecheckedPerQuery:true,operationsEnabled:false});
+   databaseRowsRecheckedPerQuery:true,databaseRowsRecheckedPerBatch:true,operationsEnabled:false});
  }
  function dispose(){if(disposed)return false;close();rmSync(directory,{recursive:true,force:true});disposed=true;return true;}
- return Object.freeze({open,close,dispose,status,putBatch,select,findBySource,historyBySource,queryLibrary,libraryCacheStatus});
+ return Object.freeze({open,close,dispose,status,putBatch,select,findBySource,historyBySource,queryLibrary,queryLibraryBatch,libraryCacheStatus});
 }
