@@ -117,3 +117,20 @@ test('v3 history is immutable and bounded to declared source identities',t=>{
  assert.equal(d.historyBySource('c'.repeat(64)).recordedOccurrences,0);
  d.close();assert.throws(()=>d.historyBySource(hash),refuse);
 });
+
+test('v3 migration accepts existing v1 data and preserves identity through both intermediate schemas',t=>{
+ const d=lab(t);d.open(1);const a=fixture(),[id]=d.putBatch([a]);d.close();
+ assert.equal(d.open(3).schemaVersion,3);
+ const h=d.historyBySource(hash);
+ assert.equal(h.entries.length,1);assert.equal(h.entries[0].snapshot.snapshotId,id);
+ assert.equal(h.recordedOccurrences,1);assert.equal(h.historyComplete,false);
+ d.close();assert.throws(()=>d.open(2),refuse);
+ assert.equal(d.open(3).snapshotCount,1);
+});
+test('v3 fault from v1 leaves the completed v2 migration intact and v3 retryable',t=>{
+ const d=lab(t);d.open(1);const [id]=d.putBatch([fixture()]);d.close();
+ assert.throws(()=>d.open(3,'rollback-v3'),refuse);
+ assert.equal(d.open(2).schemaVersion,2);assert.equal(d.findBySource(hash)[0].snapshotId,id);
+ d.close();assert.equal(d.open(3).schemaVersion,3);
+ assert.equal(d.historyBySource(hash).entries[0].historyComplete,false);
+});

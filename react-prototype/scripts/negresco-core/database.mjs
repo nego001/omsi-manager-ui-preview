@@ -41,7 +41,7 @@ export function createFixtureDatabaseLab(){
   if(current===0)transaction(d=>{
    d.exec('CREATE TABLE snapshots(snapshot_id TEXT PRIMARY KEY NOT NULL, payload TEXT NOT NULL CHECK(length(payload)<=65536)) STRICT; PRAGMA user_version=1;');
   });
-  if(version()===1&&target===2)transaction(d=>{
+  if(version()===1&&target>=2)transaction(d=>{
    const rows=d.prepare('SELECT snapshot_id,payload FROM snapshots ORDER BY snapshot_id LIMIT 257').all();
    if(rows.length>MAX_ROWS)fail();
    d.exec('ALTER TABLE snapshots ADD COLUMN source_digest TEXT');
