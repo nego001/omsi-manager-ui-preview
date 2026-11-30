@@ -13,6 +13,44 @@ public static class NegrescoAuditAvailability {
  [return:MarshalAs(UnmanagedType.U1)]
  static extern bool AuditQuerySystemPolicy([In] Guid[] subcategories,uint count,out IntPtr policy);
  [DllImport("advapi32.dll")] static extern void AuditFree(IntPtr p);
+ // Windows SDK: local engine, RPC_C_AUTHN_WINNT, FWPM_ENGINE_COLLECT_NET_EVENTS.
+ [DllImport("fwpuclnt.dll",ExactSpelling=true,CharSet=CharSet.Unicode)]
+ static extern uint FwpmEngineOpen0(string server,uint authn,IntPtr identity,IntPtr session,out IntPtr engine);
+ [DllImport("fwpuclnt.dll",ExactSpelling=true)]
+ static extern uint FwpmEngineGetOption0(IntPtr engine,uint option,out IntPtr value);
+ [DllImport("fwpuclnt.dll",ExactSpelling=true)]
+ static extern void FwpmFreeMemory0(ref IntPtr value);
+ [DllImport("fwpuclnt.dll",ExactSpelling=true)]
+ static extern uint FwpmEngineClose0(IntPtr engine);
+ // x64 FWP_VALUE0: 32-bit type, padding, pointer-aligned union.
+ static string CollectionValue(uint type,uint value){
+  if(type!=3)return "unexpected-type"; // FWP_UINT32
+  return value==0?"disabled":value==1?"enabled":"unexpected-value";
+ }
+ public static bool CollectionSelfTest(){
+  return CollectionValue(3,0)=="disabled"&&CollectionValue(3,1)=="enabled"&&
+    CollectionValue(3,2)=="unexpected-value"&&CollectionValue(3,uint.MaxValue)=="unexpected-value"&&
+    CollectionValue(2,1)=="unexpected-type";
+ }
+ public static string QueryCollection(){
+  if(!Environment.Is64BitProcess)return "unavailable";
+  IntPtr engine=IntPtr.Zero,value=IntPtr.Zero;
+  try{
+   uint status=FwpmEngineOpen0(null,10,IntPtr.Zero,IntPtr.Zero,out engine);
+   if(status!=0)return status==5?"access-denied":"unavailable";
+   if(engine==IntPtr.Zero)return "unavailable";
+   status=FwpmEngineGetOption0(engine,0,out value);
+   if(status!=0)return status==5?"access-denied":"unavailable";
+   if(value==IntPtr.Zero)return "unavailable";
+   uint type=unchecked((uint)Marshal.ReadInt32(value,0));
+   if(type!=3)return "unexpected-type";
+   return CollectionValue(type,unchecked((uint)Marshal.ReadInt32(value,8)));
+  }catch{return "unavailable";}
+  finally{
+   try{if(value!=IntPtr.Zero)FwpmFreeMemory0(ref value);}
+   finally{if(engine!=IntPtr.Zero&&FwpmEngineClose0(engine)!=0)throw new InvalidOperationException("engine close refused");}
+  }
+ }
  // AUDIT_POLICY_INFORMATION uses a ULONG mask; zero is documented as
  // POLICY_AUDIT_EVENT_UNCHANGED, not explicit POLICY_AUDIT_EVENT_NONE.
  static string Classify(uint flags){
@@ -50,7 +88,9 @@ public static class NegrescoAuditAvailability {
 }
 '@ -ErrorAction Stop
  if(-not [NegrescoAuditAvailability]::ClassificationSelfTest()){throw 'classifier-self-test-refused'}
+ if(-not [NegrescoAuditAvailability]::CollectionSelfTest()){throw 'collection-self-test-refused'}
  $policy=[NegrescoAuditAvailability]::Query()
+ $collection=[NegrescoAuditAvailability]::QueryCollection()
  $channel='unavailable'
  try{
   $log=Get-WinEvent -ListLog Security -ErrorAction Stop
@@ -58,7 +98,7 @@ public static class NegrescoAuditAvailability {
    if($log.LogName -ceq 'Security'){$channel=if($log.IsEnabled){'enabled'}else{'disabled'}}
   }finally{if($log){$log.Dispose()}}
  }catch{}
- $report=[ordered]@{schema='NEGRESCO_WFP_AUDIT_AVAILABILITY_SAMPLE_V1';systemConnectionAudit=$policy;securityChannel=$channel;queryOnly=$true;privilegesChanged=$false;auditPolicyChanged=$false;firewallChanged=$false;rawPolicyDataExposed=$false}
+ $report=[ordered]@{schema='NEGRESCO_WFP_AUDIT_AVAILABILITY_SAMPLE_V2';systemConnectionAudit=$policy;engineNetEventCollection=$collection;engineQueryOnly=$true;engineOptionsChanged=$false;rawNetEventsExposed=$false;securityChannel=$channel;queryOnly=$true;privilegesChanged=$false;auditPolicyChanged=$false;firewallChanged=$false;rawPolicyDataExposed=$false}
  [Console]::Out.WriteLine(($report|ConvertTo-Json -Compress))
  exit 0
 }catch{

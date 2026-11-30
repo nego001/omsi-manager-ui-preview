@@ -40,3 +40,22 @@ test('documented unchanged audit mask is distinct from explicit disabled and unk
  assert.equal(r.eventDeliveryGuaranteed,false);assert.equal(r.originalGatePassed,false);
  q.after=s('disabled');assert.equal(review(q).category,'sampled-audit-configuration-changed');
 });
+
+const s2=(collection='enabled')=>({...s('unchanged'),schema:'NEGRESCO_WFP_AUDIT_AVAILABILITY_SAMPLE_V2',engineNetEventCollection:collection,engineQueryOnly:true,engineOptionsChanged:false,rawNetEventsExposed:false});
+const q2=(collection='enabled')=>({before:s2(collection),after:s2(collection),fixture:fixture()});
+test('WFP engine collection status is separate from Security audit policy and network denial',()=>{
+ for(const [status,category] of [['enabled','collection-enabled-samples'],['disabled','collection-disabled-samples'],...['access-denied','unavailable','unexpected-type','unexpected-value'].map(x=>[x,'collection-availability-unresolved'])]){
+  const r=review(q2(status));assert.equal(r.schema,'NEGRESCO_WFP_AUDIT_AVAILABILITY_REVIEW_V2');assert.equal(r.engineCollectionCategory,category);
+  assert.equal(r.category,'audit-configuration-unavailable');assert.equal(r.engineEventEnumerationPerformed,false);
+  assert.equal(r.engineEventDeliveryVerified,false);assert.equal(r.originalGatePassed,false);
+ }
+});
+test('engine collection drift is reported without changing host policy',()=>{
+ const q=q2();q.after=s2('disabled');const r=review(q);assert.equal(r.engineCollectionCategory,'sampled-collection-changed');
+ assert.equal(r.operationsEnabled,false);
+});
+test('engine V2 refuses mixed schemas, missing fields, mutation and raw event output',()=>{
+ const q=q2();q.after=s();assert.throws(()=>review(q));
+ for(const patch of [{engineNetEventCollection:'raw-42'},{engineQueryOnly:false},{engineOptionsChanged:true},{rawNetEventsExposed:true},{rawEvents:[]}])assert.throws(()=>sample({...s2(),...patch}));
+ const missing=s2();delete missing.engineNetEventCollection;assert.throws(()=>sample(missing));
+});
