@@ -48,7 +48,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "vehicle environment renders scheduled events and changes listener perspective",
  "spatial laboratory recalculates radial Doppler and reflection energy",
  "OMSI configuration studio edits layer gain, conditions and draft independently",
- "local sound workspace imports explicitly selected PCM WAV and processes a real file input"
+ "local sound workspace imports explicitly selected PCM WAV and processes a real file input",
+ "local sound workspace exports complete PCM WAV derivative without touching selected source"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');

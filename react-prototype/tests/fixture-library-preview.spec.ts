@@ -477,3 +477,21 @@ test('local sound workspace imports explicitly selected PCM WAV and processes a 
  await s.getByRole('button',{name:'Fechar arquivo WAV'}).click();
  await expect(s.getByTestId('local-wav-info')).toHaveCount(0);
 });
+
+test('local sound workspace exports complete PCM WAV derivative without touching selected source',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});
+ await s.getByText('Trabalhar com áudio real',{exact:true}).click();
+ const b=Buffer.alloc(44+2*40000);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(80000,40);b.writeInt16LE(2000,44);
+ await s.locator('input[type=file]').setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
+ await expect(s.getByTestId('local-wav-info')).toContainText('40000 quadros');
+ await s.getByRole('slider',{name:'Ganho do WAV local'}).fill('6');
+ await s.getByRole('button',{name:'Processar WAV completo'}).click();
+ await expect(s.getByTestId('local-whole-result')).toContainText('40000 quadros · 80044 bytes');
+ const pending=page.waitForEvent('download');await s.getByRole('button',{name:'Baixar cópia WAV'}).click();const download=await pending;
+ expect(download.suggestedFilename()).toBe('negresco-motor-processado.wav');
+ const stream=await download.createReadStream();const chunks:Buffer[]=[];for await(const chunk of stream)chunks.push(Buffer.from(chunk));const out=Buffer.concat(chunks);
+ expect(out.length).toBe(b.length);expect(out.readInt16LE(44)).toBe(3991);expect(b.readInt16LE(44)).toBe(2000);
+ await s.getByRole('slider',{name:'Ganho do WAV local'}).fill('0');await expect(s.getByRole('button',{name:'Baixar cópia WAV'})).toBeDisabled();
+});
