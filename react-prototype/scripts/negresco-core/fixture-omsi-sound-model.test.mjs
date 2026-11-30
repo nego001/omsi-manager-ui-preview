@@ -21,7 +21,7 @@ test('SS08.1 preserves multiple ordered volume curves without silently merging t
 test('SS08.1 opaque directives are reported and never interpreted as executable conditions',()=>{
  const r=inspect(input(loop+'[conditionSingle]\nengine_n\n200\n3\n[unknown]\nanything'));
  assert.equal(r.supportedSubsetComplete,false);
- assert.deepEqual(r.unsupported.map(x=>x.tag),['conditionSingle','unknown']);
+ assert.deepEqual(r.unsupported.map(x=>x.tag),['unknown']);assert.equal(r.layers[0].conditions[0].relation,3);
  assert.equal(r.scriptsExecuted,false);
 });
 test('SS08.1 rejects unsafe paths, invalid numeric values, arity and misplaced directives',()=>{

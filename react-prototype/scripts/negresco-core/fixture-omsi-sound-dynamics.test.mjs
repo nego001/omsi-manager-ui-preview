@@ -27,7 +27,7 @@ test('SS08.2 missing variables are explicit, never substituted by zero',()=>{
  assert.deepEqual(s.missingVariables,['engine_n','load']);assert.equal(s.playbackRateHz,null);
 });
 test('SS08.2 does not treat parameter estimates as runtime activation',()=>{
- const r=evaluate(input(loop+'[conditionSingle]\nengine_n\n200\n3\n[sound]\ndoor.wav\n1\n[trigger]\nev_doorclose_0'),{engine_n:1200});
+ const r=evaluate(input(loop+'[conditionSingle]\nengine_n\n200\n3\n[unknown]\nopaque\n[sound]\ndoor.wav\n1\n[trigger]\nev_doorclose_0'),{engine_n:1200});
  assert.equal(r.layers[0].hasUnsupportedDirectives,true);
  assert.equal(r.layers[1].pitchStatus,'not-applicable');
  for(const l of r.layers){assert.equal(l.activation,'not-evaluated');assert.equal(l.readyForPlayback,false);}

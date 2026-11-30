@@ -39,10 +39,10 @@ function inspect(input){
     const rate=number(v[1],100,384000);if(!Number.isSafeInteger(rate))fail();
     pitch=freeze({sampleRate:rate,variable:variable(v[2]),reference: number(v[3],Number.MIN_VALUE,1e9)});
    }
-   layer={kind:tag,line,path:reference.path,volume,pitch,position:null,direction:null,viewpoint:null,trigger:null,noLoop:false,curves:[]};
+   layer={kind:tag,line,path:reference.path,volume,pitch,position:null,direction:null,viewpoint:null,trigger:null,noLoop:false,curves:[],conditions:[]};
    layers.push(layer);continue;
   }
-  if(!['3d','dir','viewpoint','trigger','noloop','volcurve','pnt'].includes(tag)){
+  if(!['3d','dir','viewpoint','trigger','noloop','volcurve','pnt','conditionSingle','conditionInt','conditionBool'].includes(tag)){
    unsupported.push(freeze({tag,line,layerLine:layer?.line??null,valueCount:v.length}));
    continue;
   }
@@ -52,6 +52,13 @@ function inspect(input){
    case 'dir':arity(block,3);addOnce('direction',freeze(v.map(s=>number(s,-1e6,1e6))));break;
    case 'viewpoint':{arity(block,1);const mask=number(v[0],1,7);if(!Number.isInteger(mask))fail();addOnce('viewpoint',mask);break;}
    case 'trigger':arity(block,1);addOnce('trigger',variable(v[0]));break;
+   case 'conditionSingle':case 'conditionInt':case 'conditionBool':{
+    arity(block,tag==='conditionBool'?2:3);
+    const value=number(v[1],tag==='conditionBool'?0:-1e9,tag==='conditionBool'?1:1e9);
+    if(tag!=='conditionSingle'&&!Number.isInteger(value))fail();
+    const relation=tag==='conditionBool'?1:number(v[2],0,5);if(!Number.isInteger(relation))fail();
+    layer.conditions.push(freeze({kind:tag,line,variable:variable(v[0]),value,relation}));break;
+   }
    case 'noloop':arity(block,0);if(layer.noLoop)fail();layer.noLoop=true;break;
    case 'volcurve':arity(block,1);curve={variable:variable(v[0]),line,points:[]};layer.curves.push(curve);break;
    case 'pnt':{
@@ -64,7 +71,7 @@ function inspect(input){
  }
  closeCurve();if(!layers.length||ref!==evidence.references.length)fail();
  for(const l of layers){
-  for(const c of l.curves){freeze(c.points);freeze(c);}freeze(l.curves);freeze(l);
+  for(const c of l.curves){freeze(c.points);freeze(c);}freeze(l.curves);freeze(l.conditions);freeze(l);
  }
  return freeze({schemaVersion:1,scope:evidence.scope,source:evidence.source,layers:freeze(layers),
   unsupported:freeze(unsupported),supportedSubsetComplete:unsupported.length===0,
