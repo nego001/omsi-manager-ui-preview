@@ -688,6 +688,10 @@ test('local OMSI export preserves legacy bytes and downloads independent verifie
  await s.getByRole('button',{name:'Preparar pacote CFG verificado'}).click();await expect(s.getByTestId('local-omsi-export-summary')).toContainText('1 alteração(ões)');
  await expect(s.getByRole('button',{name:'Baixar CFG candidato'})).toBeDisabled();
  const backupPromise=page.waitForEvent('download');await s.getByRole('button',{name:'Baixar backup CFG original'}).click();const backup=await backupPromise;expect(backup.suggestedFilename()).toBe('negresco-sound-original-backup.cfg');const read=async(d:typeof backup)=>{const stream=await d.createReadStream();if(!stream)throw Error('download stream');const chunks:Buffer[]=[];for await(const chunk of stream)chunks.push(Buffer.from(chunk));return Buffer.concat(chunks);};expect(await read(backup)).toEqual(source);
+ await expect(s.getByRole('checkbox',{name:'Conferi a cópia de segurança e autorizo baixar somente o CFG candidato'})).toBeDisabled();
+ const wrong=Buffer.from(source);wrong[wrong.length-3]=50;
+ await s.getByLabel('Verificar backup CFG',{exact:true}).setInputFiles({name:'backup.cfg',mimeType:'application/octet-stream',buffer:wrong});
+ await expect(s.getByText('Backup diferente do original.',{exact:true})).toBeVisible();await expect(s.getByRole('button',{name:'Baixar CFG candidato'})).toBeDisabled();
  await s.getByLabel('Verificar backup CFG',{exact:true}).setInputFiles({name:'backup.cfg',mimeType:'application/octet-stream',buffer:source});await expect(s.getByText('Backup confere com o SHA-256 do original.',{exact:true})).toBeVisible();
  await s.getByRole('checkbox',{name:'Conferi a cópia de segurança e autorizo baixar somente o CFG candidato'}).check();
  const candidatePromise=page.waitForEvent('download');await s.getByRole('button',{name:'Baixar CFG candidato'}).click();const candidate=await candidatePromise;expect(candidate.suggestedFilename()).toBe('negresco-sound-edited.cfg');expect(await read(candidate)).toEqual(Buffer.concat([Buffer.from('[sound]\r\n'),Buffer.from([233]),Buffer.from('.wav\r\n0.5\r\n')]));

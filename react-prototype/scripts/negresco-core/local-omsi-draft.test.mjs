@@ -14,3 +14,8 @@ test('R04.4 legacy text remains decoded and malformed curve fields cannot be pat
  const b=Uint8Array.from([...Buffer.from('[sound]\n'),233,...Buffer.from('.wav\n1\n[volcurve]\nrpm\n[pnt]\n100\n1\n[pnt]\n50\n1\n')]).buffer;
  const m=inspect(b,'windows-1252');assert.equal(m.fields.length,1);assert.equal(draft(b,'windows-1252',[{line:3,value:'0.4'}]).text.split('\n')[1],'é.wav');assert.throws(()=>draft(b,'windows-1252',[{line:8,value:'0.4'}]));
 });
+
+test('R05.1 numeric child directives of malformed or unsafe layers cannot be edited',()=>{
+ const b=bytes('[sound]\n..\\outside.wav\n1\n[conditionBool]\npower\n1\n[volcurve]\nrpm\n[pnt]\n100\n1\n[sound]\nsafe.wav\n1\n');
+ const m=inspect(b,'utf-8');assert.deepEqual(m.fields.map(f=>f.line),[14]);assert.throws(()=>draft(b,'utf-8',[{line:6,value:'0'}]));
+});

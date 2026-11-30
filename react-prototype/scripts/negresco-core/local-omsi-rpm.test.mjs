@@ -9,3 +9,12 @@ function input(text){const cfg=bytes(text),reads=[],files=[['sound.cfg',cfg],['l
 test('R04.3 verified real loop curves crossfade and pitch follows shared RPM',async()=>{const {cfg,files}=input(loop('low.wav','rpm',curve(1,0))+loop('high.wav','rpm',curve(0,1)));const d=await resolve('sound.cfg',cfg,'utf-8',files),l=build(cfg,'utf-8',d);assert.ok(l.every(x=>x.eligible));const m=evaluate(l,1200);assert.deepEqual(m.map(x=>[x.rate,x.gain,x.monitorGain]),[[1,.5,.125],[1,.5,.125]]);assert.equal(evaluate(l,1800)[1].rate,1.5);assert.equal(evaluate(l,0)[0].monitorGain,0);});
 test('R04.3 unknown events and malformed curves block audition; different variables cannot mix',async()=>{const {cfg,files}=input(loop('low.wav','rpm','[trigger]\nstart\n')+loop('high.wav','rpm','[volcurve]\nrpm\n[pnt]\n600\n1\n[pnt]\n400\n1\n'));const d=await resolve('sound.cfg',cfg,'utf-8',files),l=build(cfg,'utf-8',d);assert.ok(l.every(x=>!x.eligible));assert.throws(()=>evaluate(l,1200));const a=input(loop('low.wav','rpm')+loop('high.wav','other'));const k=build(a.cfg,'utf-8',await resolve('sound.cfg',a.cfg,'utf-8',a.files));assert.throws(()=>evaluate(k,1200));});
 test('R04.3 explicit preparation revalidates CFG and only reads chosen matched WAV',async()=>{const {cfg,files,reads}=input(loop('low.wav')+loop('high.wav'));const d=await resolve('sound.cfg',cfg,'utf-8',files);reads.length=0;const p=await prepare('sound.cfg',cfg,'utf-8',files,d,[1]);assert.equal(p.length,1);assert.deepEqual(reads,['sound.cfg','low.wav']);assert.equal(p[0].layer.path,'low.wav');await assert.rejects(prepare('sound.cfg',cfg,'utf-8',files,d,[1],()=>false));});
+
+test('R05.1 unknown global directive blocks RPM preview and selected audio reads',async()=>{
+ const {cfg,files,reads}=input('[global_unknown]\nopaque\n'+loop('low.wav'));const d=await resolve('sound.cfg',cfg,'utf-8',files);reads.length=0;
+ const layers=build(cfg,'utf-8',d);assert.equal(layers[0].eligible,false);assert.ok(layers[0].reasons.includes('global-directive-unverified'));await assert.rejects(prepare('sound.cfg',cfg,'utf-8',files,d,[3]));assert.deepEqual(reads,[]);
+});
+test('R05.1 repeated loop reference shares a single revalidated PCM buffer',async()=>{
+ const {cfg,files,reads}=input(loop('low.wav')+loop('low.wav'));const d=await resolve('sound.cfg',cfg,'utf-8',files);reads.length=0;
+ const p=await prepare('sound.cfg',cfg,'utf-8',files,d,[1,7]);assert.equal(p.length,2);assert.equal(p[0].bytes,p[1].bytes);assert.deepEqual(reads,['sound.cfg','low.wav']);
+});

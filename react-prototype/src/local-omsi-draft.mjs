@@ -6,7 +6,7 @@ const ident=s=>/^[A-Za-z_][A-Za-z0-9_]{0,127}$/.test(s);
 const bounds=(n,min,max,int=false)=>n!==null&&Number.isFinite(n)&&n>=min&&n<=max&&(!int||Number.isSafeInteger(n));
 export function inspectLocalOmsiEditFields(bytes,encoding){
  const report=inspectLocalOmsiCfg(bytes,encoding),lines=report.sourceText.split(/\r?\n/),fields=[],curves=[];
- let curve=null,layer=null;
+ let curve=null,layer=null,layerValid=false;
  for(let i=0;i<report.directives.length;i++){
   const d=report.directives[i],end=(report.directives[i+1]?.line??lines.length+1)-1;
   const values=[];for(let j=d.line;j<end;j++)if(lines[j].trim())values.push({line:j+1,text:lines[j].trim()});
@@ -17,11 +17,12 @@ export function inspectLocalOmsiEditFields(bytes,encoding){
   if(d.tag!=='pnt')curve=null;
   if(d.tag==='sound'||d.tag==='loopsound'){
    layer=d.line;const l=report.layers.find(x=>x.line===layer);
-   if(!l||l.referenceStatus!=='declared-relative'||l.extraLines||l.volume===null||(d.tag==='loopsound'&&!l.pitch))continue;
+   layerValid=Boolean(l&&l.referenceStatus==='declared-relative'&&!l.extraLines&&l.volume!==null&&(d.tag!=='loopsound'||l.pitch));
+   if(!layerValid)continue;
    if(d.tag==='loopsound'){add(1,'sample-rate',100,384000,true);add(3,'pitch-reference',Number.MIN_VALUE,1e9);}
    add(d.tag==='sound'?1:4,'volume',0,16);continue;
   }
-  if(layer===null)continue;
+  if(layer===null||!layerValid)continue;
   if(d.tag==='volcurve'&&values.length===1&&ident(values[0].text)){curve={id:d.line,points:[],valid:true};curves.push(curve);}
   else if(d.tag==='pnt'&&curve){
    const x=number(values[0]?.text),y=number(values[1]?.text);

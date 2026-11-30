@@ -16,6 +16,7 @@ export function buildLocalRpmLayers(cfgBytes,encoding,dependencies){
   if(!l.pitch||l.volume===null||l.extraLines||l.referenceStatus!=='declared-relative')reasons.push('unverified-loop');
   if(row?.status!=='matched-pcm16'||row.path!==l.path||!row.audio)reasons.push('unverified-audio');
   if(row?.declaredRateDiffers)reasons.push('sample-rate-mismatch');
+  if(grouped.has(null))reasons.push('global-directive-unverified');
   for(const d of grouped.get(l.line)??[]){
    if(d.tag==='loopsound')continue;
    if(d.tag!=='pnt'){if(curve&&!curve.points.length)reasons.push('empty-curve');curve=null;}
