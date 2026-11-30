@@ -1,0 +1,27 @@
+name: Negresco native CFG pair laboratory
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/scripts/local-native-cfg-pair-lab.mjs'
+      - 'react-prototype/scripts/negresco-core/local-native-cfg-pair-lab.test.mjs'
+      - '.github/workflows/negresco-native-cfg-pair.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cfg-pair:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test react-prototype/scripts/negresco-core/local-native-cfg-pair-lab.test.mjs
