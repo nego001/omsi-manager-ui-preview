@@ -76,3 +76,44 @@ test('only sanitized immutable database status and no external path or SQL API',
  assert.throws(()=>d.open(),refuse);assert.equal(d.dispose(),true);assert.equal(d.dispose(),false);
  assert.throws(()=>d.open(),refuse);assert.throws(()=>d.status(),refuse);
 });
+
+test('v3 records duplicate occurrences and distinct revisions across close and reopen',t=>{
+ const d=lab(t);d.open(3);const a=fixture(),b=fixture(hash,'2.0.0');
+ d.putBatch([a,a,b]);d.close();assert.equal(d.open(3).schemaVersion,3);
+ const h=d.historyBySource(hash);assert.equal(h.recordedOccurrences,3);assert.equal(h.historyComplete,true);
+ assert.equal(h.entries.length,2);assert.equal(h.entries.find(e=>e.snapshot.snapshotId===createFixtureSnapshot(a).snapshotId).recordedOccurrences,2);
+ assert.equal(d.findBySource(hash).length,2);assert.equal(h.productionDatabase,false);assert.equal(h.operationsEnabled,false);
+});
+test('v3 migration never invents historical occurrence counts lost by v2 deduplication',t=>{
+ const d=lab(t);d.open(2);d.putBatch([fixture(),fixture(),fixture()]);d.close();
+ d.open(3);let h=d.historyBySource(hash);assert.equal(h.recordedOccurrences,1);assert.equal(h.historyComplete,false);
+ d.putBatch([fixture(),fixture(hash,'2.0.0')]);h=d.historyBySource(hash);
+ assert.equal(h.recordedOccurrences,3);assert.equal(h.historyComplete,false);
+ assert.equal(h.entries.find(e=>!e.historyComplete).recordedOccurrences,2);
+ assert.equal(h.entries.find(e=>e.historyComplete).recordedOccurrences,1);
+});
+test('v3 migration fault restores v2 database and allows subsequent migration',t=>{
+ const d=lab(t);d.open(2);const [id]=d.putBatch([fixture()]);d.close();
+ assert.throws(()=>d.open(3,'rollback-v3'),refuse);
+ assert.equal(d.open(2).snapshotCount,1);assert.equal(d.select(id).sourceDigest,hash);
+ assert.throws(()=>d.historyBySource(hash),refuse);d.close();d.open(3);
+ assert.equal(d.historyBySource(hash).entries[0].historyComplete,false);
+});
+test('v3 occurrence cap rolls back both increments and new snapshots in the same transaction',t=>{
+ const d=lab(t);d.open(3);const a=fixture(),b=fixture(hash,'2.0.0');
+ for(let i=0;i<4;i++)d.putBatch(Array(32).fill(a));
+ assert.equal(d.historyBySource(hash).recordedOccurrences,128);
+ assert.throws(()=>d.putBatch([b,a]),refuse);
+ assert.equal(d.status().snapshotCount,1);assert.equal(d.historyBySource(hash).recordedOccurrences,128);
+ assert.throws(()=>d.putBatch([b,{...a,scope:'real-mod'}]),refuse);
+ assert.equal(d.status().snapshotCount,1);
+});
+test('v3 history is immutable and bounded to declared source identities',t=>{
+ const d=lab(t);d.open(3);d.putBatch([fixture(),fixture('b'.repeat(64))]);
+ const h=d.historyBySource(hash);assert.equal(h.entries.length,1);assert.equal(h.recordedOccurrences,1);
+ assert.ok(Object.isFrozen(h)&&Object.isFrozen(h.entries)&&Object.isFrozen(h.entries[0])&&Object.isFrozen(h.entries[0].snapshot));
+ assert.equal(h.sourceAuthenticityVerified,false);
+ for(const invalid of [null,'../file',"\' OR 1=1 --",'A'.repeat(64)])assert.throws(()=>d.historyBySource(invalid),refuse);
+ assert.equal(d.historyBySource('c'.repeat(64)).recordedOccurrences,0);
+ d.close();assert.throws(()=>d.historyBySource(hash),refuse);
+});
