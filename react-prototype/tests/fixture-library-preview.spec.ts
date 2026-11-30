@@ -467,7 +467,7 @@ test('local sound workspace imports explicitly selected PCM WAV and processes a 
  const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});
  await s.getByText('Trabalhar com áudio real',{exact:true}).click();
  const b=Buffer.alloc(52);b.write('RIFF');b.writeUInt32LE(44,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(8,40);[1000,-1000,2000,-2000].forEach((v,i)=>b.writeInt16LE(v,44+i*2));
- await s.locator('input[type=file]').setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
+ await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
  await expect(s.getByTestId('local-wav-info')).toHaveText('motor.wav · 48000 Hz · 1 canal(is) · 4 quadros');
  await s.getByRole('slider',{name:'Ganho do WAV local'}).fill('6');
  await s.getByRole('button',{name:'Processar trecho WAV'}).click();
@@ -484,7 +484,7 @@ test('local sound workspace exports complete PCM WAV derivative without touching
  const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});
  await s.getByText('Trabalhar com áudio real',{exact:true}).click();
  const b=Buffer.alloc(44+2*40000);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(80000,40);b.writeInt16LE(2000,44);
- await s.locator('input[type=file]').setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
+ await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
  await expect(s.getByTestId('local-wav-info')).toContainText('40000 quadros');
  await s.getByRole('slider',{name:'Ganho do WAV local'}).fill('6');
  await s.getByRole('button',{name:'Processar WAV completo'}).click();
@@ -502,7 +502,7 @@ test('local sound workspace displays actual waveform and selects frame aligned r
  const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});
  await s.getByText('Trabalhar com áudio real',{exact:true}).click();
  const b=Buffer.alloc(44+80000);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(80000,40);b.writeInt16LE(20000,44);
- await s.locator('input[type=file]').setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
+ await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
  await expect(s.getByRole('img',{name:'Forma de onda do WAV local'})).toBeVisible();
  await expect(s.getByTestId('local-selection')).toContainText('0–32768 quadros');
  await s.getByRole('button',{name:'Selecionar WAV inteiro'}).click();
@@ -521,7 +521,7 @@ test('local sound workspace creates and auditions independent range edits withou
  await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
  const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByText('Trabalhar com áudio real',{exact:true}).click();
  const b=Buffer.alloc(52);b.write('RIFF');b.writeUInt32LE(44,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(8,40);[100,200,300,400].forEach((n,i)=>b.writeInt16LE(n,44+i*2));
- await s.locator('input[type=file]').setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
+ await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
  await s.getByRole('slider',{name:'Início do trecho WAV'}).fill('1');await s.getByRole('slider',{name:'Fim do trecho WAV'}).fill('3');
  await s.getByRole('button',{name:'Gerar edição WAV'}).click();
  await expect(s.getByTestId('local-edit-result')).toContainText('2 quadros');
@@ -539,7 +539,7 @@ test('local full WAV effects rack applies enabled filters and invalidates stale 
  await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
  const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByText('Trabalhar com áudio real',{exact:true}).click();
  const b=Buffer.alloc(44+2*48000);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(96000,40);for(let i=0;i<48000;i++)b.writeInt16LE(i%2?10000:-10000,44+i*2);
- await s.locator('input[type=file]').setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
+ await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
  await s.getByRole('button',{name:'Processar WAV completo'}).click();await expect(s.getByTestId('local-whole-result')).toContainText('Pico 0.3052');
  await s.getByRole('checkbox',{name:'Ativar passa-baixas'}).check();await expect(s.getByRole('button',{name:'Baixar cópia WAV'})).toBeDisabled();
  await s.getByRole('slider',{name:'Frequência passa-baixas local'}).fill('1000');
@@ -552,7 +552,7 @@ test('local spectrum compares imported and processed WAV frequencies and measure
  await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
  const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByText('Trabalhar com áudio real',{exact:true}).click();
  const b=Buffer.alloc(44+8192);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(8192,40);for(let i=0;i<4096;i++)b.writeInt16LE(Math.round(12000*Math.sin(2*Math.PI*32*i/1024)),44+i*2);
- await s.locator('input[type=file]').setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
+ await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
  await s.getByRole('checkbox',{name:'Ativar análise espectral local'}).check();
  await expect(s.getByTestId('local-spectrum-original-dominant')).toHaveText('1500.00 Hz');
  await expect(s.getByRole('img',{name:'Espectrograma WAV local'})).toBeVisible();
@@ -575,4 +575,18 @@ test('local multitrack mixes independent WAV files and exports a stereo derivati
  const stream=await download.createReadStream();const chunks:Buffer[]=[];for await(const chunk of stream)chunks.push(Buffer.from(chunk));const out=Buffer.concat(chunks);expect(Array.from({length:6},(_,i)=>out.readInt16LE(44+2*i))).toEqual([1000,0,2000,3000,0,4000]);
  await s.getByRole('checkbox',{name:'Mute trilha 2'}).check();await expect(s.getByRole('button',{name:'Baixar mixagem WAV'})).toBeDisabled();
  await s.getByRole('button',{name:'Gerar mixagem WAV'}).click();await expect(s.getByTestId('local-mix-result')).toContainText('1 ativa(s)');
+});
+
+test('local WAV edit history accumulates changes and restores exact undo redo derivatives',async({page})=>{
+ await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByText('Trabalhar com áudio real',{exact:true}).click();
+ const b=Buffer.alloc(52);b.write('RIFF');b.writeUInt32LE(44,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(8,40);[100,200,300,400].forEach((n,i)=>b.writeInt16LE(n,44+i*2));
+ await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
+ await s.getByRole('slider',{name:'Início do trecho WAV'}).fill('1');await s.getByRole('slider',{name:'Fim do trecho WAV'}).fill('3');await s.getByRole('button',{name:'Gerar edição WAV'}).click();
+ await s.getByRole('combobox',{name:'Operação de edição WAV'}).selectOption('reverse');await s.getByRole('button',{name:'Gerar edição WAV'}).click();
+ await expect(s.getByTestId('local-edit-history')).toContainText('2/2 operações');
+ await s.getByRole('button',{name:'Desfazer edição'}).click();await expect(s.getByTestId('local-edit-result')).toContainText('trim');
+ await s.getByRole('button',{name:'Refazer edição'}).click();await expect(s.getByTestId('local-edit-result')).toContainText('reverse');
+ const pending=page.waitForEvent('download');await s.getByRole('button',{name:'Baixar edição WAV'}).click();const download=await pending;const stream=await download.createReadStream();const chunks:Buffer[]=[];for await(const chunk of stream)chunks.push(Buffer.from(chunk));const out=Buffer.concat(chunks);expect([out.readInt16LE(44),out.readInt16LE(46)]).toEqual([300,200]);
+ await s.getByRole('button',{name:'Desfazer edição'}).click();await s.getByRole('button',{name:'Desfazer edição'}).click();await expect(s.getByTestId('local-edit-result')).toHaveCount(0);await expect(s.getByTestId('local-wav-info')).toContainText('4 quadros');await expect(s.getByRole('button',{name:'Refazer edição'})).toBeEnabled();
 });

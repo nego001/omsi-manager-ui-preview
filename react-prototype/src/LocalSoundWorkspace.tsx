@@ -3,7 +3,8 @@ import {inspectLocalPcmWav,readLocalPcmSegment,MAX_LOCAL_WAV_BYTES,MAX_LOCAL_DSP
 import {processDspBlocks,linearDspResponse,type DspStage} from './sound-dsp-core.mjs';
 import {localWavDerivativeName,type LocalWavRender} from './local-wav-render.mjs';
 import {localWaveform,copyLocalChannel} from './local-waveform.mjs';
-import {editLocalWav,type LocalEditOperation,type LocalWavEdit} from './local-wav-edit.mjs';
+import type {LocalEditOperation} from './local-wav-edit.mjs';
+import {createLocalEditHistory,currentLocalEdit,appendLocalEdit,moveLocalEditHistory,type LocalEditHistory} from './local-edit-history.mjs';
 import {renderLocalWavRack} from './local-wav-rack.mjs';
 import LocalSpectrumPanel from './LocalSpectrumPanel';
 import LocalMultitrack from './LocalMultitrack';
@@ -19,7 +20,9 @@ export default function LocalSoundWorkspace(){
  const timing=useRef<{at:number;first:number;end:number;rate:number}|null>(null);
  const resumeMode=useRef<'original'|'segment'|'whole'|'edit'>('original');
  const waveform=useMemo(()=>{if(!source)return null;const span=Math.max(1,Math.ceil(source.info.frames/zoom)),first=Math.min(start,source.info.frames-span);return localWaveform(source.bytes,first,first+span);},[source,start,zoom]);
- const [operation,setOperation]=useState<LocalEditOperation>('trim'),[edit,setEdit]=useState<LocalWavEdit|null>(null),[editNote,setEditNote]=useState('');
+ const [operation,setOperation]=useState<LocalEditOperation>('trim'),[history,setHistory]=useState<LocalEditHistory|null>(null),[editNote,setEditNote]=useState('');
+ const edit=history?currentLocalEdit(history):null;
+ const [editFirst,setEditFirst]=useState(0),[editEnd,setEditEnd]=useState(1);
  const editWave=useMemo(()=>edit?localWaveform(edit.bytes,0,edit.info.frames,256):null,[edit]);
  const [result,setResult]=useState<ReturnType<typeof processDspBlocks>|null>(null);
  const [whole,setWhole]=useState<LocalWavRender|null>(null),[exportNote,setExportNote]=useState('');
@@ -29,11 +32,11 @@ export default function LocalSoundWorkspace(){
  function stop(){mixStop.current();timing.current=null;setPaused(false);playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;setPlaying('');}
  useEffect(()=>()=>{epoch.current++;playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;if(audio.current){void audio.current.close().catch(()=>{});audio.current=null;}},[]);
  async function select(file:File|undefined){
-  const token=++epoch.current;stop();setSource(null);setResult(null);setWhole(null);setEdit(null);setEditNote('');setOperation('trim');setExportNote('');setError('');setStart(0);setEnd(1);setZoom(1);setCursor(0);setGain(0);setHp(false);setLp(false);setEq(false);setComp(false);setHpHz(80);setLpHz(3000);setEqHz(1000);setEqDb(0);setQ(1);setThreshold(-18);setRatio(4);setAttack(5);setRelease(80);setCeiling(-1);setBusy(false);
+  const token=++epoch.current;stop();setSource(null);setResult(null);setWhole(null);setHistory(null);setEditFirst(0);setEditEnd(1);setEditNote('');setOperation('trim');setExportNote('');setError('');setStart(0);setEnd(1);setZoom(1);setCursor(0);setGain(0);setHp(false);setLp(false);setEq(false);setComp(false);setHpHz(80);setLpHz(3000);setEqHz(1000);setEqDb(0);setQ(1);setThreshold(-18);setRatio(4);setAttack(5);setRelease(80);setCeiling(-1);setBusy(false);
   if(!file)return;
   if(file.size>MAX_LOCAL_WAV_BYTES||!file.name.toLowerCase().endsWith('.wav')){setError('Selecione WAV PCM16 de até 32 MiB.');return;}
   setBusy(true);
-  try{const bytes=await file.arrayBuffer(),info=inspectLocalPcmWav(bytes);if(token===epoch.current){setSource({name:file.name,bytes,info});setEnd(Math.min(info.frames,MAX_LOCAL_DSP_FRAMES));}}
+  try{const bytes=await file.arrayBuffer(),info=inspectLocalPcmWav(bytes);if(token===epoch.current){setSource({name:file.name,bytes,info});setHistory(createLocalEditHistory(bytes));setEnd(Math.min(info.frames,MAX_LOCAL_DSP_FRAMES));}}
   catch{if(token===epoch.current)setError('WAV inválido ou formato ainda não suportado.');}
   finally{if(token===epoch.current)setBusy(false);}
  }
@@ -72,14 +75,17 @@ export default function LocalSoundWorkspace(){
  function invalidateRack(){stop();setResult(null);setWhole(null);setExportNote('');}
  function renderWhole(){stop();setWhole(null);setExportNote('');setError('');try{if(!source)return;setWhole(renderLocalWavRack(source.bytes,chain,ceiling));}catch{setError('Não foi possível processar o WAV completo.');}}
  function downloadWhole(){if(!whole||!source||desktop)return;let url:string|undefined;try{url=URL.createObjectURL(new Blob([whole.bytes],{type:'audio/wav'}));const link=document.createElement('a');link.href=url;link.download=localWavDerivativeName(source.name);document.body.appendChild(link);try{link.click();}finally{link.remove();}const release=url;window.setTimeout(()=>URL.revokeObjectURL(release),10000);setExportNote('Download solicitado ao navegador. Verifique o destino antes de utilizar o arquivo.');}catch{if(url)URL.revokeObjectURL(url);setError('Não foi possível solicitar o download.');}}
- function createEdit(){stop();setEdit(null);setEditNote('');setError('');try{if(!source)return;setEdit(editLocalWav(source.bytes,operation,start,end));}catch{setError('Edição inválida. A remoção não pode deixar o áudio vazio.');}}
+ function installHistory(next:LocalEditHistory){setHistory(next);const active=currentLocalEdit(next);setEditFirst(0);setEditEnd(active?.info.frames??1);resumeMode.current='original';setCursor(start);setEditNote('');}
+ function createEdit(){stop();setError('');try{if(!history)return;installHistory(appendLocalEdit(history,operation,edit?editFirst:start,edit?editEnd:end));}catch{setError('Edição recusada: seleção inválida, áudio vazio ou limite do histórico (16 operações / 64 MiB). Histórico preservado.');}}
+ function moveHistory(direction:-1|1){stop();setError('');try{if(history)installHistory(moveLocalEditHistory(history,direction));}catch{setError('Não foi possível alterar o histórico.');}}
+ function discardHistory(){stop();if(source)installHistory(createLocalEditHistory(source.bytes));setError('');}
  function downloadEdit(){if(!edit||!source||desktop)return;let url:string|undefined;try{url=URL.createObjectURL(new Blob([edit.bytes],{type:'audio/wav'}));const link=document.createElement('a');link.href=url;link.download=localWavDerivativeName(source.name).replace('-processado.wav','-editado.wav');document.body.appendChild(link);try{link.click();}finally{link.remove();}const release=url;window.setTimeout(()=>URL.revokeObjectURL(release),10000);setEditNote('Download da edição solicitado ao navegador.');}catch{if(url)URL.revokeObjectURL(url);setError('Não foi possível solicitar o download da edição.');}}
  function clear(){void select(undefined);}
  return <section aria-label="Sound Studio — arquivos locais" className="premium-panel" data-game-access="false">
   <h2>Negresco Sound Studio Pro · Áudio local</h2>
   <p>Abra um WAV escolhido por você. Processamento e reprodução no dispositivo; sem acesso à pasta do jogo, sem envio e sem gravação do original.</p>
   <details><summary>Trabalhar com áudio real</summary>
-   <label>Selecionar arquivo WAV <input type="file" accept=".wav,audio/wav,audio/x-wav" onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';void select(file);}}/></label>
+   <label>Selecionar arquivo WAV <input aria-label="Selecionar arquivo WAV" type="file" accept=".wav,audio/wav,audio/x-wav" onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';void select(file);}}/></label>
    {busy&&<p role="status">Lendo arquivo selecionado…</p>}
    {error&&<p role="alert">{error}</p>}
    {source&&<>
@@ -138,18 +144,24 @@ export default function LocalSoundWorkspace(){
     </fieldset>
     <LocalSpectrumPanel key={source.name+":"+epoch.current} bytes={source.bytes} processed={whole?.bytes??null} info={source.info} start={start} end={end} cursor={cursor} playing={playing}/>
     <fieldset><legend>Edição de áudio não destrutiva</legend>
-     <p>Uma operação por cópia, aplicada à seleção do original. A edição anterior é substituída apenas na memória. Cortes secos podem gerar cliques; use fades conforme necessário.</p>
+     <p>A primeira operação usa a seleção do original. As seguintes usam a seleção da cópia ativa. Histórico em memória: até 16 operações e 64 MiB de cópias; o original permanece intacto.</p>
      <label>Operação de edição <select aria-label="Operação de edição WAV" value={operation} onChange={e=>setOperation(e.target.value as LocalEditOperation)}>
       <option value="trim">Manter somente a seleção</option><option value="delete">Remover seleção</option><option value="silence">Silenciar seleção</option><option value="reverse">Reverter no tempo</option><option value="fade-in">Fade-in linear</option><option value="fade-out">Fade-out linear</option><option value="invert">Inverter polaridade</option>
      </select></label>
+     {edit&&<><label>Início da seleção da edição<input type="range" aria-label="Início da edição WAV" min={0} max={edit.info.frames-1} step={1} value={editFirst} onChange={e=>{stop();const n=Number(e.target.value);setEditFirst(n);setEditEnd(old=>Math.max(old,n+1));}}/></label>
+      <label>Fim da seleção da edição<input type="range" aria-label="Fim da edição WAV" min={editFirst+1} max={edit.info.frames} step={1} value={editEnd} onChange={e=>{stop();setEditEnd(Number(e.target.value));}}/></label><p>Seleção da edição: {editFirst}–{editEnd} quadros.</p></>}
      <button type="button" className="btn secondary" onClick={createEdit}>Gerar edição WAV</button>
+     {history&&<><p data-testid="local-edit-history">{history.index}/{history.entries.length} operações · {(history.retainedBytes/1048576).toFixed(2)} MiB de histórico</p>
+     <button type="button" className="btn secondary" disabled={history.index===0} onClick={()=>moveHistory(-1)}>Desfazer edição</button>
+     <button type="button" className="btn secondary" disabled={history.index===history.entries.length} onClick={()=>moveHistory(1)}>Refazer edição</button>
+     <ol>{history.entries.map((item,i)=><li key={i} aria-current={history.index===i+1?'step':undefined}>{item.operation} · {item.first}–{item.end} · {item.info.frames} quadros{i>=history.index?' (refazer)':''}</li>)}</ol></>}
      {edit&&<p data-testid="local-edit-result">{edit.info.frames} quadros · {edit.info.durationSeconds.toFixed(3)} s · {edit.operation} · origem {edit.first}–{edit.end}</p>}
      {editWave&&<svg role="img" aria-label="Forma de onda da edição WAV" viewBox={`0 0 640 ${editWave.channels.length*90}`} width="100%" style={{background:'#101827',borderRadius:8}}>
       {editWave.channels.map((bins,c)=><g key={c}><line x1="0" x2="640" y1={45+c*90} y2={45+c*90} stroke="#64748b"/>{bins.map((b,i)=><line key={i} x1={(i+.5)*640/bins.length} x2={(i+.5)*640/bins.length} y1={45+c*90-b.max/32768*40} y2={45+c*90-b.min/32768*40} stroke="#34d399" strokeWidth={Math.max(1,640/bins.length*.8)}/>)}</g>)}
      </svg>}
      <button type="button" className="btn secondary" disabled={!edit} onClick={()=>void listen('edit')}>Ouvir edição WAV</button>
      <button type="button" className="btn secondary" disabled={!edit||desktop} onClick={downloadEdit}>Baixar edição WAV</button>
-     <button type="button" className="btn secondary" disabled={!edit} onClick={()=>{stop();setEdit(null);setEditNote('');setCursor(start);}}>Descartar edição</button>
+     <button type="button" className="btn secondary" disabled={!history?.entries.length} onClick={discardHistory}>Descartar edição</button>
      {editNote&&<p role="status">{editNote}</p>}
      <p>Metadados auxiliares não são preservados. O arquivo original continua intacto.</p>
     </fieldset>
