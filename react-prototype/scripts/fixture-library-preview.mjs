@@ -77,6 +77,9 @@ export function buildFixtureLibraryPreview(){
     changedModuleCount:c.changedModuleCount,modules:c.modules,comparisonDigest:c.comparisonDigest};
   });
  }
- return {scope:'synthetic-fixture',operationsEnabled:false,history,views,details,comparisons,diagnostics,omsiCorpus:buildFixtureOmsiCorpus()};
+ const omsiCorpus=buildFixtureOmsiCorpus();
+ if(Object.hasOwn(diagnostics,omsiCorpus.diagnostic.snapshotId))throw Error('FIXTURE_LIBRARY_PREVIEW_REFUSED');
+ diagnostics[omsiCorpus.diagnostic.snapshotId]=omsiCorpus.diagnostic;
+ return {scope:'synthetic-fixture',operationsEnabled:false,history,views,details,comparisons,diagnostics,omsiCorpus};
  }finally{db.dispose();}
 }

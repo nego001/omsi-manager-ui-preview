@@ -137,3 +137,23 @@ test('controlled OMSI corpus distinguishes missing and unreadable dependencies b
  await expect(corpus.getByText('Sound/engine.wav',{exact:false})).toHaveCount(0);
  await expect(corpus).toHaveAttribute('data-operations-enabled','false');
 });
+
+test('controlled corpus opens its own shared diagnostic and restores selected variant',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const corpus=page.getByRole('region',{name:'Corpus OMSI de dependências'});
+ await corpus.getByText('Consultar dependências calculadas',{exact:true}).click();
+ await corpus.getByRole('combobox',{name:'Variante do corpus'}).selectOption('b.bus');
+ const prefix=(await corpus.getByTestId('omsi-corpus-snapshot').innerText()).replace('Snapshot ','');
+ await corpus.getByText('Identidade e procedência do corpus',{exact:true}).click();
+ await expect(corpus.getByText('Não inspecionada',{exact:true})).toBeVisible();
+ await corpus.getByRole('button',{name:'Consultar diagnóstico do corpus'}).click();
+ const d=page.getByRole('region',{name:'Diagnóstico compartilhado fictício'});
+ await expect(d).toHaveAttribute('data-snapshot-id',new RegExp('^'+prefix+'[a-f0-9]{52}$'));
+ await expect(d.getByTestId('shared-fixture-diagnostic-state')).toHaveText('Incompleta · Jogo não determinado');
+ await expect(d.getByRole('region',{name:'Procedência e dependências do corpus'})).toBeVisible();
+ await expect(d).toHaveAttribute('data-operations-enabled','false');
+ await d.getByRole('button',{name:'Voltar à Biblioteca Inteligente'}).click();
+ await expect(corpus.getByRole('combobox',{name:'Variante do corpus'})).toHaveValue('b.bus');
+ await expect(corpus.getByText('other.wav',{exact:true})).toBeVisible();
+});

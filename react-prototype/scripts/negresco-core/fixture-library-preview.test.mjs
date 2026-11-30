@@ -60,11 +60,22 @@ test('build preview uses restored SQLite records and discloses incomplete migrat
 });
 
 test('shared diagnostic uses exact stored snapshot identity and sanitized core observations',()=>{
- const r=buildFixtureLibraryPreview();assert.equal(Object.keys(r.diagnostics).length,6);
+ const r=buildFixtureLibraryPreview();assert.equal(Object.keys(r.diagnostics).length,7);
  for(const [sourceDigest,analyses] of Object.entries(r.details))for(const a of analyses){
   const d=r.diagnostics[a.snapshotId];assert.equal(d.sourceDigest,sourceDigest);assert.equal(d.snapshotId,a.snapshotId);
   assert.equal(d.status,a.status);assert.equal(d.gameCandidate,a.gameCandidate);assert.equal(d.gate,a.gate);
   assert.deepEqual(d.observations,a.observations);assert.deepEqual(d.missingModules,a.missingModules);
   assert.equal(d.compatibility,'unknown');assert.equal(d.operationsEnabled,false);
  }
+});
+
+test('controlled corpus shares a distinct content-derived incomplete snapshot and explicit provenance',()=>{
+ const r=buildFixtureLibraryPreview(),c=r.omsiCorpus,d=r.diagnostics[c.provenance.snapshotId];
+ assert.deepEqual(d,c.diagnostic);assert.equal(d.sourceDigest,c.provenance.sourceDigest);
+ assert.equal(c.provenance.inventoryDigest,c.inventoryDigest);assert.equal(c.provenance.analysisDigest,c.analysisDigest);
+ assert.equal(d.status,'incomplete');assert.equal(d.gameCandidate,null);assert.equal(d.gate,'fixture-incomplete');
+ assert.equal(c.provenance.sourceAuthenticityVerified,false);assert.equal(c.provenance.author,null);
+ assert.equal(c.provenance.version,null);assert.equal(c.provenance.mediaStatus,'not-inspected');
+ assert.equal(Object.values(r.details).flat().some(a=>a.snapshotId===d.snapshotId),false);
+ assert.equal(d.operationsEnabled,false);
 });

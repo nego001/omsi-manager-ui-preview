@@ -11,8 +11,9 @@ export default function SharedFixtureDiagnostic({snapshotId,onReturn}:{snapshotI
  const d=snapshotId&&Object.hasOwn(projection.diagnostics,snapshotId)?projection.diagnostics[snapshotId]:null;
  useEffect(()=>{if(d)heading.current?.focus();},[d]);
  if(!d)return null;
+ const corpus=d.snapshotId===projection.omsiCorpus.diagnostic.snapshotId?projection.omsiCorpus:null;
  return <section className="library-by-game" aria-label="Diagnóstico compartilhado fictício" data-operations-enabled="false" data-snapshot-id={d.snapshotId}>
-  <div className="library-by-game-heading"><h2 ref={heading} tabIndex={-1}>Diagnóstico do snapshot selecionado</h2><span>Mesmo retrato recuperado do SQLite de demonstração, sem nova classificação.</span></div>
+  <div className="library-by-game-heading"><h2 ref={heading} tabIndex={-1}>Diagnóstico do snapshot selecionado</h2><span>{corpus?'Mesmo snapshot do corpus calculado, sem nova classificação.':'Mesmo retrato recuperado do SQLite de demonstração, sem nova classificação.'}</span></div>
   <p>Fonte fictícia {d.sourceDigest.slice(0,8)} · Snapshot {d.snapshotId.slice(0,12)}</p>
   <p data-testid="shared-fixture-diagnostic-state">{states[d.status]} · {d.gameCandidate?games[d.gameCandidate]:'Jogo não determinado'}</p>
   <p>Triagem: {gates[d.gate]}</p>
@@ -23,6 +24,12 @@ export default function SharedFixtureDiagnostic({snapshotId,onReturn}:{snapshotI
    </li>)}</ul>
    {d.missingModules.length>0&&<p>Módulos ausentes: {d.missingModules.map(id=>modules[id]??id).join(', ')}</p>}
   </details>
+  {corpus&&<section aria-label="Procedência e dependências do corpus">
+   <h3>Dependências vinculadas à análise</h3>
+   <p>Relatório {corpus.analysisDigest.slice(0,12)} · {corpus.references.length} referências não resolvidas · {corpus.unreadable.length} arquivos ilegíveis ou não suportados</p>
+   <ul>{corpus.references.map(e=><li key={e.id}>{e.reference} · {e.variants.join(', ')}</li>)}</ul>
+   <p>Categoria candidata: veículo por estrutura. Autor e versão desconhecidos. Mídia não inspecionada.</p>
+  </section>}
   <p>Compatibilidade desconhecida. Instalação não verificada. Nenhuma operação real autorizada.</p>
   <button type="button" className="btn secondary" onClick={onReturn}>Voltar à Biblioteca Inteligente</button>
  </section>;

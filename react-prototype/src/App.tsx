@@ -165,6 +165,7 @@ export default function App(){
  const [screen,setScreen]=useState<Screen>('home');
  const [sharedFixtureSnapshot,setSharedFixtureSnapshot]=useState<string|null>(null);
  const [fixtureLibraryContext,setFixtureLibraryContext]=useState<FixtureLibraryContext|null>(null);
+ const [fixtureCorpusVariant,setFixtureCorpusVariant]=useState<string|null>(null);
  const [selectedGame,setSelectedGame]=useState<GameId|'all'>('all');
  const [catalogSort,setCatalogSort]=useState<'catalog'|'title'|'game'>('catalog');
  const [featuredGame,setFeaturedGame]=useState<GameId>('omsi');
@@ -1790,8 +1791,8 @@ export default function App(){
  <LocalDiagnosticCenter inspections={inspections} available={!!inspectorAvailable} busy={inspecting!==null||discovering} onGames={()=>goto('games')}/>
  {inspectorAvailable&&<LocalInventoryLibrary inspections={inspections} busy={inspecting!==null||discovering} onOpenGames={()=>goto('games')} reference={localReference} onReference={changeLocalReference} onClear={()=>{setInspections({});setLocalReference(null);setLocalActivity([]);}}/>}
  <OmsiDependencyPreview hasLocalInventory={!!inspectorAvailable}/>
- <FixtureLibraryPreview initialContext={fixtureLibraryContext} onDiagnostic={(id,context)=>{setFixtureLibraryContext(context);setSharedFixtureSnapshot(id);goto('history');}}/>
- <FixtureOmsiCorpusPreview/>
+ <FixtureLibraryPreview initialContext={fixtureLibraryContext} onDiagnostic={(id,context)=>{setFixtureCorpusVariant(null);setFixtureLibraryContext(context);setSharedFixtureSnapshot(id);goto('history');}}/>
+ <FixtureOmsiCorpusPreview initialVariant={fixtureCorpusVariant} onDiagnostic={(id,variant)=>{setFixtureCorpusVariant(variant);setFixtureLibraryContext(null);setSharedFixtureSnapshot(id);goto('history');}}/>
  
  {favoriteMods.length>0&&<section className="library-by-game" aria-label="Resumo de favoritos por simulador">
    <div className="library-by-game-heading">

@@ -29,7 +29,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "comparison shows actual directional rule and evidence changes in both directions",
  "persisted demonstration labels migrated history as a lower bound, not live storage",
  "library opens the same selected snapshot in shared history diagnostics",
- "controlled OMSI corpus distinguishes missing and unreadable dependencies by variant"
+ "controlled OMSI corpus distinguishes missing and unreadable dependencies by variant",
+ "controlled corpus opens its own shared diagnostic and restores selected variant"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');
