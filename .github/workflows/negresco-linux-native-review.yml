@@ -278,3 +278,85 @@ jobs:
           }, separators=(",", ":")))
           require(inventory_ok and permission_checks_ok and helper_matches == 2)
           PY
+      - name: Compare custom app bytes and rebuild native launcher
+        if: ${{ !cancelled() && steps.package_identity.outcome == 'success' }}
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {lstat, readdir, readFile} from 'node:fs/promises';
+          import {join} from 'node:path';
+          import {createHash} from 'node:crypto';
+          import {listPackage, statFile, extractFile} from '@electron/asar';
+          import boundary from './scripts/m101-runtime-boundary.cjs';
+          const fail = () => { throw Error('NEGRESCO_CUSTOM_APP_CORRESPONDENCE_REFUSED'); };
+          const requireCondition = value => { if (!value) fail(); };
+          const archive = 'release/OMSI-Manager-Preview-linux-x64/resources/app.asar';
+          const st = await lstat(archive);
+          requireCondition(st.isFile() && st.size > 0 && st.size <= 536870912);
+          const previous = boundary.auditPackagedRuntime(archive);
+          const names = listPackage(archive).map(s => s.replace(/^\//, ''));
+          requireCondition(names.length <= 100000 && new Set(names).size === names.length);
+          const members = new Set(names);
+          const digest = data => createHash('sha256').update(data).digest('hex');
+          let bytes = 0;
+          async function compare(relative) {
+            requireCondition(members.has(relative));
+            const source = await lstat(relative);
+            const entry = statFile(archive, relative, false);
+            requireCondition(source.isFile() && source.size <= 67108864 &&
+              entry && !entry.link && !entry.unpacked && !entry.files &&
+              Number.isSafeInteger(entry.size) && entry.size === source.size);
+            bytes += source.size;
+            requireCondition(bytes <= 268435456);
+            const expected = await readFile(relative);
+            const packed = extractFile(archive, relative);
+            requireCondition(expected.length === source.size && packed.length === source.size &&
+              digest(expected) === digest(packed));
+          }
+          for (const name of boundary.runtime) await compare('electron/' + name);
+          const distFiles = new Set(), distDirs = new Set(['dist']);
+          const queue = ['dist'];
+          requireCondition((await lstat('dist')).isDirectory());
+          while (queue.length) {
+            const dir = queue.pop();
+            for (const name of await readdir(dir)) {
+              requireCondition(name.length > 0 && name.length <= 255 &&
+                name !== '.' && name !== '..' && !/[\x00-\x1f\x7f\\]/.test(name));
+              const relative = join(dir, name);
+              const info = await lstat(relative);
+              requireCondition(distFiles.size + distDirs.size < 4096 && relative.length <= 1024);
+              if (info.isDirectory()) { distDirs.add(relative); queue.push(relative); }
+              else if (info.isFile()) { distFiles.add(relative); await compare(relative); }
+              else fail();
+            }
+          }
+          requireCondition(distFiles.has('dist/index.html'));
+          const expectedDist = new Set([...distDirs, ...distFiles]);
+          const actualDist = names.filter(s => s === 'dist' || s.startsWith('dist/'));
+          requireCondition(actualDist.length === expectedDist.size &&
+            actualDist.every(s => expectedDist.has(s)));
+          for (const dir of distDirs) {
+            const entry = statFile(archive, dir, false);
+            requireCondition(entry && entry.files && !entry.link && !entry.unpacked);
+          }
+          assert.equal(previous.electronModulesChecked, boundary.runtime.length);
+          console.log('NEGRESCO_CUSTOM_APP_CORRESPONDENCE', JSON.stringify({
+            schema:'NEGRESCO_CUSTOM_APP_CORRESPONDENCE_V1',
+            electronModulesCompared:boundary.runtime.length,
+            electronModulesMatched:boundary.runtime.length,
+            distFilesCompared:distFiles.size, distFilesMatched:distFiles.size,
+            distInventoryMatched:true, comparedBytes:bytes,
+            existingStaticBoundaryPassed:true, sameBuildSourceComparison:true,
+            entireAsarContentsVerified:false, independentBuildVerified:false,
+            independentSignatureVerified:false, fullPackageVerified:false,
+            fullElectronSandboxCertified:false, originalGateWaived:false, operationsEnabled:false
+          }));
+          JS
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          cc -std=c11 -O2 -Wall -Wextra -Werror -fPIE -pie \
+            "$PWD/native-launcher/omsi-manager-auto.c" -o "$tmp/OMSI-Manager-Auto"
+          cmp --silent "$tmp/OMSI-Manager-Auto" release/OMSI-Manager-Preview-linux-x64/OMSI-Manager-Auto
+          printf '%s\n' 'NEGRESCO_NATIVE_LAUNCHER_REBUILD {"schema":"NEGRESCO_NATIVE_LAUNCHER_REBUILD_V1","sameRunnerCompilerRebuildMatched":true,"independentToolchainVerified":false,"independentSignatureVerified":false,"fullPackageVerified":false,"originalGateWaived":false,"operationsEnabled":false}'
