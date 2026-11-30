@@ -15,3 +15,7 @@ Exact bounded min/max envelope per channel, zoom 1–16 anchored at selection st
 ## R03.2 — non-destructive range edits
 
 Single edit per derivative from original selected bytes: trim, delete, silence, reverse, linear fade-in/out, polarity inversion with PCM16 negative rail saturation. Preserves frame pairing/rate, refuses empty output, leaves original untouched, displays separate waveform, audition and explicit browser-only download. No cumulative edits, undo stack, splice smoothing, ancillary metadata preservation, desktop save or loop optimization. Four Core tests and one browser byte-level export test; exact library coverage 29. CI pending.
+
+## R03.3 — full-file effects rack
+
+Real WAV gain, high-pass, one peaking EQ with adjustable Q, low-pass and stereo-linked compressor, plus configurable global sample-peak ceiling. Two independent causal passes through bounded scratch (4096 frames default), no full Float64 recording allocation. Existing segment preview shares settings, but its filter initial state and ceiling are selection-local and may differ from complete render. Fixed effect order; no true-peak limiter, live parameter automation, worker, plug-in or desktop export. Synchronous processing can temporarily block UI. Canonical WAV strips ancillary metadata. Three new core contracts and one browser interaction test; exact library count 30. Physical listening and CI pending.

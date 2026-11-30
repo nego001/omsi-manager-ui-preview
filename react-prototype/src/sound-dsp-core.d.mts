@@ -4,3 +4,5 @@ export function processDspSamples(input:{samples:number[];rate:number;channels:n
 export function linearDspResponse(chain:DspStage[],rate:number):readonly {hz:number;db:number}[];
 
 export function processDspBlocks(input:Parameters<typeof processDspSamples>[0]&{blockFrames:number}):ReturnType<typeof processDspSamples>;
+
+export function createDspBlockProcessor(rate:number,channels:number,settings:DspStage[]):(block:Float64Array)=>Float64Array;

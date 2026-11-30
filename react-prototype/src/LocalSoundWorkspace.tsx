@@ -1,12 +1,18 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {inspectLocalPcmWav,readLocalPcmSegment,MAX_LOCAL_WAV_BYTES,MAX_LOCAL_DSP_FRAMES,type LocalWavInfo} from './local-pcm-wav.mjs';
-import {processDspBlocks} from './sound-dsp-core.mjs';
-import {renderLocalWavGain,localWavDerivativeName,type LocalWavRender} from './local-wav-render.mjs';
+import {processDspBlocks,linearDspResponse,type DspStage} from './sound-dsp-core.mjs';
+import {localWavDerivativeName,type LocalWavRender} from './local-wav-render.mjs';
 import {localWaveform,copyLocalChannel} from './local-waveform.mjs';
 import {editLocalWav,type LocalEditOperation,type LocalWavEdit} from './local-wav-edit.mjs';
+import {renderLocalWavRack} from './local-wav-rack.mjs';
 type Source={name:string;bytes:ArrayBuffer;info:LocalWavInfo};
 export default function LocalSoundWorkspace(){
  const [source,setSource]=useState<Source|null>(null),[gain,setGain]=useState(0),[start,setStart]=useState(0),[error,setError]=useState(''),[busy,setBusy]=useState(false),[playing,setPlaying]=useState('');
+ const [hp,setHp]=useState(false),[lp,setLp]=useState(false),[eq,setEq]=useState(false),[comp,setComp]=useState(false);
+ const [hpHz,setHpHz]=useState(80),[lpHz,setLpHz]=useState(3000),[eqHz,setEqHz]=useState(1000),[eqDb,setEqDb]=useState(0),[q,setQ]=useState(1),[threshold,setThreshold]=useState(-18),[ratio,setRatio]=useState(4),[attack,setAttack]=useState(5),[release,setRelease]=useState(80),[ceiling,setCeiling]=useState(-1);
+ const maxHz=Math.min(20000,Math.floor((source?.info.rate??48000)*.45));
+ const chain:DspStage[]=[{type:'gain',db:gain}];if(hp)chain.push({type:'highpass',hz:Math.min(hpHz,maxHz),q:.707});if(eq)chain.push({type:'peaking',hz:Math.min(eqHz,maxHz),q,db:eqDb});if(lp)chain.push({type:'lowpass',hz:Math.min(lpHz,maxHz),q:.707});if(comp)chain.push({type:'compressor',thresholdDb:threshold,ratio,attackMs:attack,releaseMs:release});
+ const response=source?linearDspResponse(chain,source.info.rate):[];
  const [end,setEnd]=useState(1),[zoom,setZoom]=useState(1),[cursor,setCursor]=useState(0),[paused,setPaused]=useState(false);
  const timing=useRef<{at:number;first:number;end:number;rate:number}|null>(null);
  const resumeMode=useRef<'original'|'segment'|'whole'|'edit'>('original');
@@ -20,7 +26,7 @@ export default function LocalSoundWorkspace(){
  function stop(){timing.current=null;setPaused(false);playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;setPlaying('');}
  useEffect(()=>()=>{epoch.current++;playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;if(audio.current){void audio.current.close().catch(()=>{});audio.current=null;}},[]);
  async function select(file:File|undefined){
-  const token=++epoch.current;stop();setSource(null);setResult(null);setWhole(null);setEdit(null);setEditNote('');setOperation('trim');setExportNote('');setError('');setStart(0);setEnd(1);setZoom(1);setCursor(0);setGain(0);setBusy(false);
+  const token=++epoch.current;stop();setSource(null);setResult(null);setWhole(null);setEdit(null);setEditNote('');setOperation('trim');setExportNote('');setError('');setStart(0);setEnd(1);setZoom(1);setCursor(0);setGain(0);setHp(false);setLp(false);setEq(false);setComp(false);setHpHz(80);setLpHz(3000);setEqHz(1000);setEqDb(0);setQ(1);setThreshold(-18);setRatio(4);setAttack(5);setRelease(80);setCeiling(-1);setBusy(false);
   if(!file)return;
   if(file.size>MAX_LOCAL_WAV_BYTES||!file.name.toLowerCase().endsWith('.wav')){setError('Selecione WAV PCM16 de até 32 MiB.');return;}
   setBusy(true);
@@ -29,7 +35,7 @@ export default function LocalSoundWorkspace(){
   finally{if(token===epoch.current)setBusy(false);}
  }
  function segment(){if(!source)throw Error('no source');return readLocalPcmSegment(source.bytes,start,Math.min(MAX_LOCAL_DSP_FRAMES,end-start));}
- function process(){stop();setResult(null);setError('');try{setResult(processDspBlocks({...segment(),chain:[{type:'gain',db:gain}],ceilingDb:-1,blockFrames:1024}));}catch{setError('Não foi possível processar o trecho.');}}
+ function process(){stop();setResult(null);setError('');try{setResult(processDspBlocks({...segment(),chain,ceilingDb:ceiling,blockFrames:1024}));}catch{setError('Não foi possível processar o trecho.');}}
  useEffect(()=>{
   if(!playing)return;
   let id=0;const tick=()=>{const t=timing.current,ctx=audio.current;if(!t||!ctx)return;setCursor(Math.min(t.end,t.first+Math.floor(Math.max(0,ctx.currentTime-t.at)*t.rate)));id=requestAnimationFrame(tick);};
@@ -60,7 +66,8 @@ export default function LocalSoundWorkspace(){
    n.start();setPlaying(mode==='original'?'Original':mode==='segment'?'Processado':mode==='edit'?'Edição independente':'Cópia integral');
   }catch{if(token===playEpoch.current){stop();setError('Reprodução local indisponível.');}}
  }
- function renderWhole(){stop();setWhole(null);setExportNote('');setError('');try{if(!source)return;setWhole(renderLocalWavGain(source.bytes,gain));}catch{setError('Não foi possível processar o WAV completo.');}}
+ function invalidateRack(){stop();setResult(null);setWhole(null);setExportNote('');}
+ function renderWhole(){stop();setWhole(null);setExportNote('');setError('');try{if(!source)return;setWhole(renderLocalWavRack(source.bytes,chain,ceiling));}catch{setError('Não foi possível processar o WAV completo.');}}
  function downloadWhole(){if(!whole||!source||desktop)return;let url:string|undefined;try{url=URL.createObjectURL(new Blob([whole.bytes],{type:'audio/wav'}));const link=document.createElement('a');link.href=url;link.download=localWavDerivativeName(source.name);document.body.appendChild(link);try{link.click();}finally{link.remove();}const release=url;window.setTimeout(()=>URL.revokeObjectURL(release),10000);setExportNote('Download solicitado ao navegador. Verifique o destino antes de utilizar o arquivo.');}catch{if(url)URL.revokeObjectURL(url);setError('Não foi possível solicitar o download.');}}
  function createEdit(){stop();setEdit(null);setEditNote('');setError('');try{if(!source)return;setEdit(editLocalWav(source.bytes,operation,start,end));}catch{setError('Edição inválida. A remoção não pode deixar o áudio vazio.');}}
  function downloadEdit(){if(!edit||!source||desktop)return;let url:string|undefined;try{url=URL.createObjectURL(new Blob([edit.bytes],{type:'audio/wav'}));const link=document.createElement('a');link.href=url;link.download=localWavDerivativeName(source.name).replace('-processado.wav','-editado.wav');document.body.appendChild(link);try{link.click();}finally{link.remove();}const release=url;window.setTimeout(()=>URL.revokeObjectURL(release),10000);setEditNote('Download da edição solicitado ao navegador.');}catch{if(url)URL.revokeObjectURL(url);setError('Não foi possível solicitar o download da edição.');}}
@@ -89,6 +96,26 @@ export default function LocalSoundWorkspace(){
     <button type="button" className="btn secondary" onClick={()=>{stop();setStart(0);setEnd(source.info.frames);setCursor(0);setResult(null);}}>Selecionar WAV inteiro</button>
     <p>Processamento de prévia limitado aos primeiros {MAX_LOCAL_DSP_FRAMES} quadros da seleção; audição original pode usar a seleção inteira.</p>
     <label>Ganho local {gain} dB<input type="range" aria-label="Ganho do WAV local" min={-24} max={12} step={1} value={gain} onChange={e=>{stop();setGain(Number(e.target.value));setResult(null);setWhole(null);setExportNote('');}}/></label>
+    <fieldset><legend>Rack de efeitos profissional</legend>
+     <p>Ordem fixa: ganho → passa-altas → EQ paramétrico → passa-baixas → compressor → teto de pico global.</p>
+     <label><input type="checkbox" checked={hp} onChange={e=>{invalidateRack();setHp(e.target.checked);}}/>Ativar passa-altas</label>
+     <label>Passa-altas {Math.min(hpHz,maxHz)} Hz<input type="range" aria-label="Frequência passa-altas local" min={20} max={maxHz} value={Math.min(hpHz,maxHz)} onChange={e=>{invalidateRack();setHpHz(Number(e.target.value));}} disabled={!hp}/></label>
+     <label><input type="checkbox" checked={eq} onChange={e=>{invalidateRack();setEq(e.target.checked);}}/>Ativar EQ paramétrico</label>
+     <label>Frequência EQ {Math.min(eqHz,maxHz)} Hz<input type="range" aria-label="Frequência EQ local" min={20} max={maxHz} value={Math.min(eqHz,maxHz)} onChange={e=>{invalidateRack();setEqHz(Number(e.target.value));}} disabled={!eq}/></label>
+     <label>Ganho EQ {eqDb} dB<input type="range" aria-label="Ganho EQ local" min={-18} max={18} value={eqDb} onChange={e=>{invalidateRack();setEqDb(Number(e.target.value));}} disabled={!eq}/></label>
+     <label>Q {q}<input type="range" aria-label="Q EQ local" min={.2} max={8} step={.1} value={q} onChange={e=>{invalidateRack();setQ(Number(e.target.value));}} disabled={!eq}/></label>
+     <label><input type="checkbox" checked={lp} onChange={e=>{invalidateRack();setLp(e.target.checked);}}/>Ativar passa-baixas</label>
+     <label>Passa-baixas {Math.min(lpHz,maxHz)} Hz<input type="range" aria-label="Frequência passa-baixas local" min={20} max={maxHz} value={Math.min(lpHz,maxHz)} onChange={e=>{invalidateRack();setLpHz(Number(e.target.value));}} disabled={!lp}/></label>
+     <label><input type="checkbox" checked={comp} onChange={e=>{invalidateRack();setComp(e.target.checked);}}/>Ativar compressor</label>
+     <label>Threshold {threshold} dB<input type="range" aria-label="Threshold compressor local" min={-60} max={0} value={threshold} onChange={e=>{invalidateRack();setThreshold(Number(e.target.value));}} disabled={!comp}/></label>
+     <label>Ratio {ratio}:1<input type="range" aria-label="Ratio compressor local" min={1} max={20} value={ratio} onChange={e=>{invalidateRack();setRatio(Number(e.target.value));}} disabled={!comp}/></label>
+     <label>Attack {attack} ms<input type="range" aria-label="Attack compressor local" min={.1} max={200} step={.1} value={attack} onChange={e=>{invalidateRack();setAttack(Number(e.target.value));}} disabled={!comp}/></label>
+     <label>Release {release} ms<input type="range" aria-label="Release compressor local" min={5} max={2000} value={release} onChange={e=>{invalidateRack();setRelease(Number(e.target.value));}} disabled={!comp}/></label>
+     <label>Teto de pico {ceiling} dBFS<input type="range" aria-label="Teto de pico local" min={-24} max={0} value={ceiling} onChange={e=>{invalidateRack();setCeiling(Number(e.target.value));}}/></label>
+     <svg role="img" aria-label="Resposta linear dos efeitos locais" viewBox="0 0 640 160" width="100%" style={{background:'#101827',borderRadius:8}}>
+      <line x1="0" x2="640" y1="80" y2="80" stroke="#64748b"/><polyline points={response.map((p,i)=>`${i*5},${80-Math.max(-24,Math.min(24,p.db))*3}`).join(' ')} fill="none" stroke="#38bdf8" strokeWidth="2"/>
+     </svg><p>Resposta linear em escala logarítmica, limitada visualmente a ±24 dB; não inclui compressor nem proteção de pico.</p>
+    </fieldset>
     <button type="button" className="btn secondary" onClick={process}>Processar trecho WAV</button>
     {result&&<p data-testid="local-wav-result">Pico processado: {result.outputMetrics.peak.toFixed(4)} · RMS: {result.outputMetrics.rms.toFixed(4)}</p>}
     <button type="button" className="btn secondary" onClick={()=>void listen('original')}>Ouvir original</button>
@@ -99,7 +126,7 @@ export default function LocalSoundWorkspace(){
     <button type="button" className="btn secondary" disabled={!playing&&!paused} onClick={()=>{stop();setCursor(start);}}>Parar reprodução</button>
     {playing&&<p role="status">Reproduzindo: {playing} · volume de audição 25%</p>}
     <fieldset><legend>Processamento completo e cópia WAV</legend>
-     <p>Aplica o ganho a todos os quadros com teto global de −1 dBFS. A cópia mantém PCM16, canais e frequência; metadados adicionais e marcadores não são preservados.</p>
+     <p>Aplica o rack inteiro a todos os quadros, com teto global configurado. A cópia mantém PCM16, canais e frequência; metadados adicionais e marcadores não são preservados.</p>
      <button type="button" className="btn secondary" onClick={renderWhole}>Processar WAV completo</button>
      {whole&&<p data-testid="local-whole-result">{whole.frames} quadros · {whole.bytes.byteLength} bytes · Pico {whole.peak.toFixed(4)}</p>}
      <button type="button" className="btn secondary" disabled={!whole||desktop} onClick={downloadWhole}>Baixar cópia WAV</button>

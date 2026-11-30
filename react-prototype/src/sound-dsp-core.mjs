@@ -146,3 +146,28 @@ export function processDspBlocks(input){
  return Object.freeze({stages:Object.freeze(stages),originalMetrics,outputMetrics:measure(output),ceilingSample:ceiling,peakProtectionGain:gain,
   outputSamples:Object.freeze(Array.from(output,v=>v*32768)),operationsEnabled:false});
 }
+
+// R03.3: private causal state per pass, bounded in-place Float64 block processing.
+export function createDspBlockProcessor(rate,ch,settings){
+ if(!Number.isSafeInteger(rate)||rate<8000||rate>96000||![1,2].includes(ch))refuse();
+ const chain=validateChain(settings,rate);
+ const apply=chain.map(s=>{
+  if(s.type==='gain'){const factor=db(s.db);return b=>{for(let i=0;i<b.length;i++)b[i]*=factor;};}
+  if(s.type==='compressor'){
+   const attack=Math.exp(-1/(rate*s.attackMs/1000)),release=Math.exp(-1/(rate*s.releaseMs/1000)),threshold=db(s.thresholdDb);let g=1;
+   return b=>{for(let i=0;i<b.length;i+=ch){let peak=0;for(let c=0;c<ch;c++)peak=Math.max(peak,Math.abs(b[i+c]));const desired=peak>threshold?(peak/threshold)**(1/s.ratio-1):1;const a=desired<g?attack:release;g=a*g+(1-a)*desired;for(let c=0;c<ch;c++)b[i+c]*=g;}};
+  }
+  const [b0,b1,b2,a1,a2]=coefficients(s,rate),z1=new Float64Array(ch),z2=new Float64Array(ch);
+  return b=>{for(let i=0;i<b.length;i++){const c=i%ch,v=b[i],y=b0*v+z1[c];z1[c]=b1*v-a1*y+z2[c];z2[c]=b2*v-a2*y;b[i]=y;}};
+ });
+ let invalid=false;
+ return block=>{
+  if(invalid)refuse();
+  try{
+   if(!(block instanceof Float64Array)||block.length<ch||block.length%ch||block.length/ch>32768)refuse();
+   for(const x of block)if(!finite(x,-1,1))refuse();
+   for(const stage of apply){stage(block);for(const x of block)if(!finite(x,-1e6,1e6))refuse();}
+   return block;
+  }catch{invalid=true;refuse();}
+ };
+}
