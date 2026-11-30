@@ -712,5 +712,6 @@ test('local vehicle audio inventory scans explicitly selected WAVs and filters f
  await s.getByLabel('Filtro do inventário').selectOption('issues');await expect(table).toContainText('broken.wav');await expect(table).not.toContainText('compressor.wav');
  await s.getByLabel('Filtro do inventário').selectOption('quality');await expect(table).toContainText('engine.wav');await expect(table).not.toContainText('broken.wav');
  const row=table.getByRole('row').filter({hasText:'engine.wav'});await row.getByText('Revisar sinal',{exact:true}).click();await expect(row).toContainText('Silêncio digital');await expect(row).toContainText('RMS −∞ dBFS');
+ await s.getByLabel('Sistema sonoro sugerido').selectOption('compressor');await expect(table).toContainText('compressor.wav');await expect(table).not.toContainText('engine.wav');const comp=table.getByRole('row').filter({hasText:'compressor.wav'});await comp.getByText('Compressor',{exact:true}).click();await expect(comp).toContainText('Nome/caminho WAV');await expect(comp).toContainText('Áudio curto demais para FFT');
  await s.getByRole('button',{name:'Limpar verificação WAV'}).click();await expect(s.getByTestId('local-vehicle-inventory-summary')).toHaveCount(0);
 });

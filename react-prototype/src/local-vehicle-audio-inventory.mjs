@@ -1,4 +1,5 @@
 // R05.4A — explicit, read-only inventory of browser-selected WAV objects.
+import {createVehicleSoundHints,describeVehicleSpectrum,MAX_VEHICLE_SPECTRAL_FILES} from './local-vehicle-sound-intelligence.mjs';
 import {analyzeLocalAudioQuality} from './local-audio-quality.mjs';
 import {inspectLocalPcmWav,MAX_LOCAL_WAV_BYTES} from './local-pcm-wav.mjs';
 import {inspectLocalOmsiCfg,MAX_LOCAL_CFG_BYTES} from './local-omsi-cfg.mjs';
@@ -35,12 +36,12 @@ export async function inventoryLocalVehicleAudio(cfgName,cfgBytes,encoding,files
   const lower=l.path.toLowerCase(),related=caseRefs.get(lower)??[];related.push(l.line);caseRefs.set(lower,related);
  }
  const paths=[...entries.keys()].filter(p=>/\.wav$/i.test(p)).sort((a,b)=>Number(refs.has(b))-Number(refs.has(a))||compare(a,b));
- const rows=[],counts={};let totalWavBytes=0;
+ const rows=[],counts={},soundHints=createVehicleSoundHints(config);let totalWavBytes=0,spectralFiles=0;
  for(const p of paths){
   if(!isCurrent())fail();
   const f=entries.get(p),key=p.toLowerCase(),exact=refs.get(p)??[],related=caseRefs.get(key)??[];
   totalWavBytes+=f.size;
-  let status='verified-pcm16',audio=null,sha256=null,quality=null;
+  let status='verified-pcm16',audio=null,sha256=null,quality=null,spectrum=null;
   if(folded.get(key).length>1)status='ambiguous-case';
   else if(f.size>MAX_LOCAL_WAV_BYTES||readBytes+f.size>MAX_DEPENDENCY_READ_BYTES)status='budget-refused';
   else{
@@ -53,6 +54,7 @@ export async function inventoryLocalVehicleAudio(cfgName,cfgBytes,encoding,files
     }catch{status='invalid-or-unsupported-wav';}
     if(audio){
      quality=await analyzeLocalAudioQuality(b,isCurrent);
+     if(spectralFiles<MAX_VEHICLE_SPECTRAL_FILES){spectrum=describeVehicleSpectrum(b,quality);if(spectrum.status==='measured-sampled-windows')spectralFiles++;}
      sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
      if(!isCurrent())fail();
     }
@@ -60,9 +62,9 @@ export async function inventoryLocalVehicleAudio(cfgName,cfgBytes,encoding,files
   }
   counts[status]=(counts[status]??0)+1;
   const loops=loopRefs.get(p)??[],rateMismatchLines=audio?loops.filter(l=>l.pitch&&l.pitch.sampleRate!==audio.rate).map(l=>l.line):[];
-  rows.push(Object.freeze({path:p,bytes:f.size,status,audio,sha256,quality,loopDeclared:loops.length>0,rateMismatchLines:Object.freeze(rateMismatchLines),reference:exact.length?'exact':related.length?'case-only':'not-in-selected-cfg',lines:Object.freeze([...exact]),relatedLines:Object.freeze([...related])}));
+  rows.push(Object.freeze({path:p,bytes:f.size,status,audio,sha256,quality,spectrum,soundHints:soundHints(p),loopDeclared:loops.length>0,rateMismatchLines:Object.freeze(rateMismatchLines),reference:exact.length?'exact':related.length?'case-only':'not-in-selected-cfg',lines:Object.freeze([...exact]),relatedLines:Object.freeze([...related])}));
   onProgress(rows.length,paths.length);
  }
  if(!isCurrent())fail();
- return Object.freeze({root,entryCount:entries.size,wavCount:rows.length,totalWavBytes,readBytes,rows:Object.freeze(rows),counts:Object.freeze(counts),cfgIdentityVerified:true,sourceModified:false,simulatorCompatibilityVerified:false});
+ return Object.freeze({root,entryCount:entries.size,wavCount:rows.length,totalWavBytes,readBytes,spectralFiles,rows:Object.freeze(rows),counts:Object.freeze(counts),cfgIdentityVerified:true,sourceModified:false,simulatorCompatibilityVerified:false});
 }

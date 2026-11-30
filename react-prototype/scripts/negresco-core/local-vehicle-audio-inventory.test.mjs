@@ -19,3 +19,8 @@ test('R05.4B quality and declared loop rate use the existing single read per WAV
  x.files[0]=x.f('sound.cfg',x.cfg);const r=await inventory('sound.cfg',x.cfg,'utf-8',x.files);
  const row=r.rows.find(r=>r.path==='engine.wav');assert.equal(row.loopDeclared,true);assert.deepEqual(row.rateMismatchLines,[1]);assert.deepEqual(row.quality.warnings,['digital-silence']);assert.equal(x.reads.filter(p=>p==='engine.wav').length,1);
 });
+
+test('R05.4C inventory exposes name hints independently of audio identity and short-file spectrum',async()=>{
+ const x=fixture(),r=await inventory('sound.cfg',x.cfg,'utf-8',x.files),row=r.rows.find(r=>r.path==='engine.wav');
+ assert.deepEqual(row.soundHints.suggestions,[{role:'engine',sources:['file-path-name']}]);assert.equal(row.soundHints.acousticIdentityVerified,false);assert.equal(row.spectrum.status,'too-short');assert.equal(r.spectralFiles,0);assert.equal(x.reads.filter(p=>p==='engine.wav').length,1);
+});
