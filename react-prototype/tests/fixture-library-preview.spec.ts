@@ -515,3 +515,22 @@ test('local sound workspace displays actual waveform and selects frame aligned r
  await expect(s.getByTestId('local-wav-result')).toContainText('Pico processado: 0.0000');
  await expect(s.getByRole('button',{name:'Pausar reprodução'})).toBeDisabled();
 });
+
+test('local sound workspace creates and auditions independent range edits without changing the original',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByText('Trabalhar com áudio real',{exact:true}).click();
+ const b=Buffer.alloc(52);b.write('RIFF');b.writeUInt32LE(44,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(8,40);[100,200,300,400].forEach((n,i)=>b.writeInt16LE(n,44+i*2));
+ await s.locator('input[type=file]').setInputFiles({name:'motor.wav',mimeType:'audio/wav',buffer:b});
+ await s.getByRole('slider',{name:'Início do trecho WAV'}).fill('1');await s.getByRole('slider',{name:'Fim do trecho WAV'}).fill('3');
+ await s.getByRole('button',{name:'Gerar edição WAV'}).click();
+ await expect(s.getByTestId('local-edit-result')).toContainText('2 quadros');
+ await expect(s.getByRole('img',{name:'Forma de onda da edição WAV'})).toBeVisible();
+ await expect(s.getByRole('button',{name:'Ouvir edição WAV'})).toBeEnabled();
+ const pending=page.waitForEvent('download');await s.getByRole('button',{name:'Baixar edição WAV'}).click();const download=await pending;
+ expect(download.suggestedFilename()).toBe('negresco-motor-editado.wav');
+ const stream=await download.createReadStream();const chunks:Buffer[]=[];for await(const chunk of stream)chunks.push(Buffer.from(chunk));const out=Buffer.concat(chunks);
+ expect(out.length).toBe(48);expect(out.readInt16LE(44)).toBe(200);expect(out.readInt16LE(46)).toBe(300);
+ await expect(s.getByTestId('local-wav-info')).toContainText('4 quadros');
+ await s.getByRole('button',{name:'Descartar edição'}).click();await expect(s.getByTestId('local-edit-result')).toHaveCount(0);
+});

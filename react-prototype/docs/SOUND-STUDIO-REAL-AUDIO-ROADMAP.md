@@ -11,3 +11,7 @@ Whole selected PCM16 WAV (32 MiB source cap) processed with two passes: sample p
 ## R03.1 — waveform and transport
 
 Exact bounded min/max envelope per channel, zoom 1–16 anchored at selection start, frame-aligned selection, entire source/whole derivative selected-range audition, bounded segment DSP, cursor from AudioContext time, stop/pause/resume by recreating buffer at frame cursor. No loop, scrubbing while playing, timeline editing, asynchronous worker or physical listening verification yet. Full selection audio buffer may require up to twice PCM payload in Float32; original 32 MiB cap remains. Three Core tests and one browser range interaction test (28 exact library tests). Existing desktop save guard unchanged.
+
+## R03.2 — non-destructive range edits
+
+Single edit per derivative from original selected bytes: trim, delete, silence, reverse, linear fade-in/out, polarity inversion with PCM16 negative rail saturation. Preserves frame pairing/rate, refuses empty output, leaves original untouched, displays separate waveform, audition and explicit browser-only download. No cumulative edits, undo stack, splice smoothing, ancillary metadata preservation, desktop save or loop optimization. Four Core tests and one browser byte-level export test; exact library coverage 29. CI pending.
