@@ -61,7 +61,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "local OMSI dependency resolver verifies selected folder CFG identity and matched WAV bytes",
  "local OMSI RPM designer evaluates verified loop layers and blocks conditional audition",
  "local OMSI configuration editor drafts numeric layer changes and preserves opaque original text",
- "local OMSI event bench evaluates manual trigger conditions and prepares verified one shot WAVs"
+ "local OMSI event bench evaluates manual trigger conditions and prepares verified one shot WAVs",
+ "local OMSI export preserves legacy bytes and downloads independent verified candidate and backup"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');

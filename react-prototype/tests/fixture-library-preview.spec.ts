@@ -678,3 +678,18 @@ test('local OMSI event bench evaluates manual trigger conditions and prepares ve
  await s.getByLabel('Variável evento power',{exact:true}).fill('1');await s.getByRole('button',{name:'Preparar evento WAV'}).click();await expect(s.getByTestId('local-event-prepared')).toHaveText('1 WAV(s) preparado(s)');
  await expect(s.getByRole('button',{name:'Disparar evento sonoro'})).toBeEnabled();await s.getByLabel('Variável evento power',{exact:true}).fill('0');await expect(s.getByRole('button',{name:'Disparar evento sonoro'})).toBeDisabled();
 });
+
+test('local OMSI export preserves legacy bytes and downloads independent verified candidate and backup',async({page})=>{
+ await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Sound Studio',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByRole('button',{name:'Projeto OMSI',exact:true}).click();await s.getByText('Trabalhar com áudio real',{exact:true}).click();await s.getByText('Inspecionar sound.cfg real',{exact:true}).click();
+ const source=Buffer.concat([Buffer.from('[sound]\r\n'),Buffer.from([233]),Buffer.from('.wav\r\n1\r\n')]);
+ await s.getByLabel('Selecionar configuração OMSI',{exact:true}).setInputFiles({name:'sound.cfg',mimeType:'application/octet-stream',buffer:source});
+ await s.getByText('Editar volume, pitch e condições',{exact:true}).click();await s.getByLabel('Parâmetro CFG linha 3',{exact:true}).fill('0.5');await s.getByRole('button',{name:'Gerar rascunho CFG'}).click();
+ await s.getByRole('button',{name:'Preparar pacote CFG verificado'}).click();await expect(s.getByTestId('local-omsi-export-summary')).toContainText('1 alteração(ões)');
+ await expect(s.getByRole('button',{name:'Baixar CFG candidato'})).toBeDisabled();
+ const backupPromise=page.waitForEvent('download');await s.getByRole('button',{name:'Baixar backup CFG original'}).click();const backup=await backupPromise;expect(backup.suggestedFilename()).toBe('negresco-sound-original-backup.cfg');const read=async(d:typeof backup)=>{const stream=await d.createReadStream();if(!stream)throw Error('download stream');const chunks:Buffer[]=[];for await(const chunk of stream)chunks.push(Buffer.from(chunk));return Buffer.concat(chunks);};expect(await read(backup)).toEqual(source);
+ await s.getByLabel('Verificar backup CFG',{exact:true}).setInputFiles({name:'backup.cfg',mimeType:'application/octet-stream',buffer:source});await expect(s.getByText('Backup confere com o SHA-256 do original.',{exact:true})).toBeVisible();
+ await s.getByRole('checkbox',{name:'Conferi a cópia de segurança e autorizo baixar somente o CFG candidato'}).check();
+ const candidatePromise=page.waitForEvent('download');await s.getByRole('button',{name:'Baixar CFG candidato'}).click();const candidate=await candidatePromise;expect(candidate.suggestedFilename()).toBe('negresco-sound-edited.cfg');expect(await read(candidate)).toEqual(Buffer.concat([Buffer.from('[sound]\r\n'),Buffer.from([233]),Buffer.from('.wav\r\n0.5\r\n')]));
+ await expect(s.getByRole('button',{name:'Salvar no jogo (bloqueado)'})).toBeDisabled();
+});

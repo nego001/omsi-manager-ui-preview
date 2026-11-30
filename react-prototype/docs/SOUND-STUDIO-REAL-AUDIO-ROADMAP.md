@@ -55,3 +55,7 @@ Existing recognized numeric fields only: volume, declared sample rate, pitch ref
 ## R04.5 — manual vehicle event bench
 
 Verified selected [sound]/[trigger] one-shots only; explicit typed variable inputs, conservative local AND condition policy (not claimed OMSI trigger precedence), blocked/unresolved layers prevent partial audition. No assumed event names; unknown directives block; spatial tags ignored. Separate prepare and explicit Web Audio one-shot playback, revalidated CFG and chosen WAV bytes, max four active layers/16 MiB, combined monitor gain ≤0.25. Shared stop with RPM/other audio modes. No scripts, automatic vehicle event scheduling, loopsound trigger playback, file writes or physical QA. Three Core and one browser preparation contract; exact library count 39. CI pending.
+
+## R04.6 — controlled CFG copy export and recovery verification
+
+Revalidates numeric draft and patches ASCII numeric tokens directly in original byte spans; retains BOM, original encoding, line separators and untouched bytes. Reparse candidate and compare complete decoded draft, line count and reference identity. Independent exact backup and candidate with SHA-256, explicit backup download request and user confirmation before candidate download. Verify reselected backup by original digest. Browser-only copies; no game installation writes, no automatic rollback, no assertion that download was saved or that candidate runs in OMSI. Desktop download gate unchanged. Three Core and one browser byte-level download contract; exact library count 40. Physical QA pending.
