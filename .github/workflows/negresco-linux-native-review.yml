@@ -1,0 +1,53 @@
+name: Negresco focused packaged Linux qualification
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - '.github/workflows/negresco-linux-native-review.yml'
+      - 'react-prototype/scripts/electron-renderer-*.mjs'
+      - 'react-prototype/scripts/portable-linux-smoke.mjs'
+      - 'react-prototype/scripts/electron-build-identity*.mjs'
+      - 'react-prototype/scripts/package-linux.mjs'
+      - 'react-prototype/electron/**'
+      - 'react-prototype/package.json'
+      - 'react-prototype/package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: negresco-native-review-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  packaged-native:
+    if: github.ref == 'refs/heads/feat/f4-negresco-runtime-integration'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: react-prototype
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build existing read-only preview
+        run: npm run build
+      - name: Generate disposable fixture evidence
+        run: |
+          set -euo pipefail
+          python3 -I -S -B scripts/emit_controlled_ci_fd_evidence.py > scripts/ci-disposable-fd-evidence.json
+          test -s scripts/ci-disposable-fd-evidence.json
+      - name: Install existing GUI test dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Build exact Linux x64 unsigned package
+        run: npm run package:linux
+      - name: Verify existing package identity
+        run: node scripts/electron-build-identity-ci.mjs
+      - name: Run original strict packaged smoke (no waiver)
+        timeout-minutes: 5
+        run: xvfb-run -a npm run test:portable:linux
