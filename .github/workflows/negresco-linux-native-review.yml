@@ -116,4 +116,78 @@ jobs:
               "fullElectronSandboxCertified":False, "originalGateWaived":False,
               "operationsEnabled":False
           }, separators=(",", ":")))
+          # F4.09A.11: reuse the already hash-verified archive; compare all
+          # inherited regular release files, not just selected libraries.
+          import stat
+          package_root = packaged.parent
+          require(package_root.is_dir() and not package_root.is_symlink())
+          inherited, matches, missing, changed, unsafe = 0, 0, [], [], []
+          replaced_default = False
+          total = 0
+          seen = set()
+          with zipfile.ZipFile(archive) as z:
+              require(len(z.infolist()) <= 2048)
+              for info in z.infolist():
+                  name = info.filename
+                  parts = name.rstrip("/").split("/")
+                  require(0 < len(name) <= 256 and len(parts) <= 12 and
+                          all(part not in ("", ".", "..") and "\\" not in part and
+                              all(32 <= ord(ch) < 127 for ch in part) for part in parts))
+                  require(name not in seen)
+                  seen.add(name)
+                  kind = stat.S_IFMT(info.external_attr >> 16)
+                  if info.is_dir():
+                      require(kind in (0, stat.S_IFDIR))
+                      continue
+                  require(kind in (0, stat.S_IFREG) and not info.flag_bits & 1)
+                  require(0 <= info.file_size <= 1073741824)
+                  total += info.file_size
+                  require(total <= 2147483648)
+                  if name == "resources/default_app.asar":
+                      replaced_default = True
+                      continue
+                  inherited += 1
+                  relative = "OMSI-Manager-Preview" if name == "electron" else name
+                  target = package_root
+                  try:
+                      for i, part in enumerate(relative.split("/")):
+                          target = target / part
+                          st = target.lstat()
+                          if i < len(relative.split("/")) - 1:
+                              if not stat.S_ISDIR(st.st_mode):
+                                  raise ValueError()
+                          elif not stat.S_ISREG(st.st_mode):
+                              raise ValueError()
+                  except FileNotFoundError:
+                      missing.append(name)
+                      continue
+                  except (OSError, ValueError):
+                      unsafe.append(name)
+                      continue
+                  if st.st_size != info.file_size:
+                      changed.append(name)
+                      continue
+                  with z.open(info) as source, target.open("rb") as actual:
+                      if digest(source, info.file_size) != digest(actual, info.file_size):
+                          changed.append(name)
+                          continue
+                  matches += 1
+          require(inherited > 1 and inherited == matches + len(missing) + len(changed) + len(unsafe))
+          default_absent = not (package_root / "resources/default_app.asar").exists() and not (package_root / "resources/default_app.asar").is_symlink()
+          app = package_root / "resources/app.asar"
+          app_present = (package_root / "resources").is_dir() and not (package_root / "resources").is_symlink() and app.is_file() and not app.is_symlink()
+          complete = inherited == matches and default_absent and app_present
+          print("NEGRESCO_INHERITED_RUNTIME_CORRESPONDENCE", json.dumps({
+              "schema":"NEGRESCO_INHERITED_RUNTIME_CORRESPONDENCE_V1",
+              "releaseFilesCompared":inherited, "matched":matches,
+              "missing":len(missing), "changed":len(changed), "unsafe":len(unsafe),
+              "missingOfficialMembers":missing[:20], "changedOfficialMembers":changed[:20],
+              "unsafeOfficialMembers":unsafe[:20], "defaultAppExcluded":replaced_default,
+              "defaultAppAbsent":default_absent, "customAppArchivePresent":app_present,
+              "allInheritedRegularFilesMatched":complete,
+              "addedFileInventoryVerified":False, "filePermissionsVerified":False,
+              "fullPackageVerified":False, "independentSignatureVerified":False,
+              "originalGateWaived":False, "operationsEnabled":False
+          }, separators=(",", ":")))
+          require(complete)
           PY
