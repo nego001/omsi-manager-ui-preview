@@ -6,6 +6,7 @@ import {localWaveform,copyLocalChannel} from './local-waveform.mjs';
 import {editLocalWav,type LocalEditOperation,type LocalWavEdit} from './local-wav-edit.mjs';
 import {renderLocalWavRack} from './local-wav-rack.mjs';
 import LocalSpectrumPanel from './LocalSpectrumPanel';
+import LocalMultitrack from './LocalMultitrack';
 type Source={name:string;bytes:ArrayBuffer;info:LocalWavInfo};
 export default function LocalSoundWorkspace(){
  const [source,setSource]=useState<Source|null>(null),[gain,setGain]=useState(0),[start,setStart]=useState(0),[error,setError]=useState(''),[busy,setBusy]=useState(false),[playing,setPlaying]=useState('');
@@ -24,7 +25,8 @@ export default function LocalSoundWorkspace(){
  const [whole,setWhole]=useState<LocalWavRender|null>(null),[exportNote,setExportNote]=useState('');
  const desktop=Boolean(window.omsiPreview)||/Electron\//i.test(navigator.userAgent);
  const epoch=useRef(0),audio=useRef<AudioContext|null>(null),node=useRef<AudioBufferSourceNode|null>(null),playEpoch=useRef(0),monitor=useRef<GainNode|null>(null);
- function stop(){timing.current=null;setPaused(false);playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;setPlaying('');}
+ const mixStop=useRef<()=>void>(()=>{});
+ function stop(){mixStop.current();timing.current=null;setPaused(false);playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;setPlaying('');}
  useEffect(()=>()=>{epoch.current++;playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;if(audio.current){void audio.current.close().catch(()=>{});audio.current=null;}},[]);
  async function select(file:File|undefined){
   const token=++epoch.current;stop();setSource(null);setResult(null);setWhole(null);setEdit(null);setEditNote('');setOperation('trim');setExportNote('');setError('');setStart(0);setEnd(1);setZoom(1);setCursor(0);setGain(0);setHp(false);setLp(false);setEq(false);setComp(false);setHpHz(80);setLpHz(3000);setEqHz(1000);setEqDb(0);setQ(1);setThreshold(-18);setRatio(4);setAttack(5);setRelease(80);setCeiling(-1);setBusy(false);
@@ -153,6 +155,7 @@ export default function LocalSoundWorkspace(){
     </fieldset>
     <button type="button" className="btn secondary" onClick={clear}>Fechar arquivo WAV</button>
    </>}
+   <LocalMultitrack desktop={desktop} beforeListen={stop} stopRef={mixStop}/>
    <button type="button" className="btn secondary" disabled>Salvar no jogo (bloqueado)</button>
    <p>PCM16 RIFF/WAVE mono ou estéreo, 8–96 kHz, até 32 MiB. Sem MP3, plugins ou gravação direta no jogo. Download da cópia disponível apenas no navegador.</p>
   </details>

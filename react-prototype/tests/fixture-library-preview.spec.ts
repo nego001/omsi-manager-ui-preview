@@ -562,3 +562,17 @@ test('local spectrum compares imported and processed WAV frequencies and measure
  await expect(s.getByTestId('local-spectrum-processed-dominant')).toHaveCount(0);
  await s.getByRole('slider',{name:'Fim do trecho WAV'}).fill('100');await expect(s.getByText('Seleção curta demais para FFT de 1024 pontos.')).toBeVisible();
 });
+
+test('local multitrack mixes independent WAV files and exports a stereo derivative',async({page})=>{
+ await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByText('Trabalhar com áudio real',{exact:true}).click();await s.getByText('Abrir sessão multitrack',{exact:true}).click();
+ function wav(values:number[]){const b=Buffer.alloc(44+values.length*2);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(values.length*2,40);values.forEach((x,i)=>b.writeInt16LE(x,44+i*2));return b;}
+ await s.getByLabel('Adicionar trilhas WAV').setInputFiles([{name:'motor.wav',mimeType:'audio/wav',buffer:wav([1000,2000])},{name:'turbo.wav',mimeType:'audio/wav',buffer:wav([3000,4000])}]);
+ await expect(s.getByTestId('local-mix-count')).toHaveText('2 trilha(s)');
+ await s.getByRole('slider',{name:'Pan trilha 1'}).fill('-1');await s.getByRole('slider',{name:'Pan trilha 2'}).fill('1');await s.getByRole('spinbutton',{name:'Deslocamento trilha 2'}).fill('1');
+ await s.getByRole('button',{name:'Gerar mixagem WAV'}).click();await expect(s.getByTestId('local-mix-result')).toContainText('3 quadros · 2 ativa(s)');
+ const pending=page.waitForEvent('download');await s.getByRole('button',{name:'Baixar mixagem WAV'}).click();const download=await pending;expect(download.suggestedFilename()).toBe('negresco-mixagem.wav');
+ const stream=await download.createReadStream();const chunks:Buffer[]=[];for await(const chunk of stream)chunks.push(Buffer.from(chunk));const out=Buffer.concat(chunks);expect(Array.from({length:6},(_,i)=>out.readInt16LE(44+2*i))).toEqual([1000,0,2000,3000,0,4000]);
+ await s.getByRole('checkbox',{name:'Mute trilha 2'}).check();await expect(s.getByRole('button',{name:'Baixar mixagem WAV'})).toBeDisabled();
+ await s.getByRole('button',{name:'Gerar mixagem WAV'}).click();await expect(s.getByTestId('local-mix-result')).toContainText('1 ativa(s)');
+});
