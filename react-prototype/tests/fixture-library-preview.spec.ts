@@ -38,3 +38,21 @@ test('fixture library preview preserves group uncertainty and page boundaries',a
  await expect(previous).toBeDisabled();await expect(next).toBeDisabled();
  await expect(lab.getByRole('button')).toHaveCount(3);
 });
+
+test('details show both synthetic analyses without resolving their disagreement',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Biblioteca',exact:true}).click();
+ const lab=page.getByRole('region',{name:'Biblioteca inteligente fictícia'});
+ await lab.getByText('Explorar análises de demonstração',{exact:true}).click();
+ await lab.getByRole('combobox',{name:'Estado da análise'}).selectOption('multiple-snapshots');
+ await lab.getByText('Ver detalhes da fonte fictícia dddddddd',{exact:true}).click();
+ const details=lab.getByRole('region',{name:'Detalhes fictícios dddddddd'});
+ await expect(details.getByRole('article')).toHaveCount(2);
+ await expect(details.getByText('Nenhuma foi escolhida como definitiva.',{exact:false})).toBeVisible();
+ await expect(details.getByText('Triagem fictícia recusada',{exact:false})).toBeVisible();
+ await expect(details.getByText('Triagem fictícia aprovada',{exact:false})).toBeVisible();
+ await expect(details.getByText('Compatibilidade desconhecida · instalação não verificada.')).toHaveCount(2);
+ await expect(details.getByRole('button')).toHaveCount(0);
+ await lab.getByRole('combobox',{name:'Jogo candidato'}).selectOption('omsi');
+ await expect(details).toHaveCount(0);
+});
