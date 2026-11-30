@@ -117,4 +117,23 @@ test('library opens the same selected snapshot in shared history diagnostics',as
  await expect(diagnostic.getByText('Estrutura · Regra 2.0.0 · Completa',{exact:true})).toBeVisible();
  await diagnostic.getByRole('button',{name:'Voltar à Biblioteca Inteligente'}).click();
  await expect(lab).toBeVisible();
+ await expect(lab.getByRole('combobox',{name:'Estado da análise'})).toHaveValue('multiple-snapshots');
+ await expect(lab.getByRole('region',{name:'Detalhes fictícios dddddddd'})).toBeVisible();
+});
+
+test('controlled OMSI corpus distinguishes missing and unreadable dependencies by variant',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const corpus=page.getByRole('region',{name:'Corpus OMSI de dependências'});
+ await corpus.getByText('Consultar dependências calculadas',{exact:true}).click();
+ await expect(corpus.getByRole('status')).toHaveText('2 referências não resolvidas · 1 arquivos ilegíveis ou não suportados');
+ await corpus.getByRole('combobox',{name:'Variante do corpus'}).selectOption('a.bus');
+ await expect(corpus.getByRole('status')).toHaveText('1 referências não resolvidas · 1 arquivos ilegíveis ou não suportados');
+ await expect(corpus.getByText('body.o3d',{exact:true})).toBeVisible();
+ await expect(corpus.getByText('other.wav',{exact:true})).toHaveCount(0);
+ await corpus.getByRole('combobox',{name:'Variante do corpus'}).selectOption('b.bus');
+ await expect(corpus.getByRole('status')).toHaveText('2 referências não resolvidas · 0 arquivos ilegíveis ou não suportados');
+ await expect(corpus.getByText('other.wav',{exact:true})).toBeVisible();
+ await expect(corpus.getByText('Sound/engine.wav',{exact:false})).toHaveCount(0);
+ await expect(corpus).toHaveAttribute('data-operations-enabled','false');
 });

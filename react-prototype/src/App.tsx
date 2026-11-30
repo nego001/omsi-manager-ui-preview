@@ -48,7 +48,8 @@ import {appendLocalActivity,type LocalActivity,type LocalActivityAction} from '.
 import {LocalSessionActivity} from './LocalSessionActivity';
 import {LocalDiagnosticCenter} from './LocalDiagnosticCenter';
 import {LocalInventoryLibrary} from './LocalInventoryLibrary';
-import FixtureLibraryPreview from './FixtureLibraryPreview';
+import FixtureLibraryPreview,{type FixtureLibraryContext} from './FixtureLibraryPreview';
+import FixtureOmsiCorpusPreview from './FixtureOmsiCorpusPreview';
 import SharedFixtureDiagnostic from './SharedFixtureDiagnostic';
 import {OmsiDependencyPreview} from './OmsiDependencyPreview';
 import {approvedArt,approvedArtComplete} from './negresco-art';
@@ -163,6 +164,7 @@ function DeclaredSearchEvidence({mod,query}:{mod:Mod;query:string}){
 export default function App(){
  const [screen,setScreen]=useState<Screen>('home');
  const [sharedFixtureSnapshot,setSharedFixtureSnapshot]=useState<string|null>(null);
+ const [fixtureLibraryContext,setFixtureLibraryContext]=useState<FixtureLibraryContext|null>(null);
  const [selectedGame,setSelectedGame]=useState<GameId|'all'>('all');
  const [catalogSort,setCatalogSort]=useState<'catalog'|'title'|'game'>('catalog');
  const [featuredGame,setFeaturedGame]=useState<GameId>('omsi');
@@ -1788,7 +1790,8 @@ export default function App(){
  <LocalDiagnosticCenter inspections={inspections} available={!!inspectorAvailable} busy={inspecting!==null||discovering} onGames={()=>goto('games')}/>
  {inspectorAvailable&&<LocalInventoryLibrary inspections={inspections} busy={inspecting!==null||discovering} onOpenGames={()=>goto('games')} reference={localReference} onReference={changeLocalReference} onClear={()=>{setInspections({});setLocalReference(null);setLocalActivity([]);}}/>}
  <OmsiDependencyPreview hasLocalInventory={!!inspectorAvailable}/>
- <FixtureLibraryPreview onDiagnostic={id=>{setSharedFixtureSnapshot(id);goto('history');}}/>
+ <FixtureLibraryPreview initialContext={fixtureLibraryContext} onDiagnostic={(id,context)=>{setFixtureLibraryContext(context);setSharedFixtureSnapshot(id);goto('history');}}/>
+ <FixtureOmsiCorpusPreview/>
  
  {favoriteMods.length>0&&<section className="library-by-game" aria-label="Resumo de favoritos por simulador">
    <div className="library-by-game-heading">

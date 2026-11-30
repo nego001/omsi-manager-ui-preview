@@ -37,16 +37,19 @@ function SnapshotComparison({sourceDigest}:{sourceDigest:string}){
   </section>
  </details>;
 }
-export default function FixtureLibraryPreview({onDiagnostic}:{onDiagnostic:(snapshotId:string)=>void}){
- const [game,setGame]=useState<keyof typeof games>('all');
- const [status,setStatus]=useState<keyof typeof states>('all');
- const [page,setPage]=useState(0);
+export type FixtureLibraryContext={game:keyof typeof games;status:keyof typeof states;page:number;sourceDigest:string};
+export default function FixtureLibraryPreview({onDiagnostic,initialContext}:{onDiagnostic:(snapshotId:string,context:FixtureLibraryContext)=>void;initialContext:FixtureLibraryContext|null}){
+ const [game,setGame]=useState<keyof typeof games>(initialContext?.game??'all');
+ const [status,setStatus]=useState<keyof typeof states>(initialContext?.status??'all');
+ const [page,setPage]=useState(initialContext?.page??0);
+ const [expanded,setExpanded]=useState(initialContext!==null);
+ const [openSources,setOpenSources]=useState<string[]>(initialContext?[initialContext.sourceDigest]:[]);
  const pages=projection.views[game+':'+status];
  const current=pages[page];
  return <section className="library-by-game" role="region" aria-label="Biblioteca inteligente fictícia" data-real-reads="false" data-operations-enabled="false">
   <div className="library-by-game-heading"><strong><Search size={16} aria-hidden="true"/> Biblioteca inteligente · laboratório</strong>
    <span>Snapshots fictícios recuperados de um SQLite descartável durante a geração da demonstração. Não representam mods encontrados no computador.</span></div>
-  <details><summary>Explorar análises de demonstração</summary>
+  <details open={expanded} onToggle={e=>setExpanded(e.currentTarget.open)}><summary>Explorar análises de demonstração</summary>
    <p data-testid="fixture-library-storage">SQLite V{projection.history.schemaVersion} · {projection.history.snapshotCount} snapshots · {projection.history.recordedOccurrences} ocorrências registradas</p>
    {!projection.history.historyComplete&&<p>Parte do histórico migrado está incompleta. As contagens registradas são limites inferiores nessas fontes.</p>}
    <p>O banco de demonstração foi descartado antes de entregar os dados à interface. Não há banco ativo no aplicativo.</p>
@@ -61,7 +64,7 @@ export default function FixtureLibraryPreview({onDiagnostic}:{onDiagnostic:(snap
    {current.entries.length===0?<p>Nenhuma análise fictícia corresponde aos filtros.</p>:<ul>{current.entries.map(entry=><li key={entry.sourceDigest}>
     <strong>Fonte fictícia {entry.sourceDigest.slice(0,8)}</strong> — {states[entry.status]} · {entry.gameCandidate?games[entry.gameCandidate]:'Jogo não determinado'} · {entry.analysisCount} análises distintas · {entry.occurrences} ocorrências
     {!entry.historyComplete&&<p>Histórico migrado incompleto desta fonte.</p>}
-    <details>
+    <details open={openSources.includes(entry.sourceDigest)} onToggle={e=>{const open=e.currentTarget.open;setOpenSources(prev=>open?(prev.includes(entry.sourceDigest)?prev:[...prev,entry.sourceDigest]):prev.filter(id=>id!==entry.sourceDigest));}}>
      <summary>Ver detalhes da fonte fictícia {entry.sourceDigest.slice(0,8)}</summary>
      <section aria-label={'Detalhes fictícios '+entry.sourceDigest.slice(0,8)}>
       {entry.status==='multiple-snapshots'&&<p>Há análises diferentes para a mesma identidade declarada. Nenhuma foi escolhida como definitiva.</p>}
@@ -76,7 +79,7 @@ export default function FixtureLibraryPreview({onDiagnostic}:{onDiagnostic:(snap
        </li>)}</ul>
        {analysis.missingModules.length>0&&<p>Módulos ausentes: {analysis.missingModules.map(id=>moduleLabels[id]??id).join(', ')}</p>}
        <p>Compatibilidade desconhecida · instalação não verificada.</p>
-       <button type="button" className="btn secondary" onClick={()=>onDiagnostic(analysis.snapshotId)}>Consultar diagnóstico deste snapshot</button>
+       <button type="button" className="btn secondary" onClick={()=>onDiagnostic(analysis.snapshotId,{game,status,page,sourceDigest:entry.sourceDigest})}>Consultar diagnóstico deste snapshot</button>
       </article>)}
       {projection.comparisons[entry.sourceDigest]&&<SnapshotComparison key={entry.sourceDigest} sourceDigest={entry.sourceDigest}/>}
      </section>

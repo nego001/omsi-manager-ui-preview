@@ -1,6 +1,7 @@
 // Build/dev server only: project fixed synthetic snapshots into browser-safe data.
 import {compareFixtureSnapshots} from './negresco-core/fixture-snapshot-comparison.mjs';
 import {createFixtureDatabaseLab} from './negresco-core/database.mjs';
+import {buildFixtureOmsiCorpus} from './fixture-omsi-corpus.mjs';
 import {MODULES,projectFixtureSnapshot} from './negresco-core/snapshot.mjs';
 const fixture=(sourceDigest,game,gate='fixture-pass')=>({scope:'synthetic-fixture',sourceDigest,gate,
  observations:MODULES.map(moduleId=>({moduleId,ruleVersion:'1.0.0',sourceDigest,state:'complete',
@@ -76,6 +77,6 @@ export function buildFixtureLibraryPreview(){
     changedModuleCount:c.changedModuleCount,modules:c.modules,comparisonDigest:c.comparisonDigest};
   });
  }
- return {scope:'synthetic-fixture',operationsEnabled:false,history,views,details,comparisons,diagnostics};
+ return {scope:'synthetic-fixture',operationsEnabled:false,history,views,details,comparisons,diagnostics,omsiCorpus:buildFixtureOmsiCorpus()};
  }finally{db.dispose();}
 }
