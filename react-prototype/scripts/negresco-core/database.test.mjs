@@ -164,12 +164,13 @@ test('persisted library pagination refuses stale occurrence index and invalid qu
  assert.throws(()=>d.queryLibrary(libraryQuery({operationsEnabled:true})),refuse);
  assert.ok(Object.isFrozen(first)&&Object.isFrozen(first.entries)&&Object.isFrozen(first.entries[0]));
 });
-test('persisted query refuses over-budget collections without truncating or modifying storage',t=>{
+test('persisted weighted query covers more than 128 recorded occurrences without truncation',t=>{
  const d=lab(t);d.open(3);
  for(let i=0;i<4;i++)d.putBatch(Array(32).fill(fixture()));
  assert.equal(d.queryLibrary(libraryQuery()).recordedOccurrences,128);
  d.putBatch([fixture('b'.repeat(64))]);
- assert.throws(()=>d.queryLibrary(libraryQuery()),refuse);
+ const r=d.queryLibrary(libraryQuery());assert.equal(r.recordedOccurrences,129);
+ assert.equal(r.sourceCount,2);assert.equal(r.entries[0].occurrences,128);assert.equal(r.entries[1].occurrences,1);
  assert.equal(d.status().snapshotCount,2);assert.equal(d.historyBySource(hash).recordedOccurrences,128);
 });
 test('persisted query is unavailable on old schemas and closed or disposed lab',t=>{
@@ -177,4 +178,17 @@ test('persisted query is unavailable on old schemas and closed or disposed lab',
  d.close();assert.throws(()=>d.queryLibrary(libraryQuery()),refuse);
  d.open(3);const r=d.queryLibrary(libraryQuery());assert.equal(r.sourceCount,0);assert.equal(r.recordedOccurrences,0);
  d.dispose();assert.throws(()=>d.queryLibrary(libraryQuery()),refuse);
+});
+
+test('persisted weighted query reaches all 256 stored snapshots with stable pagination',t=>{
+ const d=lab(t);d.open(3);
+ for(let start=0;start<256;start+=32)d.putBatch(Array.from({length:32},(_,i)=>fixture((start+i).toString(16).padStart(64,'0'))));
+ const seen=[];let offset=0,expectedIndexDigest=null;
+ do{
+  const page=d.queryLibrary(libraryQuery({offset,expectedIndexDigest}));
+  assert.equal(page.sourceCount,256);assert.equal(page.recordedOccurrences,256);
+  seen.push(...page.entries.map(e=>e.sourceDigest));offset=page.nextOffset;expectedIndexDigest=page.indexDigest;
+ }while(offset!==null);
+ assert.equal(seen.length,256);assert.equal(new Set(seen).size,256);
+ assert.deepEqual(seen,[...seen].sort());assert.equal(d.status().snapshotCount,256);
 });
