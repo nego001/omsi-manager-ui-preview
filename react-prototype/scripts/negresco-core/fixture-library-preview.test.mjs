@@ -92,3 +92,18 @@ test('SCS corpus preserves shared-format uncertainty and exact diagnostic identi
  assert.deepEqual(c.findings.find(x=>x.code==='MATCHED_UNREADABLE_TARGET').affectedRoots,['def/a.sui']);
  assert.equal(c.operationsEnabled,false);assert.equal(c.sourceAuthenticityVerified,false);
 });
+
+test('review plans bind exact corpus report and snapshot identities without executable actions',()=>{
+ const r=buildFixtureLibraryPreview();
+ assert.equal(Object.keys(r.reviewPlans).length,2);
+ for(const c of [r.omsiCorpus,r.scsCorpus]){
+  const p=r.reviewPlans[c.diagnostic.snapshotId];
+  assert.equal(p.snapshotId,c.diagnostic.snapshotId);assert.equal(p.sourceDigest,c.diagnostic.sourceDigest);
+  assert.equal(p.reportDigest,c.analysisDigest??c.evidenceDigest);assert.equal(p.sourceProjectionDigest,c.projectionDigest);
+  assert.equal(p.steps[0].code,'missing');
+  assert.ok(p.steps.every(s=>s.manualReviewOnly&&!s.executable&&s.evidenceIds.length>0));
+  for(const key of ['targetSelected','workspaceCreated','backupVerified','rollbackVerified','consentGranted','planAvailable','realWritesPerformed','operationsEnabled'])assert.equal(p[key],false);
+  assert.ok(Object.isFrozen(p)&&Object.isFrozen(p.steps)&&Object.isFrozen(p.steps[0].evidenceIds));
+ }
+ assert.deepEqual(buildFixtureLibraryPreview().reviewPlans,r.reviewPlans);
+});

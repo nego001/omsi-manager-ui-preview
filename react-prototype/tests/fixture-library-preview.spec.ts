@@ -176,3 +176,22 @@ test('SCS corpus preserves game uncertainty and shared diagnostic identity by ro
  await d.getByRole('button',{name:'Voltar à Biblioteca Inteligente'}).click();
  await expect(c.getByRole('combobox',{name:'Raiz SCS'})).toHaveValue('def/b.sui');
 });
+
+test('review checklist remains non executable after all corpus findings are reviewed',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Minha biblioteca',exact:true}).click();
+ const c=page.getByRole('region',{name:'Corpus OMSI de dependências'});
+ await c.getByText('Consultar dependências calculadas',{exact:true}).click();
+ await c.getByRole('button',{name:'Consultar diagnóstico do corpus'}).click();
+ const diagnostic=page.getByRole('region',{name:'Diagnóstico compartilhado fictício'});
+ const p=diagnostic.getByRole('region',{name:'Plano de revisão fictício'});
+ await expect(p).toHaveAttribute('data-snapshot-id',(await diagnostic.getAttribute('data-snapshot-id'))!);
+ await p.getByText('Preparar revisão do diagnóstico',{exact:true}).click();
+ await expect(p.getByRole('status')).toHaveText('0 de 6 itens conferidos nesta simulação');
+ for(const checkbox of await p.getByRole('checkbox').all())await checkbox.check();
+ await expect(p.getByRole('status')).toHaveText('6 de 6 itens conferidos nesta simulação');
+ await expect(p.getByRole('button',{name:'Executar alterações (bloqueado)'})).toBeDisabled();
+ await expect(p).toHaveAttribute('data-operations-enabled','false');
+ await p.getByRole('button',{name:'Reiniciar revisão'}).click();
+ await expect(p.getByRole('status')).toHaveText('0 de 6 itens conferidos nesta simulação');
+});
