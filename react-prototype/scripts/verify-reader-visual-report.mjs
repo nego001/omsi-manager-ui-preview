@@ -71,7 +71,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "local adaptive EQ suggests sampled peaks and applies only explicitly selected cuts",
  "local intelligent normalization respects linked gain peak ceiling and browser copy",
  "local time pitch transforms selected PCM with independent duration and browser derivative",
- "local batch WAV processes sequential copies and isolates invalid input"
+ "local batch WAV processes sequential copies and isolates invalid input",
+ "local openOMSI discovery imports bounded observation without runtime authorization"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');
