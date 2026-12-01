@@ -67,7 +67,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "local advanced WAV loop searches bounded points and exports independent circular crossfade",
  "local RPM transition analyzer measures prepared layers and enables attenuation-only audition",
  "local WAV spectral restoration captures explicit noise profile and exports separate treated range",
- "local WAV repair treats isolated impulses and exports independent bounded selection"
+ "local WAV repair treats isolated impulses and exports independent bounded selection",
+ "local adaptive EQ suggests sampled peaks and applies only explicitly selected cuts"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');
