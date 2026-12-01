@@ -1,0 +1,8 @@
+import {useState} from 'react';
+import {ASSISTANT_QUESTIONS,answerSoundAssistant,type AssistantContext,type AssistantQuestion} from './local-sound-assistant.mjs';
+const basisLabels={policy:'Política de segurança', 'missing-evidence':'Sem evidência', 'computed-comparison':'Evidência calculada · associação limitada',navigation:'Orientação de navegação','task-guidance':'Orientação da tarefa','general-guidance':'Orientação geral'};
+export default function LocalSoundAssistant({context}:{context:AssistantContext}){
+ const [question,setQuestion]=useState<AssistantQuestion>('next');
+ const answer=answerSoundAssistant(question,context);
+ return <details className="premium-panel"><summary>Assistente Negresco · ajuda contextual</summary><p>Assistente local baseado em regras. Não é um chat generativo e não executa alterações.</p><div role="group" aria-label="Perguntas do assistente" style={{display:'flex',flexWrap:'wrap',gap:8}}>{ASSISTANT_QUESTIONS.map(q=><button key={q.id} type="button" className="btn secondary" aria-pressed={question===q.id} onClick={()=>setQuestion(q.id)}>{q.label}</button>)}</div><div aria-live="polite" data-testid="sound-assistant-answer">{answer.items.map((a,i)=><div key={i}><small>{basisLabels[a.basis]}</small><h4>{a.title}</h4><p>{a.body}</p>{a.evidence!==null&&<details><summary>Ver evidência</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify({scope:a.scope,evidence:a.evidence},null,2)}</pre></details>}</div>)}{answer.limitations.map((x,i)=><p key={i}><small>{x}</small></p>)}</div><p><small>Nenhum arquivo foi editado pelo assistente. Não são enviados dados a serviços externos.</small></p></details>;
+}

@@ -19,6 +19,8 @@ import LocalSpectrumPanel from './LocalSpectrumPanel';
 import LocalMultitrack from './LocalMultitrack';
 import LocalOmsiProject from './LocalOmsiProject';
 import LocalAudioComparison from './LocalAudioComparison';
+import LocalSoundAssistant from './LocalSoundAssistant';
+import type {ComparisonReport} from './local-comparison-workspace.mjs';
 import {SoundTaskLauncher,SoundTaskGuide} from './LocalSoundGuides';
 import {startSoundTask,currentSoundTaskStep,moveSoundTask,type SoundTaskId,type SoundTaskState} from './local-sound-guides.mjs';
 import {loadSoundProfile,saveSoundProfile,createSoundNavigation,changeSoundProfile,changeSoundRoute,activeSoundRoute,soundRoutes,type SoundProfile,type SoundRoute} from './local-sound-experience.mjs';
@@ -27,6 +29,7 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
  const [navigation,setNavigation]=useState(()=>createSoundNavigation(loadSoundProfile(()=>window.localStorage)));
  const [preferenceNote,setPreferenceNote]=useState('');
  const [guide,setGuide]=useState<SoundTaskState|null>(null);
+ const [assistantComparison,setAssistantComparison]=useState<ComparisonReport|null>(null);
  const mode=activeSoundRoute(navigation),profile=navigation.profile;
  const comparisonDetails=useRef<HTMLDetailsElement|null>(null),toolsDetails=useRef<HTMLDetailsElement|null>(null);
  useEffect(()=>{if(dedicated&&mode!=='all'&&mode!=='home'){if(mode==='comparison'&&comparisonDetails.current)comparisonDetails.current.open=true;else if(toolsDetails.current)toolsDetails.current.open=true;}},[dedicated,mode,profile]);
@@ -111,9 +114,10 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
   <h2>Negresco Sound Studio Pro · Áudio local</h2>
   <p>Abra um WAV escolhido por você. Processamento e reprodução no dispositivo; sem acesso à pasta do jogo, sem envio e sem gravação do original.</p>
   {dedicated&&<><div className="sound-workspace-summary" aria-label="Resumo da sessão sonora"><div><small>Arquivo ativo</small><strong>{source?.name??'Nenhum WAV aberto'}</strong></div><div><small>Histórico</small><strong>{history?.index??0} operações</strong></div><div><small>Cópia integral</small><strong>{whole?'Preparada':'Não gerada'}</strong></div><div><small>Ambiente</small><strong>{desktop?'Desktop · exportação bloqueada':'Navegador · exportação disponível'}</strong></div></div><fieldset aria-label="Modo de experiência Sound Studio"><legend>Como você prefere trabalhar?</legend><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(155px,1fr))',gap:8}}>{([{id:'simple',name:'Simplificado',description:'Comece com as tarefas essenciais.'},{id:'professional',name:'Profissional',description:'Editor, mixagem e efeitos completos.'},{id:'engineering',name:'Engenharia',description:'Configuração, diagnóstico e análise técnica.'}] as const).map(item=><label key={item.id} style={{display:'flex',alignItems:'flex-start',gap:8,padding:10,border:'1px solid',borderRadius:8}}><input type="radio" name="negresco-sound-profile" value={item.id} checked={profile===item.id} onChange={()=>selectProfile(item.id)}/><span><strong>{item.name}</strong><br/><small>{item.description}</small></span></label>)}</div><p>Os modos usam os mesmos arquivos e ferramentas. Não alteram permissões nem salvam o projeto em disco.</p>{preferenceNote&&<p role="status">{preferenceNote}</p>}</fieldset><nav className="sound-workspace-nav" aria-label="Ferramentas Sound Studio">{soundRoutes(profile).map(item=><button key={item.id} type="button" className="btn secondary" aria-pressed={mode===item.id} onClick={()=>changeMode(item.id)}>{item.label}</button>)}</nav><p>A sessão permanece em memória durante a navegação. Ao sair da área sonora, a reprodução é interrompida. Fechar ou recarregar o aplicativo descarta a sessão.</p></>}
+  {dedicated&&<LocalSoundAssistant context={{route:mode,guide:profile==='simple'?guide:null,desktop,wavLoaded:Boolean(source),comparison:mode==='comparison'?assistantComparison:null}}/>}
   {dedicated&&profile==='simple'&&mode==='home'&&<SoundTaskLauncher onStart={openTask}/>}
   {dedicated&&profile==='simple'&&mode!=='home'&&guide&&<SoundTaskGuide state={guide} onMove={moveGuide} onBack={()=>changeMode('home')}/>}
-  <div hidden={dedicated&&mode!=='all'&&mode!=='comparison'} style={dedicated&&mode!=='all'&&mode!=='comparison'?{display:'none'}:undefined}><details ref={comparisonDetails}><summary>Diagnóstico e comparação sonora</summary><LocalAudioComparison/></details></div>
+  <div hidden={dedicated&&mode!=='all'&&mode!=='comparison'} style={dedicated&&mode!=='all'&&mode!=='comparison'?{display:'none'}:undefined}><details ref={comparisonDetails}><summary>Diagnóstico e comparação sonora</summary><LocalAudioComparison onReportChange={setAssistantComparison}/></details></div>
   <details ref={toolsDetails} hidden={dedicated&&(mode==='comparison'||mode==='home')} style={dedicated&&(mode==='comparison'||mode==='home')?{display:'none'}:undefined}><summary>Trabalhar com áudio real</summary>
    <div hidden={!editorVisible} style={!editorVisible?{display:'none'}:undefined}>
    <label>Selecionar arquivo WAV <input aria-label="Selecionar arquivo WAV" type="file" accept=".wav,audio/wav,audio/x-wav" onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';void select(file);}}/></label>
