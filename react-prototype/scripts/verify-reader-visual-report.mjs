@@ -66,7 +66,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "local vehicle audio inventory scans explicitly selected WAVs and filters files outside the selected CFG",
  "local advanced WAV loop searches bounded points and exports independent circular crossfade",
  "local RPM transition analyzer measures prepared layers and enables attenuation-only audition",
- "local WAV spectral restoration captures explicit noise profile and exports separate treated range"
+ "local WAV spectral restoration captures explicit noise profile and exports separate treated range",
+ "local WAV repair treats isolated impulses and exports independent bounded selection"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');
