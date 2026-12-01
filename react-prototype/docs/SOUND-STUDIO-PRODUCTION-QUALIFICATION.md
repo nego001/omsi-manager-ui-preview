@@ -47,3 +47,7 @@ R05.6B.2 comparison performance run 46738162130 and WASAPI compile run 467381620
 ## R05.6C.2 — Windows streamed coordinated capture
 
 R05.6C.1 Core 550/550 Linux, 549/550 Windows (AppContainer only); four new contracts passed. Added versioned native PCM streaming while preserving legacy buffered capture. Node bounded collector validates header, exact bytes, successful process exit, cancellation and timing, and writes WAV only after full acquisition. Windows session distinguishes stream provenance and arrival estimate; browser and CLI admit paired versioned source only. Four new contracts with disposable child processes and generated fixtures; native compilation and physical endpoint/simulator qualification pending. No accurate clock sync claim. Owner expanded scope to professional multi-game production; see SOUND-STUDIO-PROFESSIONAL-MULTIGAME.md; existing gates not waived.
+
+## AI07.01 independent intelligence track
+
+C.2 Core run 46739548210: 554/554 Linux, 553/554 Windows; browser 46739548209: 6/6 each; WASAPI native 46739548077 and comparison performance 46739548138 passed. Real device qualification remains NOT EXECUTED. Owner approved AI Level07; new capability discovery only, no action execution, permission expansion, external provider or hardware attestation. Production gates unchanged. New Core CI pending.

@@ -19,3 +19,7 @@ Owner direction: expand beyond OMSI/openOMSI into a professional game-audio prod
 6. R06.5 full workflow, accessibility, reliability, real hardware and release review.
 
 No automatic game writes, process injection or execution of imported scripts. Actual device qualification, signed packaging and AppContainer/ELF blockers remain open. Scope roadmap is not delivery schedule.
+
+## Owner-approved intelligence expansion
+
+Level 07 is the target: evidence-aware multimodal specialist coordination, supervised editing/experiments, project memory and optional generative conversation. Detailed progression and constraints: SOUND-STUDIO-INTELLIGENCE-LEVEL07.md. This is not a model integration or authority grant; existing R05.6 and R06 gates remain mandatory.

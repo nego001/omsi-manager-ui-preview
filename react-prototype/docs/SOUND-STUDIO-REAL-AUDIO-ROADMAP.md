@@ -265,3 +265,7 @@ Add quiet deterministic 15s stereo WAV reference, exclusive write and read-only 
 ## R05.6C.2 — coordinated Windows stream and professional multi-game scope
 
 Core 550/550 Linux, 549/550 Windows at C.1. Add versioned WASAPI streaming, bounded acquisition, explicit Windows coordinated session, and browser/CLI source validation. No device attestation; physical qualification open, CI pending. Owner requests professional multi-game studio: architecture and staged R06 roadmap recorded in SOUND-STUDIO-PROFESSIONAL-MULTIGAME.md; no universal compatibility claim. Next C.3 validate stream and prepare real device evidence, then production security and R06 neutral project architecture.
+
+## AI07.01 — capability discovery foundation (parallel track)
+
+Owner approved Level 07. Added frozen capability registry and local context-aware inspection in Sound Assistant, no execution authority or device qualification, four Core contracts. C.2 Core 554/554 Linux, 553/554 Windows (AppContainer), browser 6/6 both, native WASAPI compile and performance gate passed. Physical capture/simulator gate stays open. Next AI07.02 evidence and revision identity; continue R05.6C/D and R06 professional multi-game scope in parallel. Level07 plan in SOUND-STUDIO-INTELLIGENCE-LEVEL07.md.

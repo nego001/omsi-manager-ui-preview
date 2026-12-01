@@ -1,0 +1,23 @@
+# Negresco Audio Intelligence — Level 07 owner-approved target
+
+Owner approved Level 07 on 2026-12-01. Parallel architecture track, not a waiver of R05.6 device/security gates or R06 professional multi-game work. Existing assistant is deterministic and read-only; no model or autonomous action yet.
+
+## Progression
+01 Contextual guidance (existing). AI07.01: typed, immutable capability registry and context-aware discovery; distinguish current manual tools, missing inputs/evidence, blocked exports, unqualified external tools and future capabilities. No tool executor.
+02 Evidence and epistemic state: distinguish selected bytes, measured results, imported assertions, human observations, uncertain hypotheses and verified outcomes. Preserve scope and revision identity; invalidate stale results.
+03 Conversational layer: bounded intent schema, optional model/provider, explicit privacy opt-in and no external transmission by default. Text first; voice optional after review. No arbitrary code execution from model text or imported files.
+04 Supervised audio engineer: typed action plans for existing DSP, real preview/render on derivative data, explicit user review and approval, transaction/undo support and resource bounds. Separate analysis from execution; no silent writes.
+05 Project memory: user-controlled project-scoped persistent decisions and preferences with clear provenance, edit/delete/export, schema migrations and no automatic cross-project leakage.
+06 Supervised experiment engine: bounded alternative generation, objective signal measurements plus subjective human review, deterministic reproducibility, cancellation, sandbox and audit log. No self-modification or unrestricted host access.
+07 Multimodal specialist orchestration: proposed DSP, mix/master, sound design, game adapter, acoustics, telemetry, software, performance and security roles. Shared evidence, typed tool calls, dependency DAG, conflict resolution, adversarial review, budgets, escalation and human approvals. Specialists may use rules or models; agent count is not quality evidence.
+
+## Architectural invariants
+- Read-only selection is not permission to edit; no assistant action can bypass desktop download, IPC or OS restrictions. No direct game writes, arbitrary shell, imported script execution, anticheat bypass or automatic uploads. Model outputs and project text are untrusted data.
+- Independent generic audio engine and per-game adapter capability contracts. No fabricated compatibility, telemetry or hardware qualification.
+- Local-first, CPU/RAM budget and optional model provider; do not assume Ryzen 5/16 GB hardware can sustain large local models concurrently with simulation. Benchmark before supported claims. Do not require GPU or cloud for core audio.
+- Every proposed action has exact target, input revision/hash where appropriate, operation, risk, expected output and validation. Authorization is a separate execution boundary; registry metadata never grants authority.
+- Product UX remains Simple, Professional and Engineering. Explanations and proposals should be understandable to novice users; technical evidence available on demand.
+- Release gates: real WAV workflow, independent numerical reference, actual UI integration, physical listening/capture, adapter-specific compatibility, performance and security, reproducibility and rollback. No parity with commercial software claim without comparative evidence.
+
+## Current implementation
+AI07.01 registry and UI capability inspection, four regression contracts. No generative chat, persistent memory, autonomous execution or multiagent coordination. CI pending for this revision. Next AI07.02 typed evidence and revision invalidation. Continue R05.6C physical qualification and R05.6D security independently.
