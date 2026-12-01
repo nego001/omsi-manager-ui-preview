@@ -257,3 +257,7 @@ Confirmed R05.6A Core 540/540 Linux, 539/540 Windows (AppContainer), F.5B browse
 ## R05.6B.2 — performance results and repeated-metadata admission
 
 Benchmarks 46729908654 and 46730400583 each 4/4 Linux/Windows. Resolved limit Linux 415.027 -> 301.950 ms, maxRSS 132060 -> 124936 KiB; Windows 949.481 -> 844.688 ms on different CPU, no causal comparison. Full metrics and caveats in production qualification register. Core 543/543 Linux, 542/543 Windows, historical AppContainer failure; browser 6/6 both. Main packaged Linux GUI blocker remains. Added conservative 16 MiB serialized declared-row envelope for browser comparison preflight, before hash/DSP; explicit refusal rather than dropping evidence. Not an entire-report or heap guarantee. Three new tests including adversarial repeated metadata and actual 60s fixture; CI pending. Next R05.6C local hardware/simulator qualification.
+
+## R05.6C.1 — reference-tone qualification tools
+
+Add quiet deterministic 15s stereo WAV reference, exclusive write and read-only offline review of 5–10s selected monitor/WASAPI evidence. Independently check hash, format, per-channel dominant bin coverage and rails; no physical attestation. Four new Core tests. Actual OS playback, capture, refusals, simulator integration require operator; runbook recorded. No automatic device selection, playback, game writes or permissions changes. Hardware gate stays open. Next R05.6C.2 local device evidence and Windows coordinated timing design.

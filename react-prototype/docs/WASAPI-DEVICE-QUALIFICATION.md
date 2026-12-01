@@ -10,3 +10,5 @@ Status: NOT EXECUTED. Requires a Windows desktop with a real active playback end
 6. Repeat for actual OMSI/openOMSI, including engine idle, acceleration and braking, with consent for recording the selected output. Store recordings privately. Report measured audio separately from declared layer predictions; no claim of exact synchronization or isolated game output.
 
 Gate: real device success and negative cases documented with OS/device context, hashes and evidence; native compilation, fixture analysis and actual simulator tests are three distinct results.
+
+R05.6C.1 adds an offline stereo-reference consistency checker and Linux/Windows runbook in SOUND-STUDIO-PHYSICAL-QUALIFICATION.md. A passing generated fixture or WAV review alone never qualifies the physical endpoint. Actual device test remains NOT EXECUTED.
