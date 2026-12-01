@@ -277,3 +277,7 @@ AI07.01 Core 558/558 Linux, 557/558 Windows (AppContainer). Add input SHA-256 id
 ## AI07.03A — bounded local phrase routing
 
 Six Portuguese read-only intent families and single-question conversation UI; unsupported/compound requests explicitly unrecognized. Current evidence recalculated, no transcript persistence, generative model, external transfer or action executor. Four Core and one browser test; CI pending including AI07.02 at audit start. Next AI07.03B typed provider boundary and privacy review. Continue physical/security and professional multigame track independently.
+
+## AI07.03B — bounded model gateway
+
+AI07.03A Core 566/566 Linux, 565/566 Windows, browser 7/7 both. Transport-free classification packet, explicit preparation, minimized context, strict one-shot JSON intent response, current-context validation and local answer generation. Five new Core contracts, pending CI. No actual inference/network/permission change. Threat model in SOUND-STUDIO-MODEL-GATEWAY.md. Next AI07.03C real model path and evaluation; prior physical/security and multigame gates not waived.

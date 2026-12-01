@@ -29,3 +29,7 @@ Core AI07.01 run 46741651483: Linux 558/558, Windows 557/558 (AppContainer). Bro
 ## AI07.03A — local Portuguese conversation entrypoint
 
 AI07.02 CI run 46742359845 queued at audit start. Six bounded intents, accent/case normalization, anchored phrase patterns, 512-character limit, explicit unknown/compound-command refusal. One active question in memory, current response recomputed against current route and evidence; no stale chat transcript, model, execution, persistence or network. New collapsible conversation UI uses existing read-only assistant and capability/evidence projection, not new DSP or permission grants. Four Core and one browser contract, pending CI. Next AI07.03B controlled provider/intent schema design and privacy threat model; no provider assumed. Existing R05.6/R06 gates stay open.
+
+## AI07.03B — transport-free model classification gateway
+
+AI07.02 Core 562/562 Linux, 561/562 Windows; AI07.03A Core 566/566 Linux, 565/566 Windows (AppContainer only); adaptive browser 7/7 each (46742783129). Added one-shot bounded request preparation, minimized context, strict enum reply and stale context refusal, with local rules constructing answers. No transport, provider, credentials, model invocation, UI upload, execution authority or CSP/IPC changes. Five Core contracts pending. See SOUND-STUDIO-MODEL-GATEWAY.md for threat model and future opt-in/actual inference gates. Next AI07.03C reviewed local model path.
