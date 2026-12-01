@@ -1,0 +1,59 @@
+import {test,expect,type Page,type Locator} from '@playwright/test';
+import {createHash} from 'node:crypto';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {decodeBridgePacket} from '../src/openomsi-advanced-bridge.mjs';
+import {createSessionTimeline} from '../src/local-capture-sync.mjs';
+import {pcmToCaptureWav} from '../src/local-monitor-capture.mjs';
+const KEY='negresco.sound-studio.experience.v1';
+const cfg='[loopsound]\nengine.wav\n48000\nengine_rpm\n1000\n1\n[volcurve]\nengine_rpm\n[pnt]\n0\n0\n[pnt]\n2000\n1\n';
+function wave(frames=4800,channels=1){const b=Buffer.alloc(44+frames*channels*2);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(channels,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(48000*channels*2,28);b.writeUInt16LE(channels*2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(b.length-44,40);for(let i=0;i<frames;i++)for(let c=0;c<channels;c++)b.writeInt16LE(Math.round(10000*Math.sin(i*Math.PI/32)),44+(i*channels+c)*2);return b;}
+async function openStudio(page:Page){await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Sound Studio',exact:true}).click();const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await expect(s).toBeVisible();return s;}
+const profile=(s:Locator,id:string)=>s.locator('input[name="negresco-sound-profile"][value="'+id+'"]');
+const nav=(s:Locator,name:string)=>s.getByRole('navigation',{name:'Ferramentas Sound Studio'}).getByRole('button',{name,exact:true});
+async function expand(s:Locator,name:string){const summary=s.getByText(name,{exact:true});if(!await summary.evaluate(el=>el.parentElement?.hasAttribute('open')))await summary.click();}
+const upload=(name:string,buffer:Buffer,mimeType='application/octet-stream')=>({name,buffer,mimeType});
+test('F.5A six tasks, keyboard navigation, preference persistence, desktop screenshot',async({page},info)=>{
+ await page.setViewportSize({width:1440,height:1000});const s=await openStudio(page);
+ await expect(profile(s,'simple')).toBeChecked();await expect(s.getByRole('region',{name:'Tarefas guiadas Sound Studio'}).getByRole('button')).toHaveCount(6);
+ await s.screenshot({path:info.outputPath('01-sound-studio-simple-desktop.png'),animations:'disabled'});
+ const task=s.getByRole('button',{name:/Editar um arquivo de áudio/});await task.focus();await task.press('Enter');
+ await expect(s.getByRole('heading',{name:'Editar áudio',exact:true})).toBeFocused();await expect(s.getByRole('region',{name:'Orientação da tarefa sonora'})).toContainText('Orientação 1 de 4');
+ await s.getByRole('button',{name:'Próxima orientação'}).click();await expect(s.getByRole('region',{name:'Orientação da tarefa sonora'})).toContainText('Orientação 2 de 4');
+ await profile(s,'professional').check();await expect(nav(s,'Multitrack')).toBeVisible();await s.screenshot({path:info.outputPath('02-sound-studio-professional.png'),animations:'disabled'});
+ await profile(s,'simple').check();await expect(s.getByRole('region',{name:'Orientação da tarefa sonora'})).toContainText('Orientação 2 de 4');
+ await profile(s,'engineering').check();expect(await page.evaluate(k=>localStorage.getItem(k),KEY)).toBe('engineering');
+ await s.screenshot({path:info.outputPath('03-sound-studio-engineering.png'),animations:'disabled'});
+ await page.reload();await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Sound Studio',exact:true}).click();await expect(profile(s,'engineering')).toBeChecked();
+});
+test('F.5B same mounted WAV history and rack state across three modes',async({page},info)=>{
+ const s=await openStudio(page);await nav(s,'Editar áudio').click();await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles(upload('engine.wav',wave(),'audio/wav'));
+ await expect(s.getByTestId('local-wav-info')).toContainText('engine.wav');await s.getByRole('button',{name:'Gerar edição WAV',exact:true}).click();await expect(s.getByTestId('local-edit-history')).toContainText('1/1 operações');
+ const rack=s.getByRole('button',{name:'Efeitos avançados',exact:true});await expect(rack).toHaveAttribute('aria-expanded','false');await rack.focus();await rack.press('Enter');await expect(rack).toHaveAttribute('aria-expanded','true');await s.getByLabel('Ativar passa-altas').check();await s.getByRole('slider',{name:'Frequência passa-altas local'}).fill('250');await rack.click();await expect(s.getByLabel('Ativar passa-altas')).toBeHidden();
+ await profile(s,'professional').check();await nav(s,'Editor e efeitos').click();await expect(rack).toHaveAttribute('aria-expanded','true');await expect(s.getByLabel('Ativar passa-altas')).toBeChecked();await expect(s.getByRole('slider',{name:'Frequência passa-altas local'})).toHaveValue('250');
+ await profile(s,'engineering').check();await nav(s,'Editor e efeitos').click();await expect(s.getByTestId('local-edit-history')).toContainText('1/1 operações');
+ await profile(s,'simple').check();await expect(rack).toHaveAttribute('aria-expanded','false');await expect(s.getByTestId('local-wav-info')).toContainText('engine.wav');await s.getByRole('button',{name:'Desfazer edição'}).click();await expect(s.getByRole('button',{name:'Refazer edição'})).toBeEnabled();await s.getByRole('button',{name:'Refazer edição'}).click();await expect(s.getByTestId('local-edit-history')).toContainText('1/1 operações');
+ await expect(s.getByRole('button',{name:'Salvar no jogo (bloqueado)'})).toBeDisabled();await s.screenshot({path:info.outputPath('04-sound-studio-editor.png'),animations:'disabled'});
+});
+test('F.5C verified project draft and A/B adjustment survive profile switch',async({page},info)=>{
+ const folder=info.outputPath('sound');await mkdir(folder,{recursive:true});await writeFile(join(folder,'sound.cfg'),cfg);await writeFile(join(folder,'engine.wav'),wave());
+ const s=await openStudio(page);await nav(s,'Trabalhar com ônibus').click();await expand(s,'Inspecionar sound.cfg real');await s.getByLabel('Selecionar configuração OMSI',{exact:true}).setInputFiles(join(folder,'sound.cfg'));await expect(s.getByTestId('local-omsi-summary')).toBeVisible();
+ await expand(s,'Editar volume, pitch e condições');await s.getByLabel('Parâmetro CFG linha 6',{exact:true}).fill('0.5');await s.getByRole('button',{name:'Gerar rascunho CFG'}).click();await expect(s.getByTestId('local-omsi-draft-summary')).toContainText('1 alteração(ões)');
+ await s.getByLabel('Selecionar pasta sonora OMSI',{exact:true}).setInputFiles(folder);await expect(s.getByTestId('local-omsi-dependencies-summary')).toContainText('1/1 referências WAV verificadas');
+ await s.getByRole('button',{name:'Preparar camadas A/B'}).click();await expect(s.getByTestId('local-audition-plan')).toBeVisible();await s.locator('summary').filter({hasText:/engine\.wav · linha 1 · 0 dB/}).click();await s.getByRole('slider',{name:'Ganho candidato A/B linha 1'}).fill('6');
+ await profile(s,'engineering').check();await nav(s,'Projeto OMSI').click();await expect(s.getByTestId('local-omsi-draft-summary')).toContainText('1 alteração(ões)');await expect(s.getByRole('slider',{name:'Ganho candidato A/B linha 1'})).toHaveValue('6');
+ await profile(s,'simple').check();await expect(s.getByLabel('Rascunho CFG OMSI')).toHaveValue(cfg.replace('1000\n1','1000\n0.5'));await expect(s.getByRole('slider',{name:'Ganho candidato A/B linha 1'})).toHaveValue('6');
+});
+test('F.5D recalculated diagnosis, invalidation, and mobile-readable launcher',async({page},info)=>{
+ const s=await openStudio(page);await nav(s,'Comparar sons').click();
+ const pcm=Buffer.alloc(384000);for(let i=0;i<96000;i++){const v=Math.round(8000*Math.sin(i*2*Math.PI*750/48000));pcm.writeInt16LE(v,i*4);pcm.writeInt16LE(v,i*4+2);}
+ const wav=Buffer.from(pcmToCaptureWav(pcm,2)),timeline=createSessionTimeline();
+ for(let i=0;i<8;i++){const d=decodeBridgePacket(new TextEncoder().encode(JSON.stringify({version:1,source:'negresco-openomsi-bridge',sequence:i+1,active:true,busFile:'bus.bus',custom:{engine_rpm:1000}})));timeline.ingest({...d,missingEstimate:0},125+i*250);}
+ const session={schemaVersion:1,source:'coordinated-local-monitor-and-udp',capture:{source:'explicit-local-sink-monitor',seconds:2,bytes:wav.length,sha256:createHash('sha256').update(wav).digest('hex'),timing:{captureStartMs:0,firstChunkArrivalMs:100,firstChunkBytes:19200}},records:timeline.snapshot()};
+ await s.getByLabel('Gravação WAV',{exact:true}).setInputFiles(upload('recording.wav',wav,'audio/wav'));await s.getByLabel('Sessão de captura JSON',{exact:true}).setInputFiles(upload('session.json',Buffer.from(JSON.stringify(session))));await s.getByLabel('Configuração sound.cfg',{exact:true}).setInputFiles(upload('sound.cfg',Buffer.from(cfg)));
+ await s.getByLabel('Caminho BUS da comparação').fill('bus.bus');await s.getByRole('button',{name:'Analisar gravação'}).click();await expect(s.getByTestId('audio-comparison-coverage')).toContainText('8/8');
+ await expand(s,'Assistente Negresco · ajuda contextual');await s.getByRole('button',{name:'O que foi encontrado?'}).click();await expect(s.getByTestId('sound-assistant-answer')).toContainText('8/8 janelas');
+ await s.getByLabel('Caminho BUS da comparação').fill('other.bus');await expect(s.getByTestId('audio-comparison-coverage')).toHaveCount(0);await expect(s.getByTestId('sound-assistant-answer')).toContainText('Ainda não há diagnóstico');
+ await nav(s,'Tarefas').click();await page.setViewportSize({width:390,height:844});const launcher=s.getByRole('region',{name:'Tarefas guiadas Sound Studio'});await expect(launcher).toBeVisible();
+ const bounds=await launcher.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));expect(bounds.scroll).toBeLessThanOrEqual(bounds.width+1);await launcher.screenshot({path:info.outputPath('05-sound-studio-simple-mobile.png'),animations:'disabled'});
+});
