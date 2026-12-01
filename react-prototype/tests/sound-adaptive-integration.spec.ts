@@ -82,3 +82,12 @@ test('R05.6B cancel long comparison, then recompute without publishing stale evi
  await expand(s,'Assistente Negresco · ajuda contextual');await s.getByRole('button',{name:'O que foi encontrado?'}).click();await expect(s.getByTestId('sound-assistant-answer')).toContainText('Ainda não há diagnóstico');
  await s.getByRole('button',{name:'Analisar gravação'}).click();await expect(s.getByTestId('audio-comparison-coverage')).toContainText('240/240',{timeout:20000});await expect(s.getByTestId('sound-assistant-answer')).toContainText('240/240 janelas');
 });
+
+test('AI07.03A local phrase conversation routes questions without editing or claiming generative chat',async({page})=>{
+ const s=await openStudio(page);await expand(s,'Assistente Negresco · ajuda contextual');const chat=s.getByTestId('audio-intelligence-conversation');await chat.getByText('Conversar com Negresco · interpretação local',{exact:true}).click();
+ const input=chat.getByLabel('Pergunte ao assistente'),reply=chat.getByTestId('audio-conversation-response');
+ await input.fill('O que faço agora?');await chat.getByRole('button',{name:'Perguntar',exact:true}).click();await expect(reply).toContainText('Escolha seu objetivo');
+ await input.fill('Mostre as evidências');await input.press('Enter');await expect(reply).toContainText('Sem evidência ativa');
+ await input.fill('apague o jogo');await input.press('Enter');await expect(reply).toContainText('Pedido não reconhecido');
+ await chat.getByRole('button',{name:'Limpar conversa',exact:true}).click();await expect(reply).toBeEmpty();
+});
