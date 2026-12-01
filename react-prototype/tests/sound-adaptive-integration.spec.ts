@@ -57,3 +57,14 @@ test('F.5D recalculated diagnosis, invalidation, and mobile-readable launcher',a
  await nav(s,'Tarefas').click();await page.setViewportSize({width:390,height:844});const launcher=s.getByRole('region',{name:'Tarefas guiadas Sound Studio'});await expect(launcher).toBeVisible();
  const bounds=await launcher.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth}));expect(bounds.scroll).toBeLessThanOrEqual(bounds.width+1);await launcher.screenshot({path:info.outputPath('05-sound-studio-simple-mobile.png'),animations:'disabled'});
 });
+
+test('F.5E goal cards have readable labels and no internal overflow at desktop and mobile widths',async({page},info)=>{
+ const s=await openStudio(page),launcher=s.getByRole('region',{name:'Tarefas guiadas Sound Studio'});
+ for(const [width,height] of [[1440,1000],[390,844]]){
+  await page.setViewportSize({width,height});
+  await expect(launcher.getByRole('button')).toHaveCount(6);
+  const sizes=await launcher.locator('.sound-task-card').evaluateAll(cards=>cards.map(card=>({font:parseFloat(getComputedStyle(card.querySelector('strong')!).fontSize),description:parseFloat(getComputedStyle(card.querySelector('.sound-task-description')!).fontSize),width:card.clientWidth,scroll:card.scrollWidth})));
+  for(const v of sizes){expect(v.font).toBeGreaterThanOrEqual(16);expect(v.description).toBeGreaterThanOrEqual(14);expect(v.scroll).toBeLessThanOrEqual(v.width+1);}
+  await launcher.screenshot({path:info.outputPath('06-task-cards-'+width+'.png'),animations:'disabled'});
+ }
+});
