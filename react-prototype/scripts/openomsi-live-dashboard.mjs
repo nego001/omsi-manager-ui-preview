@@ -6,6 +6,8 @@ import {pathToFileURL} from 'node:url';
 import {receiveBridge} from './openomsi-advanced-bridge.mjs';
 import {createTelemetryHistory} from '../src/openomsi-telemetry-history.mjs';
 import {html,css,js} from './openomsi-dashboard-assets.mjs';
+import {loadLiveAudioCfg,parseLiveDashboardArgs} from './openomsi-live-audio-cfg.mjs';
+import {evaluateLiveAudio} from '../src/local-live-audio-model.mjs';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cross-Origin-Resource-Policy':'same-origin','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"};
 export async function openDashboard(history){
  const token=randomBytes(24).toString('hex'),prefix='/'+token+'/';let host;
@@ -24,11 +26,11 @@ export async function openDashboard(history){
  return {url:'http://'+host+prefix,close:()=>new Promise(ok=>{server.close(()=>ok());server.closeAllConnections?.();})};
 }
 async function main(args){
- if(args.length!==0&&(args.length!==2||args[0]!=='--seconds'||!/^[1-9][0-9]{0,3}$/.test(args[1]))){process.stderr.write('Usage: node scripts/openomsi-live-dashboard.mjs [--seconds 120]\n');process.exitCode=2;return;}
- const seconds=args.length?Number(args[1]):120;if(seconds>3600){process.exitCode=2;return;}
+ let options;try{options=parseLiveDashboardArgs(args);}catch{process.stderr.write('Usage: node scripts/openomsi-live-dashboard.mjs [--seconds 120] [--cfg /path/sound.cfg --bus Vehicles/Bus/main.bus] [--encoding utf-8]\n');process.exitCode=2;return;}
+ const {seconds}=options;
  const controller=new AbortController(),stop=()=>controller.abort(),history=createTelemetryHistory();let dashboard;
  process.once('SIGINT',stop);process.once('SIGTERM',stop);
- try{dashboard=await openDashboard(history);await receiveBridge({durationMs:seconds*1000,maxPackets:Math.min(36000,seconds*30),signal:controller.signal,onReady:()=>process.stdout.write('Open locally: '+dashboard.url+'\n'),onRecord:r=>history.ingest(r)});}
+ try{const model=options.cfg?await loadLiveAudioCfg(resolve(options.cfg),options.encoding):null;const view={snapshot:()=>{const s=history.snapshot();return {...s,audio:model?evaluateLiveAudio(model,s,options.bus):null};}};dashboard=await openDashboard(view);await receiveBridge({durationMs:seconds*1000,maxPackets:Math.min(36000,seconds*30),signal:controller.signal,onReady:()=>process.stdout.write('Open locally: '+dashboard.url+'\n'),onRecord:r=>history.ingest(r)});}
  catch{process.stderr.write('Dashboard or telemetry receiver unavailable.\n');process.exitCode=1;}
  finally{if(dashboard)await dashboard.close();process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}
 }
