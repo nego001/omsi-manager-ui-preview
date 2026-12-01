@@ -12,10 +12,14 @@ export function diagnoseAudioComparison(report){
  else if(!report.declaredBusMatched)add('NO_BUS_MATCH','review','session',{arrivalMatched:report.arrivalMatched,busMatched:0},'Conferir o caminho BUS declarado; não substituir nomes automaticamente.');
  else if(ratio<LOW_COVERAGE_RATIO)add('LOW_DECLARED_BUS_COVERAGE','review','session',{matched:report.declaredBusMatched,total:n,ratio,heuristicThreshold:LOW_COVERAGE_RATIO},'Repetir a coleta com telemetria contínua e o mesmo veículo.');
  const channelStats=[0,1].map(channel=>({channel,windows:0,silentWindows:0,railWindows:0,railSamples:0,noSpectrumWindows:0}));
- const states={};
+ const states={},unresolvedByLine=new Map();
  for(const w of report.windows){
   if(!Array.isArray(w.observed)||w.observed.length!==2||!Array.isArray(w.declared)||w.declared.length>128||typeof w.status!=='string')fail();
   states[w.status]=(states[w.status]??0)+1;
+  for(const row of w.declared)if(row.status==='unresolved'){
+   let detail=unresolvedByLine.get(row.line);if(!detail){detail={missing:new Set(),invalid:new Set()};unresolvedByLine.set(row.line,detail);}
+   for(const k of row.missing??[])detail.missing.add(k);for(const k of row.invalid??[])detail.invalid.add(k);
+  }
   for(let i=0;i<2;i++){
    const o=w.observed[i],s=channelStats[i];
    if(o.channel!==i||typeof o.silent!=='boolean'||!int(o.railSamples,0,12000)||!num(o.rms,0,1)||!num(o.peak,0,1)||(o.peakBinHz!==null&&!num(o.peakBinHz,0,24000)))fail();
@@ -33,8 +37,7 @@ export function diagnoseAudioComparison(report){
   const count=k=>{const v=l.statusCounts[k]??0;if(!int(v,0,report.declaredBusMatched))fail();return v;};
   const unresolved=count('unresolved'),unsupported=count('unsupported'),trigger=count('trigger-not-observed');
   if(unresolved){
-   const names=new Set(),invalid=new Set();
-   for(const w of report.windows)for(const row of w.declared)if(row.line===l.line&&row.status==='unresolved'){for(const k of row.missing??[])names.add(k);for(const k of row.invalid??[])invalid.add(k);}
+   const {missing:names,invalid}=unresolvedByLine.get(l.line)??{missing:new Set(),invalid:new Set()};
    add('UNRESOLVED_LAYER','review',scope,{windows:unresolved,missing:[...names].sort(),invalid:[...invalid].sort()},'Conferir nomes exatos e valores das variáveis na ponte de telemetria; não inventar valores ausentes.');
   }
   if(unsupported)add('UNSUPPORTED_LAYER','review',scope,{windows:unsupported},'Revisar diretivas e condições no CFG; nenhuma correção automática foi proposta.');

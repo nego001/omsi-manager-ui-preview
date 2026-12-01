@@ -68,3 +68,16 @@ test('F.5E goal cards have readable labels and no internal overflow at desktop a
   await launcher.screenshot({path:info.outputPath('06-task-cards-'+width+'.png'),animations:'disabled'});
  }
 });
+
+test('R05.6B cancel long comparison, then recompute without publishing stale evidence',async({page})=>{
+ const s=await openStudio(page);await nav(s,'Comparar sons').click();
+ const seconds=60,pcm=Buffer.alloc(seconds*192000),timeline=createSessionTimeline();
+ for(let i=0;i<seconds*4;i++){const d=decodeBridgePacket(new TextEncoder().encode(JSON.stringify({version:1,source:'negresco-openomsi-bridge',sequence:i+1,active:true,busFile:'bus.bus',custom:{engine_rpm:1000}})));timeline.ingest({...d,missingEstimate:0},125+i*250);}
+ const wav=Buffer.from(pcmToCaptureWav(pcm,seconds)),session={schemaVersion:1,source:'coordinated-local-monitor-and-udp',capture:{source:'explicit-local-sink-monitor',seconds,bytes:wav.length,sha256:createHash('sha256').update(wav).digest('hex'),timing:{captureStartMs:0,firstChunkArrivalMs:100,firstChunkBytes:19200}},records:timeline.snapshot()};
+ await s.getByLabel('Gravação WAV',{exact:true}).setInputFiles(upload('recording.wav',wav,'audio/wav'));await s.getByLabel('Sessão de captura JSON',{exact:true}).setInputFiles(upload('session.json',Buffer.from(JSON.stringify(session))));await s.getByLabel('Configuração sound.cfg',{exact:true}).setInputFiles(upload('sound.cfg',Buffer.from(cfg)));await s.getByLabel('Caminho BUS da comparação').fill('bus.bus');
+ // Schedule an explicit UI click after the cancel control is mounted; no mocked DSP.
+ await s.getByRole('button',{name:'Analisar gravação'}).evaluate(button=>{const observer=new MutationObserver(()=>{const cancel=[...document.querySelectorAll('button')].find(x=>x.textContent==='Cancelar análise');if(cancel){observer.disconnect();cancel.click();}});observer.observe(button.closest('fieldset')!,{childList:true,subtree:true});(button as HTMLButtonElement).click();});
+ await expect(s.getByRole('button',{name:'Analisar gravação'})).toBeEnabled();await expect(s.getByTestId('audio-comparison-coverage')).toHaveCount(0);
+ await expand(s,'Assistente Negresco · ajuda contextual');await s.getByRole('button',{name:'O que foi encontrado?'}).click();await expect(s.getByTestId('sound-assistant-answer')).toContainText('Ainda não há diagnóstico');
+ await s.getByRole('button',{name:'Analisar gravação'}).click();await expect(s.getByTestId('audio-comparison-coverage')).toContainText('240/240',{timeout:20000});await expect(s.getByTestId('sound-assistant-answer')).toContainText('240/240 janelas');
+});
