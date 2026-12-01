@@ -7,6 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {performance} from 'node:perf_hooks';
 import {createHash} from 'node:crypto';
 import {selectMonitor,captureByteBudget,pcmToCaptureWav,makeCaptureTiming,CAPTURE_RATE,CAPTURE_CHANNELS} from '../src/local-monitor-capture.mjs';
+import {measureAudioEvidence} from '../src/local-audio-evidence.mjs';
 const execute=promisify(execFile),fail=()=>{throw Error('MONITOR_CAPTURE_REFUSED');};
 const env=()=>{const e={...process.env,LC_ALL:'C'};for(const k of Object.keys(e))if(k.startsWith('PULSE_')||k.startsWith('LD_'))delete e[k];return e;};
 async function localServer(){
@@ -25,7 +26,7 @@ export async function listMonitors(){
  return sinks.flatMap(sink=>{try{return [{sink,monitor:selectMonitor(sinks,sources,sink)}];}catch{return [];}});
 }
 export function collectPcm(child,seconds,{signal,clock=()=>performance.now()}={}){
- const max=captureByteBudget(seconds),buffer=Buffer.alloc(max),startMs=clock();let firstChunkMs=null,lastChunkMs=null,offset=0,finished=false,complete=false,reason=null,killTimer;
+ const max=captureByteBudget(seconds),buffer=Buffer.alloc(max),startMs=clock();let firstChunkMs=null,firstChunkBytes=0,lastChunkMs=null,offset=0,finished=false,complete=false,reason=null,killTimer;
  return new Promise((ok,failResult)=>{
   const deadline=setTimeout(()=>stop('timeout'),seconds*1000+8000);
   const abort=()=>stop('cancelled');
@@ -33,28 +34,30 @@ export function collectPcm(child,seconds,{signal,clock=()=>performance.now()}={}
   function cleanup(){clearTimeout(deadline);clearTimeout(killTimer);signal?.removeEventListener('abort',abort);}
   child.stdout.on('data',chunk=>{
    if(finished||reason||complete)return;
-   const at=clock();if(firstChunkMs===null)firstChunkMs=at;lastChunkMs=at;
+   const at=clock();if(firstChunkMs===null){firstChunkMs=at;firstChunkBytes=Math.min(chunk.length,max);}lastChunkMs=at;
    const n=Math.min(chunk.length,max-offset);chunk.copy(buffer,offset,0,n);offset+=n;
    if(offset===max){complete=true;stop(null);}
   });
   child.stderr?.resume();
   child.once('error',()=>{reason='spawn-failure';});
-  child.once('close',(code,sig)=>{if(finished)return;finished=true;cleanup();if(reason||!complete||offset!==max||!(code===0||sig==='SIGTERM'||sig==='SIGKILL')){failResult(Error('CAPTURE_INCOMPLETE'));return;}try{ok({pcm:buffer,timing:makeCaptureTiming({startMs,firstChunkMs,lastChunkMs,seconds})});}catch(e){failResult(e);}});
+  child.once('close',(code,sig)=>{if(finished)return;finished=true;cleanup();if(reason||!complete||offset!==max||!(code===0||sig==='SIGTERM'||sig==='SIGKILL')){failResult(Error('CAPTURE_INCOMPLETE'));return;}try{ok({pcm:buffer,timing:{...makeCaptureTiming({startMs,firstChunkMs,lastChunkMs,seconds}),captureStartMs:startMs,firstChunkBytes}});}catch(e){failResult(e);}});
   signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
  });
 }
-export async function captureMonitor({sink,seconds,output,signal}){
+export async function captureMonitor({sink,seconds,output,signal,clock=()=>performance.now(),includeEvidence=false}){
  captureByteBudget(seconds);if(signal?.aborted||typeof output!=='string'||extname(output).toLowerCase()!=='.wav')fail();
  const server=await localServer(),monitor=selectMonitor(await list(server,'sinks'),await list(server,'sources'),sink);
  // Refuse pre-existing output before opening any audio stream; exclusive write still enforced at end.
  try{await lstat(output);fail();}catch(e){if(e?.code!=='ENOENT')throw e;}
  if(signal?.aborted)fail();
  const child=spawn('/usr/bin/parec',['--server='+server,'--device='+monitor,'--raw','--format=s16le','--rate='+CAPTURE_RATE,'--channels='+CAPTURE_CHANNELS,'--latency-msec=100','--client-name=Negresco-Evidence'],{shell:false,env:env(),stdio:['ignore','pipe','pipe']});
- const {pcm,timing}=await collectPcm(child,seconds,{signal});
+ const {pcm,timing}=await collectPcm(child,seconds,{signal,clock});
  if(signal?.aborted)fail();
- const wav=Buffer.from(pcmToCaptureWav(pcm,seconds));
+ const wavBytes=pcmToCaptureWav(pcm,seconds),wav=Buffer.from(wavBytes);
+ const evidence=includeEvidence?measureAudioEvidence(wavBytes):null;
+ if(signal?.aborted)fail();
  await writeFile(output,wav,{flag:'wx',mode:0o600});
- return {schemaVersion:1,source:'explicit-local-sink-monitor',sink,monitor,bytes:wav.byteLength,sha256:createHash('sha256').update(wav).digest('hex'),rate:CAPTURE_RATE,channels:CAPTURE_CHANNELS,seconds,timing,sourceModified:false,simulatorOriginVerified:false,layerIsolationVerified:false,mixedOutputPossible:true};
+ return {schemaVersion:1,source:'explicit-local-sink-monitor',sink,monitor,bytes:wav.byteLength,sha256:createHash('sha256').update(wav).digest('hex'),rate:CAPTURE_RATE,channels:CAPTURE_CHANNELS,seconds,timing,...(evidence?{evidence}:{}),sourceModified:false,simulatorOriginVerified:false,layerIsolationVerified:false,mixedOutputPossible:true};
 }
 export function parseCaptureArgs(args){
  if(args.length===1&&args[0]==='--list')return {list:true};
