@@ -1,5 +1,5 @@
 # R05.5F — Adaptive UX & Guided Workflow
-Status: R05.5F.1 selector and R05.5F.2 task launcher/guided navigation implemented; browser qualification pending. R05.5F.3 local rule-based contextual assistant implemented; R05.5F.4–F.5 remain planned. Full task-specific controls and actual completion verification are not yet implemented. Earlier capture and audition real-device gates remain open.
+Status: R05.5F.1 selector and R05.5F.2 task launcher/guided navigation implemented; browser qualification pending. R05.5F.3 local rule-based contextual assistant implemented; R05.5F.4 scoped progressive disclosure and responsive keyboard-focused layout implemented; R05.5F.5 remains planned. Full task-specific controls and actual completion verification are not yet implemented. Earlier capture and audition real-device gates remain open.
 
 ## Product principle
 Professional depth with CapCut-like ease of use. Progressive disclosure, task-oriented language and a shared audio engine. Complexity lives in the engine, not mandatory navigation.

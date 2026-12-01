@@ -20,6 +20,9 @@ import LocalMultitrack from './LocalMultitrack';
 import LocalOmsiProject from './LocalOmsiProject';
 import LocalAudioComparison from './LocalAudioComparison';
 import LocalSoundAssistant from './LocalSoundAssistant';
+import SoundDisclosure from './SoundDisclosure';
+import {soundDisclosureOpen,setSoundDisclosure,type SoundDisclosure as DisclosureGroup} from './local-sound-disclosure.mjs';
+import './sound-adaptive.css';
 import type {ComparisonReport} from './local-comparison-workspace.mjs';
 import {SoundTaskLauncher,SoundTaskGuide} from './LocalSoundGuides';
 import {startSoundTask,currentSoundTaskStep,moveSoundTask,type SoundTaskId,type SoundTaskState} from './local-sound-guides.mjs';
@@ -29,8 +32,12 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
  const [navigation,setNavigation]=useState(()=>createSoundNavigation(loadSoundProfile(()=>window.localStorage)));
  const [preferenceNote,setPreferenceNote]=useState('');
  const [guide,setGuide]=useState<SoundTaskState|null>(null);
+ const [disclosures,setDisclosures]=useState<Record<string,boolean>>({});
+ const taskHeading=useRef<HTMLHeadingElement|null>(null),focusTask=useRef(false);
  const [assistantComparison,setAssistantComparison]=useState<ComparisonReport|null>(null);
  const mode=activeSoundRoute(navigation),profile=navigation.profile;
+ const disclosure=(group:DisclosureGroup)=>({open:soundDisclosureOpen(group,profile,dedicated,disclosures),onChange:(open:boolean)=>{if(!open)stop();setDisclosures(old=>setSoundDisclosure(old,group,profile,dedicated,open));}});
+ useEffect(()=>{if(focusTask.current&&dedicated&&active){focusTask.current=false;taskHeading.current?.focus();}},[mode,profile,guide,dedicated,active]);
  const comparisonDetails=useRef<HTMLDetailsElement|null>(null),toolsDetails=useRef<HTMLDetailsElement|null>(null);
  useEffect(()=>{if(dedicated&&mode!=='all'&&mode!=='home'){if(mode==='comparison'&&comparisonDetails.current)comparisonDetails.current.open=true;else if(toolsDetails.current)toolsDetails.current.open=true;}},[dedicated,mode,profile]);
  const [source,setSource]=useState<Source|null>(null),[gain,setGain]=useState(0),[start,setStart]=useState(0),[error,setError]=useState(''),[busy,setBusy]=useState(false),[playing,setPlaying]=useState('');
@@ -55,9 +62,9 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
  function stop(){mixStop.current();omsiStop.current();loopStop.current();restorationStop.current();repairStop.current();adaptiveEqStop.current();normalizationStop.current();timePitchStop.current();batchStop.current();timing.current=null;setPaused(false);playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;setPlaying('');}
  useEffect(()=>()=>{epoch.current++;playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;if(audio.current){void audio.current.close().catch(()=>{});audio.current=null;}},[]);
  useEffect(()=>{if(!active)stop();},[active]);
- function changeMode(next:SoundRoute){if(next===mode&&!guide)return;stop();setGuide(null);setNavigation(old=>changeSoundRoute(old,next));}
- function openTask(id:SoundTaskId){const next=startSoundTask(id),step=currentSoundTaskStep(next);if(profile!=='simple'||!next||!step)return;stop();setGuide(next);setNavigation(old=>changeSoundRoute(old,step.route));}
- function moveGuide(direction:-1|1){if(!guide||profile!=='simple')return;const next=moveSoundTask(guide,direction),step=currentSoundTaskStep(next);if(next===guide||!step)return;if(step.route!==mode)stop();setGuide(next);setNavigation(old=>changeSoundRoute(old,step.route));}
+ function changeMode(next:SoundRoute){if(next===mode&&!guide)return;focusTask.current=true;stop();setGuide(null);setNavigation(old=>changeSoundRoute(old,next));}
+ function openTask(id:SoundTaskId){const next=startSoundTask(id),step=currentSoundTaskStep(next);if(profile!=='simple'||!next||!step)return;focusTask.current=true;stop();setGuide(next);setNavigation(old=>changeSoundRoute(old,step.route));}
+ function moveGuide(direction:-1|1){if(!guide||profile!=='simple')return;const next=moveSoundTask(guide,direction),step=currentSoundTaskStep(next);if(next===guide||!step)return;focusTask.current=true;if(step.route!==mode)stop();setGuide(next);setNavigation(old=>changeSoundRoute(old,step.route));}
  function selectProfile(next:SoundProfile){if(next===profile)return;stop();setNavigation(old=>changeSoundProfile(old,next));setPreferenceNote(saveSoundProfile(()=>window.localStorage,next)?'Preferência de interface salva neste dispositivo.':'Preferência disponível nesta sessão; armazenamento local indisponível.');}
  const editorVisible=!dedicated||mode==='all'||mode==='editor',mixVisible=!dedicated||mode==='all'||mode==='mix',omsiVisible=!dedicated||mode==='all'||mode==='omsi',batchVisible=!dedicated||mode==='all'||mode==='batch';
  async function select(file:File|undefined){
@@ -110,10 +117,11 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
  function discardHistory(){stop();if(source)installHistory(createLocalEditHistory(source.bytes));setError('');}
  function downloadEdit(){if(!edit||!source||desktop)return;let url:string|undefined;try{url=URL.createObjectURL(new Blob([edit.bytes],{type:'audio/wav'}));const link=document.createElement('a');link.href=url;link.download=localWavDerivativeName(source.name).replace('-processado.wav','-editado.wav');document.body.appendChild(link);try{link.click();}finally{link.remove();}const release=url;window.setTimeout(()=>URL.revokeObjectURL(release),10000);setEditNote('Download da edição solicitado ao navegador.');}catch{if(url)URL.revokeObjectURL(url);setError('Não foi possível solicitar o download da edição.');}}
  function clear(){void select(undefined);}
- return <section aria-label="Sound Studio — arquivos locais" className="premium-panel" data-game-access="false">
+ return <section aria-label="Sound Studio — arquivos locais" className="premium-panel sound-adaptive" data-game-access="false" data-sound-profile={dedicated?profile:"library"}>
   <h2>Negresco Sound Studio Pro · Áudio local</h2>
   <p>Abra um WAV escolhido por você. Processamento e reprodução no dispositivo; sem acesso à pasta do jogo, sem envio e sem gravação do original.</p>
-  {dedicated&&<><div className="sound-workspace-summary" aria-label="Resumo da sessão sonora"><div><small>Arquivo ativo</small><strong>{source?.name??'Nenhum WAV aberto'}</strong></div><div><small>Histórico</small><strong>{history?.index??0} operações</strong></div><div><small>Cópia integral</small><strong>{whole?'Preparada':'Não gerada'}</strong></div><div><small>Ambiente</small><strong>{desktop?'Desktop · exportação bloqueada':'Navegador · exportação disponível'}</strong></div></div><fieldset aria-label="Modo de experiência Sound Studio"><legend>Como você prefere trabalhar?</legend><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(155px,1fr))',gap:8}}>{([{id:'simple',name:'Simplificado',description:'Comece com as tarefas essenciais.'},{id:'professional',name:'Profissional',description:'Editor, mixagem e efeitos completos.'},{id:'engineering',name:'Engenharia',description:'Configuração, diagnóstico e análise técnica.'}] as const).map(item=><label key={item.id} style={{display:'flex',alignItems:'flex-start',gap:8,padding:10,border:'1px solid',borderRadius:8}}><input type="radio" name="negresco-sound-profile" value={item.id} checked={profile===item.id} onChange={()=>selectProfile(item.id)}/><span><strong>{item.name}</strong><br/><small>{item.description}</small></span></label>)}</div><p>Os modos usam os mesmos arquivos e ferramentas. Não alteram permissões nem salvam o projeto em disco.</p>{preferenceNote&&<p role="status">{preferenceNote}</p>}</fieldset><nav className="sound-workspace-nav" aria-label="Ferramentas Sound Studio">{soundRoutes(profile).map(item=><button key={item.id} type="button" className="btn secondary" aria-pressed={mode===item.id} onClick={()=>changeMode(item.id)}>{item.label}</button>)}</nav><p>A sessão permanece em memória durante a navegação. Ao sair da área sonora, a reprodução é interrompida. Fechar ou recarregar o aplicativo descarta a sessão.</p></>}
+  {dedicated&&<><div className="sound-workspace-summary" aria-label="Resumo da sessão sonora"><div><small>Arquivo ativo</small><strong>{source?.name??'Nenhum WAV aberto'}</strong></div><div><small>Histórico</small><strong>{history?.index??0} operações</strong></div><div><small>Cópia integral</small><strong>{whole?'Preparada':'Não gerada'}</strong></div><div><small>Ambiente</small><strong>{desktop?'Desktop · exportação bloqueada':'Navegador · exportação disponível'}</strong></div></div><fieldset className="sound-profile-selector" aria-label="Modo de experiência Sound Studio"><legend>Como você prefere trabalhar?</legend><div className="sound-profile-grid">{([{id:'simple',name:'Simplificado',description:'Comece com as tarefas essenciais.'},{id:'professional',name:'Profissional',description:'Editor, mixagem e efeitos completos.'},{id:'engineering',name:'Engenharia',description:'Configuração, diagnóstico e análise técnica.'}] as const).map(item=><label key={item.id} className="sound-profile-option" data-selected={profile===item.id}><input type="radio" name="negresco-sound-profile" value={item.id} checked={profile===item.id} onChange={()=>selectProfile(item.id)}/><span><strong>{item.name}</strong><br/><small>{item.description}</small></span></label>)}</div><p>Os modos usam os mesmos arquivos e ferramentas. Não alteram permissões nem salvam o projeto em disco.</p>{preferenceNote&&<p role="status">{preferenceNote}</p>}</fieldset><nav className="sound-workspace-nav" aria-label="Ferramentas Sound Studio">{soundRoutes(profile).map(item=><button key={item.id} type="button" className="btn secondary" aria-pressed={mode===item.id} onClick={()=>changeMode(item.id)}>{item.label}</button>)}</nav><p>A sessão permanece em memória durante a navegação. Ao sair da área sonora, a reprodução é interrompida. Fechar ou recarregar o aplicativo descarta a sessão.</p></>}
+  {dedicated&&<h2 ref={taskHeading} tabIndex={-1} className="sound-route-heading">{mode==='home'?'Escolha uma tarefa':soundRoutes(profile).find(r=>r.id===mode)?.label??'Ferramentas'}</h2>}
   {dedicated&&<LocalSoundAssistant context={{route:mode,guide:profile==='simple'?guide:null,desktop,wavLoaded:Boolean(source),comparison:mode==='comparison'?assistantComparison:null}}/>}
   {dedicated&&profile==='simple'&&mode==='home'&&<SoundTaskLauncher onStart={openTask}/>}
   {dedicated&&profile==='simple'&&mode!=='home'&&guide&&<SoundTaskGuide state={guide} onMove={moveGuide} onBack={()=>changeMode('home')}/>}
@@ -140,7 +148,7 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
     <button type="button" className="btn secondary" onClick={()=>{stop();setStart(0);setEnd(source.info.frames);setCursor(0);setResult(null);}}>Selecionar WAV inteiro</button>
     <p>Processamento de prévia limitado aos primeiros {MAX_LOCAL_DSP_FRAMES} quadros da seleção; audição original pode usar a seleção inteira.</p>
     <label>Ganho local {gain} dB<input type="range" aria-label="Ganho do WAV local" min={-24} max={12} step={1} value={gain} onChange={e=>{stop();setGain(Number(e.target.value));setResult(null);setWhole(null);setExportNote('');}}/></label>
-    <fieldset><legend>Rack de efeitos profissional</legend>
+    <SoundDisclosure title="Efeitos avançados" description="Equalização, filtros e compressor." {...disclosure('rack')}><fieldset><legend>Rack de efeitos profissional</legend>
      <p>Ordem fixa: ganho → passa-altas → EQ paramétrico → passa-baixas → compressor → teto de pico global.</p>
      <label><input type="checkbox" checked={hp} onChange={e=>{invalidateRack();setHp(e.target.checked);}}/>Ativar passa-altas</label>
      <label>Passa-altas {Math.min(hpHz,maxHz)} Hz<input type="range" aria-label="Frequência passa-altas local" min={20} max={maxHz} value={Math.min(hpHz,maxHz)} onChange={e=>{invalidateRack();setHpHz(Number(e.target.value));}} disabled={!hp}/></label>
@@ -159,7 +167,7 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
      <svg role="img" aria-label="Resposta linear dos efeitos locais" viewBox="0 0 640 160" width="100%" style={{background:'#101827',borderRadius:8}}>
       <line x1="0" x2="640" y1="80" y2="80" stroke="#64748b"/><polyline points={response.map((p,i)=>`${i*5},${80-Math.max(-24,Math.min(24,p.db))*3}`).join(' ')} fill="none" stroke="#38bdf8" strokeWidth="2"/>
      </svg><p>Resposta linear em escala logarítmica, limitada visualmente a ±24 dB; não inclui compressor nem proteção de pico.</p>
-    </fieldset>
+    </fieldset></SoundDisclosure>
     <button type="button" className="btn secondary" onClick={process}>Processar trecho WAV</button>
     {result&&<p data-testid="local-wav-result">Pico processado: {result.outputMetrics.peak.toFixed(4)} · RMS: {result.outputMetrics.rms.toFixed(4)}</p>}
     <button type="button" className="btn secondary" onClick={()=>void listen('original')}>Ouvir original</button>
@@ -169,21 +177,21 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
     <button type="button" className="btn secondary" disabled={!paused} onClick={()=>void listen(resumeMode.current,cursor)}>Continuar reprodução</button>
     <button type="button" className="btn secondary" disabled={!playing&&!paused} onClick={()=>{stop();setCursor(start);}}>Parar reprodução</button>
     {playing&&<p role="status">Reproduzindo: {playing} · volume de audição 25%</p>}
-    <fieldset><legend>Processamento completo e cópia WAV</legend>
+    <SoundDisclosure title="Preparar cópia processada" description="Aplique os efeitos ao arquivo inteiro e revise a cópia." {...disclosure('whole')}><fieldset><legend>Processamento completo e cópia WAV</legend>
      <p>Aplica o rack inteiro a todos os quadros, com teto global configurado. A cópia mantém PCM16, canais e frequência; metadados adicionais e marcadores não são preservados.</p>
      <button type="button" className="btn secondary" onClick={renderWhole}>Processar WAV completo</button>
      {whole&&<p data-testid="local-whole-result">{whole.frames} quadros · {whole.bytes.byteLength} bytes · Pico {whole.peak.toFixed(4)}</p>}
      <button type="button" className="btn secondary" disabled={!whole||desktop} onClick={downloadWhole}>Baixar cópia WAV</button>
      {desktop&&<p>Download desativado no aplicativo desktop pela política de segurança. A cópia pode ser preparada, mas não salva nesta versão.</p>}
      {exportNote&&<p role="status">{exportNote}</p>}
-    </fieldset>
-    <LocalAudioLoopPanel key={epoch.current+':'+start+':'+end} name={source.name} bytes={source.bytes} info={source.info} first={start} end={end} desktop={desktop} beforeListen={stop} stopRef={loopStop}/>
-    <LocalAudioRestorationPanel key={epoch.current} name={source.name} bytes={source.bytes} info={source.info} first={start} end={end} desktop={desktop} beforeListen={stop} stopRef={restorationStop}/>
+    </fieldset></SoundDisclosure>
+    <SoundDisclosure title="Loops e emendas" description="Investigue repetições e transições do áudio." {...disclosure('loop')}><LocalAudioLoopPanel key={epoch.current+':'+start+':'+end} name={source.name} bytes={source.bytes} info={source.info} first={start} end={end} desktop={desktop} beforeListen={stop} stopRef={loopStop}/></SoundDisclosure>
+    <SoundDisclosure title="Melhorar qualidade do áudio" description="Restauração, reparo, equalização, normalização e tempo/pitch." {...disclosure('repair')}><LocalAudioRestorationPanel key={epoch.current} name={source.name} bytes={source.bytes} info={source.info} first={start} end={end} desktop={desktop} beforeListen={stop} stopRef={restorationStop}/>
     <LocalAudioRepairPanel key={epoch.current+':'+start+':'+end} name={source.name} bytes={source.bytes} info={source.info} first={start} end={end} desktop={desktop} beforeListen={stop} stopRef={repairStop}/>
     <LocalAdaptiveEqPanel key={epoch.current+':'+start+':'+end} name={source.name} bytes={source.bytes} info={source.info} first={start} end={end} desktop={desktop} beforeListen={stop} stopRef={adaptiveEqStop}/>
     <LocalNormalizationPanel key={epoch.current+':'+start+':'+end} name={source.name} bytes={source.bytes} info={source.info} first={start} end={end} desktop={desktop} beforeListen={stop} stopRef={normalizationStop}/>
-    <LocalTimePitchPanel key={epoch.current+':'+start+':'+end} name={source.name} bytes={source.bytes} info={source.info} first={start} end={end} desktop={desktop} beforeListen={stop} stopRef={timePitchStop}/>
-    <LocalSpectrumPanel key={source.name+":"+epoch.current} bytes={source.bytes} processed={whole?.bytes??null} info={source.info} start={start} end={end} cursor={cursor} playing={playing}/>
+    <LocalTimePitchPanel key={epoch.current+':'+start+':'+end} name={source.name} bytes={source.bytes} info={source.info} first={start} end={end} desktop={desktop} beforeListen={stop} stopRef={timePitchStop}/></SoundDisclosure>
+    <SoundDisclosure title="Análise de frequências" description="Examine o espectro do trecho selecionado." {...disclosure('spectrum')}><LocalSpectrumPanel key={source.name+":"+epoch.current} bytes={source.bytes} processed={whole?.bytes??null} info={source.info} start={start} end={end} cursor={cursor} playing={playing}/></SoundDisclosure>
     <fieldset><legend>Edição de áudio não destrutiva</legend>
      <p>A primeira operação usa a seleção do original. As seguintes usam a seleção da cópia ativa. Histórico em memória: até 16 operações e 64 MiB de cópias; o original permanece intacto.</p>
      <label>Operação de edição <select aria-label="Operação de edição WAV" value={operation} onChange={e=>setOperation(e.target.value as LocalEditOperation)}>
@@ -211,7 +219,7 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
    </div>
    <div hidden={!mixVisible} style={!mixVisible?{display:'none'}:undefined}><LocalMultitrack desktop={desktop} beforeListen={stop} stopRef={mixStop}/></div>
    <div hidden={!batchVisible} style={!batchVisible?{display:'none'}:undefined}><LocalAudioBatchPanel desktop={desktop} beforeProcess={stop} stopRef={batchStop}/></div>
-   <div hidden={!omsiVisible} style={!omsiVisible?{display:'none'}:undefined}><LocalOpenOmsiDiscovery/><LocalVehicleAudioMap/><LocalOmsiProject beforeListen={stop} stopRef={omsiStop}/></div>
+   <div hidden={!omsiVisible} style={!omsiVisible?{display:'none'}:undefined}><SoundDisclosure title="Ferramentas de engenharia do veículo" description="Descoberta de runtime e mapa de dependências; não inicia o simulador." {...disclosure('runtime')}><LocalOpenOmsiDiscovery/><LocalVehicleAudioMap/></SoundDisclosure><LocalOmsiProject beforeListen={stop} stopRef={omsiStop}/></div>
    <button type="button" className="btn secondary" disabled>Salvar no jogo (bloqueado)</button>
    <p>PCM16 RIFF/WAVE mono ou estéreo, 8–96 kHz, até 32 MiB. Sem MP3, plugins ou gravação direta no jogo. Download da cópia disponível apenas no navegador.</p>
   </details>

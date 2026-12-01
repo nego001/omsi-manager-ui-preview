@@ -1,0 +1,23 @@
+/* R05.5F.4 — scoped adaptive sound workspace, no global theme overrides. */
+.sound-adaptive,.sound-adaptive *{box-sizing:border-box}
+.sound-adaptive{min-width:0;overflow-wrap:anywhere}
+.sound-adaptive [hidden]{display:none!important}
+.sound-adaptive fieldset,.sound-adaptive details,.sound-adaptive section,.sound-adaptive div{min-width:0}
+.sound-adaptive input,.sound-adaptive select,.sound-adaptive textarea,.sound-adaptive svg{max-width:100%}
+.sound-adaptive input[type=range]{width:100%}
+.sound-adaptive .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.sound-adaptive :is(button,input,select,textarea,summary,a):focus-visible,.sound-route-heading:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.sound-profile-grid,.sound-task-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+.sound-profile-option{display:flex;align-items:flex-start;gap:8px;padding:12px;border:1px solid currentColor;border-radius:10px;cursor:pointer;min-height:64px}
+.sound-profile-option[data-selected=true]{border-width:2px;box-shadow:inset 0 0 0 1px currentColor;padding:11px}
+.sound-adaptive .sound-task-card{display:block;text-align:left;white-space:normal;min-height:106px;padding:14px}
+.sound-adaptive .sound-workspace-nav{display:flex;flex-wrap:wrap;gap:8px}
+.sound-adaptive .sound-workspace-nav button[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+.sound-disclosure{border:1px solid currentColor;border-radius:10px;padding:10px;margin:12px 0}
+.sound-disclosure h3{margin:0}
+.sound-adaptive .sound-disclosure-trigger{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+.sound-disclosure-description{font-size:.9em;margin:8px 0}
+.sound-adaptive .sound-route-heading{scroll-margin-top:16px}
+.sound-adaptive .sound-task-guide progress{accent-color:#b87909}
+@media(max-width:600px){.sound-adaptive .sound-workspace-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.sound-adaptive .sound-workspace-nav button{flex:1 1 44%;min-height:44px}.sound-profile-grid,.sound-task-grid{grid-template-columns:1fr}.sound-adaptive .sound-task-card{min-height:76px}.sound-adaptive fieldset{padding:10px}.sound-adaptive .sound-disclosure{padding:8px}}
+@media(prefers-reduced-motion:reduce){.sound-adaptive *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
