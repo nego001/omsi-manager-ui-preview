@@ -6,6 +6,7 @@ import {localWaveform,copyLocalChannel} from './local-waveform.mjs';
 import type {LocalEditOperation} from './local-wav-edit.mjs';
 import {createLocalEditHistory,currentLocalEdit,appendLocalEdit,moveLocalEditHistory,type LocalEditHistory} from './local-edit-history.mjs';
 import {renderLocalWavRack} from './local-wav-rack.mjs';
+import LocalAudioBatchPanel from './LocalAudioBatchPanel';
 import LocalTimePitchPanel from './LocalTimePitchPanel';
 import LocalNormalizationPanel from './LocalNormalizationPanel';
 import LocalAdaptiveEqPanel from './LocalAdaptiveEqPanel';
@@ -16,7 +17,7 @@ import LocalSpectrumPanel from './LocalSpectrumPanel';
 import LocalMultitrack from './LocalMultitrack';
 import LocalOmsiProject from './LocalOmsiProject';
 type Source={name:string;bytes:ArrayBuffer;info:LocalWavInfo};
-type WorkspaceMode='all'|'editor'|'mix'|'omsi';
+type WorkspaceMode='all'|'editor'|'mix'|'omsi'|'batch';
 export default function LocalSoundWorkspace({active=true,dedicated=false}:{active?:boolean;dedicated?:boolean}){
  const [mode,setMode]=useState<WorkspaceMode>('all');
  const [source,setSource]=useState<Source|null>(null),[gain,setGain]=useState(0),[start,setStart]=useState(0),[error,setError]=useState(''),[busy,setBusy]=useState(false),[playing,setPlaying]=useState('');
@@ -37,12 +38,12 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
  const [whole,setWhole]=useState<LocalWavRender|null>(null),[exportNote,setExportNote]=useState('');
  const desktop=Boolean(window.omsiPreview)||/Electron\//i.test(navigator.userAgent);
  const epoch=useRef(0),audio=useRef<AudioContext|null>(null),node=useRef<AudioBufferSourceNode|null>(null),playEpoch=useRef(0),monitor=useRef<GainNode|null>(null);
- const mixStop=useRef<()=>void>(()=>{}),omsiStop=useRef<()=>void>(()=>{}),loopStop=useRef<()=>void>(()=>{}),restorationStop=useRef<()=>void>(()=>{}),repairStop=useRef<()=>void>(()=>{}),adaptiveEqStop=useRef<()=>void>(()=>{}),normalizationStop=useRef<()=>void>(()=>{}),timePitchStop=useRef<()=>void>(()=>{});
- function stop(){mixStop.current();omsiStop.current();loopStop.current();restorationStop.current();repairStop.current();adaptiveEqStop.current();normalizationStop.current();timePitchStop.current();timing.current=null;setPaused(false);playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;setPlaying('');}
+ const mixStop=useRef<()=>void>(()=>{}),omsiStop=useRef<()=>void>(()=>{}),loopStop=useRef<()=>void>(()=>{}),restorationStop=useRef<()=>void>(()=>{}),repairStop=useRef<()=>void>(()=>{}),adaptiveEqStop=useRef<()=>void>(()=>{}),normalizationStop=useRef<()=>void>(()=>{}),timePitchStop=useRef<()=>void>(()=>{}),batchStop=useRef<()=>void>(()=>{});
+ function stop(){mixStop.current();omsiStop.current();loopStop.current();restorationStop.current();repairStop.current();adaptiveEqStop.current();normalizationStop.current();timePitchStop.current();batchStop.current();timing.current=null;setPaused(false);playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;setPlaying('');}
  useEffect(()=>()=>{epoch.current++;playEpoch.current++;const n=node.current;node.current=null;if(n){n.onended=null;try{n.stop();}catch{}n.disconnect();}monitor.current?.disconnect();monitor.current=null;if(audio.current){void audio.current.close().catch(()=>{});audio.current=null;}},[]);
  useEffect(()=>{if(!active)stop();},[active]);
  function changeMode(next:WorkspaceMode){stop();setMode(next);}
- const editorVisible=!dedicated||mode==='all'||mode==='editor',mixVisible=!dedicated||mode==='all'||mode==='mix',omsiVisible=!dedicated||mode==='all'||mode==='omsi';
+ const editorVisible=!dedicated||mode==='all'||mode==='editor',mixVisible=!dedicated||mode==='all'||mode==='mix',omsiVisible=!dedicated||mode==='all'||mode==='omsi',batchVisible=!dedicated||mode==='all'||mode==='batch';
  async function select(file:File|undefined){
   const token=++epoch.current;stop();setSource(null);setResult(null);setWhole(null);setHistory(null);setEditFirst(0);setEditEnd(1);setEditNote('');setOperation('trim');setExportNote('');setError('');setStart(0);setEnd(1);setZoom(1);setCursor(0);setGain(0);setHp(false);setLp(false);setEq(false);setComp(false);setHpHz(80);setLpHz(3000);setEqHz(1000);setEqDb(0);setQ(1);setThreshold(-18);setRatio(4);setAttack(5);setRelease(80);setCeiling(-1);setBusy(false);
   if(!file)return;
@@ -96,7 +97,7 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
  return <section aria-label="Sound Studio — arquivos locais" className="premium-panel" data-game-access="false">
   <h2>Negresco Sound Studio Pro · Áudio local</h2>
   <p>Abra um WAV escolhido por você. Processamento e reprodução no dispositivo; sem acesso à pasta do jogo, sem envio e sem gravação do original.</p>
-  {dedicated&&<><div className="sound-workspace-summary" aria-label="Resumo da sessão sonora"><div><small>Arquivo ativo</small><strong>{source?.name??'Nenhum WAV aberto'}</strong></div><div><small>Histórico</small><strong>{history?.index??0} operações</strong></div><div><small>Cópia integral</small><strong>{whole?'Preparada':'Não gerada'}</strong></div><div><small>Ambiente</small><strong>{desktop?'Desktop · exportação bloqueada':'Navegador · exportação disponível'}</strong></div></div><nav className="sound-workspace-nav" aria-label="Ferramentas Sound Studio">{([{id:'all',label:'Visão completa'},{id:'editor',label:'Editor e efeitos'},{id:'mix',label:'Multitrack'},{id:'omsi',label:'Projeto OMSI'}] as const).map(item=><button key={item.id} type="button" className="btn secondary" aria-pressed={mode===item.id} onClick={()=>changeMode(item.id)}>{item.label}</button>)}</nav><p>A sessão permanece em memória durante a navegação. Ao sair da área sonora, a reprodução é interrompida. Fechar ou recarregar o aplicativo descarta a sessão.</p></>}
+  {dedicated&&<><div className="sound-workspace-summary" aria-label="Resumo da sessão sonora"><div><small>Arquivo ativo</small><strong>{source?.name??'Nenhum WAV aberto'}</strong></div><div><small>Histórico</small><strong>{history?.index??0} operações</strong></div><div><small>Cópia integral</small><strong>{whole?'Preparada':'Não gerada'}</strong></div><div><small>Ambiente</small><strong>{desktop?'Desktop · exportação bloqueada':'Navegador · exportação disponível'}</strong></div></div><nav className="sound-workspace-nav" aria-label="Ferramentas Sound Studio">{([{id:'all',label:'Visão completa'},{id:'editor',label:'Editor e efeitos'},{id:'mix',label:'Multitrack'},{id:'omsi',label:'Projeto OMSI'},{id:'batch',label:'Lote WAV'}] as const).map(item=><button key={item.id} type="button" className="btn secondary" aria-pressed={mode===item.id} onClick={()=>changeMode(item.id)}>{item.label}</button>)}</nav><p>A sessão permanece em memória durante a navegação. Ao sair da área sonora, a reprodução é interrompida. Fechar ou recarregar o aplicativo descarta a sessão.</p></>}
   <details><summary>Trabalhar com áudio real</summary>
    <div hidden={!editorVisible} style={!editorVisible?{display:'none'}:undefined}>
    <label>Selecionar arquivo WAV <input aria-label="Selecionar arquivo WAV" type="file" accept=".wav,audio/wav,audio/x-wav" onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';void select(file);}}/></label>
@@ -189,6 +190,7 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
    </>}
    </div>
    <div hidden={!mixVisible} style={!mixVisible?{display:'none'}:undefined}><LocalMultitrack desktop={desktop} beforeListen={stop} stopRef={mixStop}/></div>
+   <div hidden={!batchVisible} style={!batchVisible?{display:'none'}:undefined}><LocalAudioBatchPanel desktop={desktop} beforeProcess={stop} stopRef={batchStop}/></div>
    <div hidden={!omsiVisible} style={!omsiVisible?{display:'none'}:undefined}><LocalOmsiProject beforeListen={stop} stopRef={omsiStop}/></div>
    <button type="button" className="btn secondary" disabled>Salvar no jogo (bloqueado)</button>
    <p>PCM16 RIFF/WAVE mono ou estéreo, 8–96 kHz, até 32 MiB. Sem MP3, plugins ou gravação direta no jogo. Download da cópia disponível apenas no navegador.</p>
