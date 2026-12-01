@@ -18,8 +18,9 @@ import LocalAudioLoopPanel from './LocalAudioLoopPanel';
 import LocalSpectrumPanel from './LocalSpectrumPanel';
 import LocalMultitrack from './LocalMultitrack';
 import LocalOmsiProject from './LocalOmsiProject';
+import LocalAudioComparison from './LocalAudioComparison';
 type Source={name:string;bytes:ArrayBuffer;info:LocalWavInfo};
-type WorkspaceMode='all'|'editor'|'mix'|'omsi'|'batch';
+type WorkspaceMode='all'|'editor'|'mix'|'omsi'|'batch'|'comparison';
 export default function LocalSoundWorkspace({active=true,dedicated=false}:{active?:boolean;dedicated?:boolean}){
  const [mode,setMode]=useState<WorkspaceMode>('all');
  const [source,setSource]=useState<Source|null>(null),[gain,setGain]=useState(0),[start,setStart]=useState(0),[error,setError]=useState(''),[busy,setBusy]=useState(false),[playing,setPlaying]=useState('');
@@ -99,8 +100,9 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
  return <section aria-label="Sound Studio — arquivos locais" className="premium-panel" data-game-access="false">
   <h2>Negresco Sound Studio Pro · Áudio local</h2>
   <p>Abra um WAV escolhido por você. Processamento e reprodução no dispositivo; sem acesso à pasta do jogo, sem envio e sem gravação do original.</p>
-  {dedicated&&<><div className="sound-workspace-summary" aria-label="Resumo da sessão sonora"><div><small>Arquivo ativo</small><strong>{source?.name??'Nenhum WAV aberto'}</strong></div><div><small>Histórico</small><strong>{history?.index??0} operações</strong></div><div><small>Cópia integral</small><strong>{whole?'Preparada':'Não gerada'}</strong></div><div><small>Ambiente</small><strong>{desktop?'Desktop · exportação bloqueada':'Navegador · exportação disponível'}</strong></div></div><nav className="sound-workspace-nav" aria-label="Ferramentas Sound Studio">{([{id:'all',label:'Visão completa'},{id:'editor',label:'Editor e efeitos'},{id:'mix',label:'Multitrack'},{id:'omsi',label:'Projeto OMSI'},{id:'batch',label:'Lote WAV'}] as const).map(item=><button key={item.id} type="button" className="btn secondary" aria-pressed={mode===item.id} onClick={()=>changeMode(item.id)}>{item.label}</button>)}</nav><p>A sessão permanece em memória durante a navegação. Ao sair da área sonora, a reprodução é interrompida. Fechar ou recarregar o aplicativo descarta a sessão.</p></>}
-  <details><summary>Trabalhar com áudio real</summary>
+  {dedicated&&<><div className="sound-workspace-summary" aria-label="Resumo da sessão sonora"><div><small>Arquivo ativo</small><strong>{source?.name??'Nenhum WAV aberto'}</strong></div><div><small>Histórico</small><strong>{history?.index??0} operações</strong></div><div><small>Cópia integral</small><strong>{whole?'Preparada':'Não gerada'}</strong></div><div><small>Ambiente</small><strong>{desktop?'Desktop · exportação bloqueada':'Navegador · exportação disponível'}</strong></div></div><nav className="sound-workspace-nav" aria-label="Ferramentas Sound Studio">{([{id:'all',label:'Visão completa'},{id:'editor',label:'Editor e efeitos'},{id:'mix',label:'Multitrack'},{id:'omsi',label:'Projeto OMSI'},{id:'batch',label:'Lote WAV'},{id:'comparison',label:'Comparar sons'}] as const).map(item=><button key={item.id} type="button" className="btn secondary" aria-pressed={mode===item.id} onClick={()=>changeMode(item.id)}>{item.label}</button>)}</nav><p>A sessão permanece em memória durante a navegação. Ao sair da área sonora, a reprodução é interrompida. Fechar ou recarregar o aplicativo descarta a sessão.</p></>}
+  <div hidden={dedicated&&mode!=='all'&&mode!=='comparison'} style={dedicated&&mode!=='all'&&mode!=='comparison'?{display:'none'}:undefined}><details open={dedicated&&mode==='comparison'?true:undefined}><summary>Diagnóstico e comparação sonora</summary><LocalAudioComparison/></details></div>
+  <details hidden={dedicated&&mode==='comparison'}><summary>Trabalhar com áudio real</summary>
    <div hidden={!editorVisible} style={!editorVisible?{display:'none'}:undefined}>
    <label>Selecionar arquivo WAV <input aria-label="Selecionar arquivo WAV" type="file" accept=".wav,audio/wav,audio/x-wav" onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';void select(file);}}/></label>
    {busy&&<p role="status">Lendo arquivo selecionado…</p>}
