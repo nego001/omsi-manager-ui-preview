@@ -13,3 +13,5 @@ Provider contract: classify the question into next, diagnosis, adjust, preserve,
 - Verify actual inference separately from deterministic contracts. Evaluate unknown/ambiguous requests and multilingual paraphrases against a curated held-out corpus; report measured accuracy rather than claimed intelligence. No physical qualification or commercial parity implied.
 
 Next AI07.03C: an explicitly reviewed local inference integration path and bounded real model evaluation. R05.6 physical/security and R06 neutral multigame project remain open.
+
+AI07.03C adds an independent operator CLI/lab; see SOUND-STUDIO-LOCAL-MODEL-EVALUATION.md. The renderer gateway remains transport-free. Local-only daemon configuration and actual inference/resource evaluation are still operator gates.

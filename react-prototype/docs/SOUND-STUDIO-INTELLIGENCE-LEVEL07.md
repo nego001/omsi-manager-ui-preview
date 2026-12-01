@@ -33,3 +33,7 @@ AI07.02 CI run 46742359845 queued at audit start. Six bounded intents, accent/ca
 ## AI07.03B — transport-free model classification gateway
 
 AI07.02 Core 562/562 Linux, 561/562 Windows; AI07.03A Core 566/566 Linux, 565/566 Windows (AppContainer only); adaptive browser 7/7 each (46742783129). Added one-shot bounded request preparation, minimized context, strict enum reply and stale context refusal, with local rules constructing answers. No transport, provider, credentials, model invocation, UI upload, execution authority or CSP/IPC changes. Five Core contracts pending. See SOUND-STUDIO-MODEL-GATEWAY.md for threat model and future opt-in/actual inference gates. Next AI07.03C reviewed local model path.
+
+## AI07.03C — local inference adapter and evaluation CLI
+
+AI07.03B Core 571/571 Linux, 570/571 Windows (AppContainer only), targeted browser workflow succeeded. Implemented standalone Ollama loopback adapter for explicit installed qwen2.5:1.5b manifest digest and fixed endpoints, bounded responses/time, CPU-oriented options and strict enum classification. Added 18 public evaluation cases and five Core transport/protocol/evaluation contracts; actual model not available in current execution environment, no inference performed. Client options are not enforced OS limits, daemon provenance/egress unverified. No UI transport or renderer permission changes. Runbook SOUND-STUDIO-LOCAL-MODEL-EVALUATION.md. Next AI07.03C.1 actual inference and hardware measurements; keep other gates open.

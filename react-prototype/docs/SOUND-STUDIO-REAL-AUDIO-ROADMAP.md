@@ -281,3 +281,7 @@ Six Portuguese read-only intent families and single-question conversation UI; un
 ## AI07.03B — bounded model gateway
 
 AI07.03A Core 566/566 Linux, 565/566 Windows, browser 7/7 both. Transport-free classification packet, explicit preparation, minimized context, strict one-shot JSON intent response, current-context validation and local answer generation. Five new Core contracts, pending CI. No actual inference/network/permission change. Threat model in SOUND-STUDIO-MODEL-GATEWAY.md. Next AI07.03C real model path and evaluation; prior physical/security and multigame gates not waived.
+
+## AI07.03C — operator-only local model adapter
+
+Gateway Core 571/571 Linux, 570/571 Windows (AppContainer). Fixed loopback Ollama CLI adapter, explicit installed model digest, strict structured classification, 18-case evaluation and five Core contracts. CPU options requested, not enforced. Actual inference NOT EXECUTED; no model available here, no download or renderer network expansion. CI pending. Next AI07.03C.1 actual local model evaluation and resource observations. See SOUND-STUDIO-LOCAL-MODEL-EVALUATION.md.
