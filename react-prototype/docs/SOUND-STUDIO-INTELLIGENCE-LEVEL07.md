@@ -21,3 +21,7 @@ Owner approved Level 07 on 2026-12-01. Parallel architecture track, not a waiver
 
 ## Current implementation
 AI07.01 registry and UI capability inspection, four regression contracts. No generative chat, persistent memory, autonomous execution or multiagent coordination. CI pending for this revision. Next AI07.02 typed evidence and revision invalidation. Continue R05.6C physical qualification and R05.6D security independently.
+
+## AI07.02 — selected comparison evidence and revision identity
+
+Core AI07.01 run 46741651483: Linux 558/558, Windows 557/558 (AppContainer). Browser-safe comparison hashes all three selected inputs plus canonical BUS/encoding settings into a revision identity. Current comparison-only epistemic projection distinguishes byte identity, integrity verification, unauthenticated declarations, calculated coverage, unproved causal hypothesis and missing human observation. Uses the existing UI invalidation callback (file/BUS/encoding change or cancel clears current report); no persistent ledger, cryptographic signature, hardware attestation or model integration. Four new Core contracts and expanded existing browser regression. Local report projection trusts the internal computation boundary, not arbitrary imported report objects; syntactic identity checks do not independently authenticate reports. CLI reports unchanged. CI pending. Next AI07.03A typed conversational intents and local routing, then optional provider review.

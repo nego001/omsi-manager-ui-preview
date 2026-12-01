@@ -39,11 +39,15 @@ export async function buildLocalComparison({wav,session,cfg,bus,encoding='window
  if(estimateDeclaredPayload(model,m.frames/12000)>MAX_DECLARED_PAYLOAD_BYTES)throw Error('LOCAL_COMPARISON_REPORT_BUDGET');
  check();
  if(!globalThis.crypto?.subtle)fail();
- const digest=await globalThis.crypto.subtle.digest('SHA-256',wav),sha256=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+ const hash=async bytes=>Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ const [sha256,sessionSha256,cfgSha256]=await Promise.all([hash(wav),hash(session),hash(cfg)]);
+ check();
+ const inputIdentity=Object.freeze({schemaVersion:1,wavSha256:sha256,sessionSha256,cfgSha256,bus,encoding});
+ const revisionId=await hash(new TextEncoder().encode(JSON.stringify(inputIdentity)));
  check();if(sha256!==s.capture.sha256)fail();
  const evidence=await measureAudioEvidenceCooperative(wav,{signal,yieldControl});check();
  const comparison=compareCapturedAudio(model,s,evidence,bus);check();
- return {...comparison,diagnostics:diagnoseAudioComparison(comparison),wavSha256:sha256,wavMatchesDeclaredHash:true,sessionAuthenticityVerified:false,importedMeasurementsReused:false};
+ return {...comparison,inputIdentity,revisionId,diagnostics:diagnoseAudioComparison(comparison),wavSha256:sha256,wavMatchesDeclaredHash:true,sessionAuthenticityVerified:false,importedMeasurementsReused:false};
 }
 export function comparisonSeries(report,line,channel,metric){
  if(![0,1].includes(channel)||!['gain','pitch'].includes(metric)||!report.layers.some(l=>l.line===line))fail();

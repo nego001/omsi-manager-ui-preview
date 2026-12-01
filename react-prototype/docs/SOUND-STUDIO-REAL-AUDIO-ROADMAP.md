@@ -269,3 +269,7 @@ Core 550/550 Linux, 549/550 Windows at C.1. Add versioned WASAPI streaming, boun
 ## AI07.01 — capability discovery foundation (parallel track)
 
 Owner approved Level 07. Added frozen capability registry and local context-aware inspection in Sound Assistant, no execution authority or device qualification, four Core contracts. C.2 Core 554/554 Linux, 553/554 Windows (AppContainer), browser 6/6 both, native WASAPI compile and performance gate passed. Physical capture/simulator gate stays open. Next AI07.02 evidence and revision identity; continue R05.6C/D and R06 professional multi-game scope in parallel. Level07 plan in SOUND-STUDIO-INTELLIGENCE-LEVEL07.md.
+
+## AI07.02 — comparison evidence revision
+
+AI07.01 Core 558/558 Linux, 557/558 Windows (AppContainer). Add input SHA-256 identity and revision hash, in-memory epistemic projection and expandable UI; invalidation reuses comparison selection/cancellation flow. Four new Core contracts and extended browser regression, CI pending. No persistent memory or autonomous actions. R05.6 physical/security gates and R06 multigame remain open. Next AI07.03A bounded conversational intent.
