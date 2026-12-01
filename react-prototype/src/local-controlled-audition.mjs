@@ -34,3 +34,42 @@ export function renderLocalAudition(prepared,settings,variant){
  }
  return {channels,rate:AUDITION_RATE,frames,peak,rms:Math.sqrt(sum/(frames*m.channels)),plan,variant,sourceModified:false,simulatorEquivalent:false};
 }
+
+// R05.5E.4B: one global monitor scale across the complete A/B mix.
+export function planMultilayerAudition(prepared,{rpm,adjustments}){
+ if(!Array.isArray(prepared)||prepared.length<1||prepared.length>4||!Array.isArray(adjustments)||adjustments.length!==prepared.length)fail();
+ if(prepared.some(p=>!p?.layer?.pitch||!(p.bytes instanceof ArrayBuffer))||new Set(prepared.map(p=>p.layer.line)).size!==prepared.length||new Set(prepared.map(p=>p.layer.pitch.variable)).size!==1)fail();
+ const unique=new Set(prepared.map(p=>p.bytes));let bytes=0;for(const b of unique)bytes+=b.byteLength;if(bytes>16*1024*1024)fail();
+ if(new Set(adjustments.map(a=>a?.line)).size!==prepared.length)fail();
+ const plans=prepared.map(p=>{
+  const a=adjustments.find(x=>x?.line===p.layer.line);if(!a)fail();
+  return planLocalAudition(p,{rpm,gainDb:a.gainDb,pitchMultiplier:a.pitchMultiplier});
+ });
+ const originalSum=plans.reduce((s,p)=>s+p.original.gain,0),candidateSum=plans.reduce((s,p)=>s+p.candidate.gain,0);
+ const commonScale=AUDITION_MAX_MONITOR/Math.max(1,originalSum,candidateSum);
+ const layers=plans.map(p=>({...p,commonScale,original:{...p.original,monitorGain:p.original.gain*commonScale},candidate:{...p.candidate,monitorGain:p.candidate.gain*commonScale}}));
+ return {rpm,layers,originalSum,candidateSum,commonScale,outputChannels:2,durationSeconds:AUDITION_SECONDS,sourceModified:false,simulatorEquivalent:false};
+}
+export function renderMultilayerAudition(prepared,settings,variant){
+ if(variant!=='original'&&variant!=='candidate')fail();
+ const plan=planMultilayerAudition(prepared,settings),frames=AUDITION_RATE*AUDITION_SECONDS;
+ const channels=[new Float32Array(frames),new Float32Array(frames)];
+ const sources=prepared.map((p,i)=>{
+  const m=inspectLocalPcmWav(p.bytes),v=plan.layers[i][variant];
+  return {m,d:new DataView(p.bytes),step:v.rate*m.rate/AUDITION_RATE,gain:v.monitorGain};
+ });
+ const fadeFrames=Math.round(AUDITION_RATE*.01);let peak=0,sum=0;
+ for(let i=0;i<frames;i++){
+  let left=0,right=0;
+  for(const {m,d,step,gain} of sources){
+   const pos=(i*step)%m.frames,lo=Math.floor(pos),hi=(lo+1)%m.frames,f=pos-lo;
+   const sample=c=>(d.getInt16(m.dataOffset+(lo*m.channels+c)*2,true)*(1-f)+d.getInt16(m.dataOffset+(hi*m.channels+c)*2,true)*f)/32768*gain;
+   const l=sample(0);left+=l;right+=m.channels===1?l:sample(1);
+  }
+  const envelope=Math.min(1,i/fadeFrames,(frames-1-i)/fadeFrames);
+  // No independent normalization or clipping; common scale bounds the sum by construction.
+  channels[0][i]=left*envelope;channels[1][i]=right*envelope;
+  for(const c of channels){const x=c[i];peak=Math.max(peak,Math.abs(x));sum+=x*x;}
+ }
+ return {channels,rate:AUDITION_RATE,frames,peak,rms:Math.sqrt(sum/(frames*2)),plan,variant,sourceModified:false,simulatorEquivalent:false};
+}
