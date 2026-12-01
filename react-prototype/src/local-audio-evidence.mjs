@@ -21,7 +21,7 @@ function spectrum(view,m,start,count,c){
  return max>1e-16?{peakBinHz:index*m.rate/size,resolutionHz:m.rate/size,fftFrames:size}:null;
 }
 const db=v=>v>0?20*Math.log10(v):null;
-export function measureAudioEvidence(bytes,{windowMs=250}={}){
+function* evidenceIterator(bytes,windowMs){
  const m=inspectLocalPcmWav(bytes);
  if(!Number.isInteger(windowMs)||windowMs<100||windowMs>2000)fail();
  const step=Math.max(1,Math.round(m.rate*windowMs/1000)),count=Math.ceil(m.frames/step);if(count>MAX_EVIDENCE_WINDOWS)fail();
@@ -35,8 +35,25 @@ export function measureAudioEvidence(bytes,{windowMs=250}={}){
    channels.push({channel:c,peak,rms,peakDbfs:db(peak),rmsDbfs:db(rms),dcMean:sum/frames,railSamples,zeroSamples,silent:zeroSamples===frames,spectrum:spectrum(view,m,start,frames,c)});
   }
   windows.push({firstFrame:start,frames,startMs:start*1000/m.rate,endMs:(start+frames)*1000/m.rate,channels});
+  yield;
  }
  return {format:'PCM16',rate:m.rate,channels:m.channels,frames:m.frames,durationMs:m.frames*1000/m.rate,windowMs,windows,source:'operator-selected-wav',audioMeasured:true,runtimeAttested:false,simulatorOriginVerified:false,layerIsolationVerified:false,sourceModified:false};
+}
+
+export function measureAudioEvidence(bytes,{windowMs=250}={}){
+ const iterator=evidenceIterator(bytes,windowMs);
+ for(;;){const next=iterator.next();if(next.done)return next.value;}
+}
+// A task-queue yield, not a microtask: lets the renderer paint and handle cancel.
+const yieldTask=()=>new Promise(resolve=>setTimeout(resolve,0));
+export async function measureAudioEvidenceCooperative(bytes,{windowMs=250,signal,yieldControl=yieldTask}={}){
+ const check=()=>{if(signal?.aborted)throw Error('AUDIO_EVIDENCE_CANCELLED');};
+ const iterator=evidenceIterator(bytes,windowMs);
+ try{
+  let count=0;
+  check();
+  for(;;){const next=iterator.next();if(next.done){check();return next.value;}if(++count%4===0){await yieldControl();check();}}
+ }finally{iterator.return();}
 }
 export function parseEvidenceTelemetry(snapshot){
  if(!snapshot||!Array.isArray(snapshot.history)||snapshot.history.length>MAX_TELEMETRY_POINTS)fail();
