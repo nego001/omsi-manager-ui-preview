@@ -1,5 +1,5 @@
 # R05.5F — Adaptive UX & Guided Workflow
-Status: approved product direction by the project owner, planned, not implemented. Resume R05.5E.2 first.
+Status: R05.5F.1 selector and presentation navigation implemented; qualification pending. R05.5F.2–F.5 remain planned. Earlier capture and audition real-device gates remain open.
 
 ## Product principle
 Professional depth with CapCut-like ease of use. Progressive disclosure, task-oriented language and a shared audio engine. Complexity lives in the engine, not mandatory navigation.

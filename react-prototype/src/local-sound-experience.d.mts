@@ -1,0 +1,15 @@
+export type SoundProfile='simple'|'professional'|'engineering';
+export type SoundRoute='all'|'editor'|'mix'|'omsi'|'batch'|'comparison';
+export type SoundNavigation={profile:SoundProfile;routes:Record<SoundProfile,SoundRoute>};
+export const SOUND_MODE_KEY:string;
+export const SOUND_PROFILES:readonly SoundProfile[];
+type StorageAccess=()=>Pick<Storage,'getItem'|'setItem'>;
+export function normalizeSoundProfile(value:unknown):SoundProfile;
+export function loadSoundProfile(getStorage:StorageAccess):SoundProfile;
+export function saveSoundProfile(getStorage:StorageAccess,profile:SoundProfile):boolean;
+export function soundRoutes(profile:SoundProfile):readonly {id:SoundRoute;label:string}[];
+export function soundRoute(profile:SoundProfile,remembered:unknown):SoundRoute;
+export function createSoundNavigation(profile:unknown):SoundNavigation;
+export function changeSoundProfile(state:SoundNavigation,profile:SoundProfile):SoundNavigation;
+export function changeSoundRoute(state:SoundNavigation,route:SoundRoute):SoundNavigation;
+export function activeSoundRoute(state:SoundNavigation):SoundRoute;
