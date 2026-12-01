@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {buildLocalRpmLayers as build,evaluateLocalRpmLayers as evaluate,prepareLocalRpmAudio as prepare} from '../../src/local-omsi-rpm.mjs';
+import {planLocalAudition,renderLocalAudition} from '../../src/local-controlled-audition.mjs';
 import {resolveLocalOmsiDependencies as resolve} from '../../src/local-omsi-dependencies.mjs';
 const bytes=s=>new TextEncoder().encode(s).buffer;
 function wav(){const b=Buffer.alloc(52);b.write('RIFF');b.writeUInt32LE(44,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(8,40);b.writeInt16LE(1000,44);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);}
@@ -18,3 +19,10 @@ test('R05.1 repeated loop reference shares a single revalidated PCM buffer',asyn
  const {cfg,files,reads}=input(loop('low.wav')+loop('low.wav'));const d=await resolve('sound.cfg',cfg,'utf-8',files);reads.length=0;
  const p=await prepare('sound.cfg',cfg,'utf-8',files,d,[1,7]);assert.equal(p.length,2);assert.equal(p[0].bytes,p[1].bytes);assert.deepEqual(reads,['sound.cfg','low.wav']);
 });
+
+async function auditionFixture(){const {cfg,files}=input(loop('low.wav'));const d=await resolve('sound.cfg',cfg,'utf-8',files);return (await prepare('sound.cfg',cfg,'utf-8',files,d,[1]))[0];}
+const settings={rpm:1200,gainDb:6,pitchMultiplier:1.25};
+test('R05.5E.4A original and candidate use common attenuation and preserve gain ratio',async()=>{const p=await auditionFixture(),r=planLocalAudition(p,settings);assert.equal(r.original.rate,1);assert.equal(r.candidate.rate,1.25);assert.ok(Math.abs(r.candidate.monitorGain/r.original.monitorGain-10**.3)<1e-12);assert.ok(r.candidate.monitorGain<=.25);assert.equal(r.simulatorEquivalent,false);});
+test('R05.5E.4A finite equal-duration previews use real PCM and leave source unchanged',async()=>{const p=await auditionFixture(),before=new Uint8Array(p.bytes.slice(0));const a=renderLocalAudition(p,settings,'original'),b=renderLocalAudition(p,settings,'candidate');assert.equal(a.frames,144000);assert.equal(b.frames,a.frames);assert.equal(a.channels[0][0],0);assert.equal(b.channels[0].at(-1),0);assert.ok(a.peak>0&&b.peak>0&&b.peak<=.25);assert.notDeepEqual(a.channels[0],b.channels[0]);assert.deepEqual(new Uint8Array(p.bytes),before);});
+test('R05.5E.4A neutral adjustment produces identical samples; invalid and unsupported rates are refused',async()=>{const p=await auditionFixture(),neutral={rpm:1200,gainDb:0,pitchMultiplier:1};assert.deepEqual(renderLocalAudition(p,neutral,'original').channels,renderLocalAudition(p,neutral,'candidate').channels);for(const s of [{...neutral,rpm:0},{...neutral,rpm:5000},{...neutral,gainDb:13},{...neutral,pitchMultiplier:NaN},{...neutral,rpm:4800,pitchMultiplier:2}])assert.throws(()=>planLocalAudition(p,s));assert.throws(()=>renderLocalAudition(p,neutral,'other'));});
+test('R05.5E.4A refuses mismatched prepared PCM metadata or unsupported layer',async()=>{const p=await auditionFixture();assert.throws(()=>planLocalAudition({...p,layer:{...p.layer,eligible:false}},settings));assert.throws(()=>planLocalAudition({...p,layer:{...p.layer,audio:{...p.layer.audio,frames:99}}},settings));});

@@ -3,11 +3,12 @@ import {resolveLocalOmsiDependencies,MAX_FOLDER_ENTRIES,type DependencyReport,ty
 import LocalVehicleAudioInventory from './LocalVehicleAudioInventory';
 import LocalOmsiRpmDesigner from './LocalOmsiRpmDesigner';
 import LocalOmsiEventBench from './LocalOmsiEventBench';
+import LocalControlledAudition from './LocalControlledAudition';
 import type {SelectedOmsiFile} from './local-omsi-rpm.mjs';
 const labels:Record<DependencyStatus,string>={'matched-pcm16':'WAV PCM16 verificado','missing':'Ausente na seleção','case-mismatch':'Diferença de maiúsculas','ambiguous-case':'Ambiguidade de maiúsculas','unsafe-or-invalid':'Referência não autorizada','budget-refused':'Limite de leitura','read-failed':'Falha de leitura','invalid-or-unsupported-wav':'WAV inválido ou não suportado'};
 export default function LocalOmsiDependencies({name,bytes,encoding,beforeListen,stopRef}:{name:string;bytes:ArrayBuffer;encoding:'utf-8'|'windows-1252';beforeListen:()=>void;stopRef:{current:()=>void}}){
- const rpmStop=useRef<()=>void>(()=>{}),eventStop=useRef<()=>void>(()=>{});
- useEffect(()=>{stopRef.current=()=>{rpmStop.current();eventStop.current();};return()=>{stopRef.current=()=>{};};},[stopRef]);
+ const rpmStop=useRef<()=>void>(()=>{}),eventStop=useRef<()=>void>(()=>{}),auditionStop=useRef<()=>void>(()=>{});
+ useEffect(()=>{stopRef.current=()=>{rpmStop.current();eventStop.current();auditionStop.current();};return()=>{stopRef.current=()=>{};};},[stopRef]);
  const [files,setFiles]=useState<SelectedOmsiFile[]>([]);
  const [report,setReport]=useState<DependencyReport|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[page,setPage]=useState(0);const epoch=useRef(0);
  useEffect(()=>()=>{epoch.current++;},[]);
@@ -35,6 +36,7 @@ export default function LocalOmsiDependencies({name,bytes,encoding,beforeListen,
    <LocalVehicleAudioInventory name={name} bytes={bytes} encoding={encoding} files={files}/>
    <LocalOmsiRpmDesigner name={name} bytes={bytes} encoding={encoding} files={files} report={report} beforeListen={beforeListen} stopRef={rpmStop}/>
    <LocalOmsiEventBench name={name} bytes={bytes} encoding={encoding} files={files} report={report} beforeListen={beforeListen} stopRef={eventStop}/>
+   <LocalControlledAudition name={name} bytes={bytes} encoding={encoding} files={files} report={report} beforeListen={beforeListen} stopRef={auditionStop}/>
    <p>Verificação limitada à seleção e ao formato PCM16 suportado. Não confirma execução no jogo.</p>
   </>}
   <button type="button" className="btn secondary" disabled={!busy&&!report&&!error} onClick={clear}>Limpar verificação WAV</button>
