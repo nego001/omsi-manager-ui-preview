@@ -69,7 +69,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "local WAV spectral restoration captures explicit noise profile and exports separate treated range",
  "local WAV repair treats isolated impulses and exports independent bounded selection",
  "local adaptive EQ suggests sampled peaks and applies only explicitly selected cuts",
- "local intelligent normalization respects linked gain peak ceiling and browser copy"
+ "local intelligent normalization respects linked gain peak ceiling and browser copy",
+ "local time pitch transforms selected PCM with independent duration and browser derivative"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');
