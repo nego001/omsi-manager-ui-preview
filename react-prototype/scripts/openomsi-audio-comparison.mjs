@@ -6,6 +6,7 @@ import {readEvidenceFile} from './openomsi-audio-evidence.mjs';
 import {loadLiveAudioCfg,parseLiveDashboardArgs} from './openomsi-live-audio-cfg.mjs';
 import {measureAudioEvidence} from '../src/local-audio-evidence.mjs';
 import {compareCapturedAudio} from '../src/local-audio-comparison.mjs';
+import {diagnoseAudioComparison} from '../src/local-audio-diagnostics.mjs';
 import {MAX_LOCAL_WAV_BYTES} from '../src/local-pcm-wav.mjs';
 const fail=()=>{throw Error('AUDIO_COMPARISON_REFUSED');};
 export function parseComparisonArgs(args){
@@ -25,7 +26,8 @@ export async function importComparison(args){
  if(session?.capture?.sha256!==sha256||session.capture.bytes!==wav.length)fail();
  const evidence=measureAudioEvidence(wav.buffer.slice(wav.byteOffset,wav.byteOffset+wav.byteLength));
  const model=await loadLiveAudioCfg(resolve(o.cfg),o.encoding);
- return {...compareCapturedAudio(model,session,evidence,o.bus),wavSha256:sha256,wavMatchesDeclaredHash:true,sessionAuthenticityVerified:false,importedMeasurementsReused:false};
+ const comparison=compareCapturedAudio(model,session,evidence,o.bus);
+ return {...comparison,diagnostics:diagnoseAudioComparison(comparison),wavSha256:sha256,wavMatchesDeclaredHash:true,sessionAuthenticityVerified:false,importedMeasurementsReused:false};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  try{process.stdout.write(JSON.stringify(await importComparison(process.argv.slice(2)))+'\n');}
