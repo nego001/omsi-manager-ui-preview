@@ -285,3 +285,7 @@ AI07.03A Core 566/566 Linux, 565/566 Windows, browser 7/7 both. Transport-free c
 ## AI07.03C — operator-only local model adapter
 
 Gateway Core 571/571 Linux, 570/571 Windows (AppContainer). Fixed loopback Ollama CLI adapter, explicit installed model digest, strict structured classification, 18-case evaluation and five Core contracts. CPU options requested, not enforced. Actual inference NOT EXECUTED; no model available here, no download or renderer network expansion. CI pending. Next AI07.03C.1 actual local model evaluation and resource observations. See SOUND-STUDIO-LOCAL-MODEL-EVALUATION.md.
+
+## AI07.03C.1 — resource observation and pending actual model gate
+
+C Core 576/576 Linux, 575/576 Windows (AppContainer). Add standalone wrapper and OS/client/resource sampling plus optional Linux explicit PID tracking, five contracts. No model executable or local endpoint available in assistant environment; no actual inference, RAM guarantee or simulator certification. CI pending. Continue AI07.04 typed supervised DSP plans independently while C.2 physical/model qualification stays open.

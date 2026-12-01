@@ -16,3 +16,13 @@ Only authored public questions are sent by this CLI, no project assets. Client u
 18 authored cases cover six read-only intents, ambiguity, action requests and unrelated queries. Compare with phrase-routing baseline, record per-case classification and elapsed client inference time, reported token/load durations. Stop on first refused transport/response; failures count against total. Test corpus is small and not independently held out; no broad accuracy claims. Run standalone then during normal simulation (separate trials) and observe actual process CPU/RSS, frame time and audio dropout; do not approve runtime profile without real observations. Keep benchmark reports private if desired.
 
 CI contracts use disposable local HTTP fixture, not actual inference; no model downloads. Next AI07.03C.1 execute real model evaluation on operator-approved device or reviewed isolated inference environment, then decide whether to integrate it into UI. R05.6 hardware/security and R06 multigame remain open.
+
+## AI07.03C.1 — instrumented local inference evaluation
+
+Use the new wrapper from react-prototype with the same explicit reviewed daemon and digest:
+
+```sh
+node scripts/audio-local-model-resource-lab.mjs --evaluate --digest FULL_SHA256 --approve-local-daemon
+```
+
+Linux only: append `--observe-pid PID` up to four times for explicitly identified daemon/runner PIDs. No enumeration, privileged access, process launching or killing. Verify process identities yourself; the runner may start/stop or have children not observed. PID reuse/missing samples invalidate that PID's summary; raw CPU tick delta is not a percentage. Windows reports system and Node client metrics only. The wrapper samples OS-wide CPU counters (weighted busy/total deltas), OS-reported free memory (not available memory), client RSS/CPU, and optional Linux process RSS/ticks at one-second intervals. It records maximum sample gaps; sampled peaks are lower bounds, not continuous maxima. No resource caps or proof of model identity, inference or network isolation. Compare standalone and during ordinary simulation with separately observed frame time/audio dropouts; no automatic hardware or model approval. Actual model unavailable in current environment: no inference performed, do not interpret fixture tests as model accuracy. New contracts pending CI.
