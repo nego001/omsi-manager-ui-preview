@@ -23,7 +23,7 @@ export const SOUND_TASKS=Object.freeze([
   step('Importe os sons do motor','omsi','Abra o CFG e confirme as dependências na pasta sonora.'),
   step('Investigue as transições','omsi','No Designer RPM, prepare camadas com a mesma variável e analise as transições.'),
   step('Teste o antes e depois','omsi','Use curvas candidatas na prévia ou a audição A/B. Os dois recursos são independentes e não alteram o CFG automaticamente.'),
-  step('Revise a gravação','comparison','Se tiver WAV e JSON de uma sessão coordenada Linux, compare com o CFG. Sem essa gravação, a etapa é opcional; não prova compatibilidade real.')
+  step('Revise a gravação','comparison','Se tiver WAV e JSON de uma sessão coordenada Linux ou Windows compatível, compare com o CFG. Sem essa gravação, a etapa é opcional; não prova compatibilidade real.')
  ]),
  task('test-sounds','Testar meus sons','Ouça camadas e examine uma gravação.','guided-existing-tools',[
   step('Prepare a camada','omsi','Selecione CFG e pasta de dependências. Escolha até quatro loops elegíveis no editor A/B.'),

@@ -44,3 +44,7 @@ node scripts/openomsi-capture-session.mjs --capture-monitor --sink EXACT_SINK --
 Record idle and controlled acceleration separately with new filenames, preferably stationary in a safe simulation environment. Import WAV, JSON, matching CFG and exact BUS label in Sound Studio. Check coverage, missing variables, declared vs observed data, audio audibility. Arrival-clock alignment is approximate; no isolated-layer or causal proof. Windows standalone capture is not a coordinated session; combined Windows telemetry/audio capture remains pending.
 
 Completion: actual operator records + captures + review + negative cases for each OS, plus separate actual simulator evidence. Do not mark this gate passed from generated tests.
+
+## 7. Windows coordinated session (R05.6C.2, not physically tested)
+
+With a newly built reviewed helper supporting --capture-stream-v1 and openOMSI plugin running manually, use `node scripts/openomsi-capture-session.mjs --capture-wasapi --helper ABSOLUTE_EXE --endpoint EXACT_TOKEN --seconds 10 --output NEW.wav` and save stdout JSON in a new file. The distinct session source `coordinated-wasapi-stream-and-udp` and capture source `explicit-wasapi-stream-loopback` are admitted by comparison only with versioned pipe-arrival timing. Old buffered WASAPI manifests remain ineligible. Pipe arrival is affected by buffering and scheduling; no hardware-clock synchronization or verified simulator origin. Hardware tests pending.

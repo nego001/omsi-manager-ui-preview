@@ -1,10 +1,12 @@
 // Explicit operator-built native helper; no implicit executable discovery.
-import {execFile} from 'node:child_process';
+import {execFile,spawn} from 'node:child_process';
 import {promisify} from 'node:util';
 import {lstat,writeFile} from 'node:fs/promises';
 import {resolve,isAbsolute,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
+import {performance} from 'node:perf_hooks';
+import {collectWasapiStream} from './wasapi-stream-collector.mjs';
 import {captureByteBudget,pcmToCaptureWav} from '../src/local-monitor-capture.mjs';
 import {measureAudioEvidence} from '../src/local-audio-evidence.mjs';
 const exec=promisify(execFile),fail=()=>{throw Error('WASAPI_REFUSED');};
@@ -52,7 +54,7 @@ async function checkHelper(path){
  if(process.platform!=='win32'||!isAbsolute(path)||extname(path).toLowerCase()!=='.exe')fail();
  const s=await lstat(path);if(!s.isFile()||s.isSymbolicLink()||s.size<1||s.size>32*1024*1024)fail();
 }
-export async function runWasapi(o,{signal}={}){
+export async function runWasapi(o,{signal,clock=()=>performance.now(),streamed=false}={}){
  await checkHelper(o.helper);if(signal?.aborted)fail();
  const common={windowsHide:true,shell:false,signal};
  const {stdout}=await exec(o.helper,['--list-details'],{...common,encoding:'utf8',timeout:5000,maxBuffer:4400000});
@@ -60,13 +62,20 @@ export async function runWasapi(o,{signal}={}){
  if(!devices.some(d=>d.token===o.endpoint))fail();
  const expected=captureByteBudget(o.seconds);
  try{await lstat(o.output);fail();}catch(e){if(e?.code!=='ENOENT')throw e;}
- // Buffer only after helper exits successfully; process arrival is not an audio clock.
- const r=await exec(o.helper,['--capture',o.endpoint,String(o.seconds)],{...common,encoding:'buffer',timeout:o.seconds*1000+12000,maxBuffer:expected+4096});
+ // Legacy buffer mode is deliberately not eligible for coordinated correlation.
+ let pcm,timing=null;
+ if(streamed){
+  if(signal?.aborted)fail();
+  const startMs=clock(),child=spawn(o.helper,['--capture-stream-v1',o.endpoint,String(o.seconds)],{windowsHide:true,shell:false,stdio:['ignore','pipe','pipe']});
+  ({pcm,timing}=await collectWasapiStream(child,o.seconds,{signal,clock,startMs}));
+ }else{
+  const r=await exec(o.helper,['--capture',o.endpoint,String(o.seconds)],{...common,encoding:'buffer',timeout:o.seconds*1000+12000,maxBuffer:expected+4096});pcm=r.stdout;
+ }
  if(signal?.aborted)fail();
- const {wav,evidence}=prepareWasapiEvidence(r.stdout,o.seconds);
+ const {wav,evidence}=prepareWasapiEvidence(pcm,o.seconds);
  if(signal?.aborted)fail();
  await writeFile(o.output,wav,{flag:'wx',mode:0o600});
- return {schemaVersion:1,source:'explicit-wasapi-render-loopback',endpoint:o.endpoint,seconds:o.seconds,sha256:createHash('sha256').update(wav).digest('hex'),bytes:wav.length,evidence,mixedOutputPossible:true,simulatorOriginVerified:false,layerIsolationVerified:false,clockSynchronizationVerified:false,deviceTimestampAvailable:false,helperAuthenticityVerified:false};
+ return {schemaVersion:1,source:streamed?'explicit-wasapi-stream-loopback':'explicit-wasapi-render-loopback',...(timing?{timing}:{}),endpoint:o.endpoint,seconds:o.seconds,sha256:createHash('sha256').update(wav).digest('hex'),bytes:wav.length,evidence,mixedOutputPossible:true,simulatorOriginVerified:false,layerIsolationVerified:false,clockSynchronizationVerified:false,deviceTimestampAvailable:false,helperAuthenticityVerified:false};
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  const c=new AbortController(),stop=()=>c.abort();process.once('SIGINT',stop);process.once('SIGTERM',stop);

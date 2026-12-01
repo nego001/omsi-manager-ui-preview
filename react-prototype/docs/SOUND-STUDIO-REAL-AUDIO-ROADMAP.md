@@ -261,3 +261,7 @@ Benchmarks 46729908654 and 46730400583 each 4/4 Linux/Windows. Resolved limit Li
 ## R05.6C.1 — reference-tone qualification tools
 
 Add quiet deterministic 15s stereo WAV reference, exclusive write and read-only offline review of 5–10s selected monitor/WASAPI evidence. Independently check hash, format, per-channel dominant bin coverage and rails; no physical attestation. Four new Core tests. Actual OS playback, capture, refusals, simulator integration require operator; runbook recorded. No automatic device selection, playback, game writes or permissions changes. Hardware gate stays open. Next R05.6C.2 local device evidence and Windows coordinated timing design.
+
+## R05.6C.2 — coordinated Windows stream and professional multi-game scope
+
+Core 550/550 Linux, 549/550 Windows at C.1. Add versioned WASAPI streaming, bounded acquisition, explicit Windows coordinated session, and browser/CLI source validation. No device attestation; physical qualification open, CI pending. Owner requests professional multi-game studio: architecture and staged R06 roadmap recorded in SOUND-STUDIO-PROFESSIONAL-MULTIGAME.md; no universal compatibility claim. Next C.3 validate stream and prepare real device evidence, then production security and R06 neutral project architecture.

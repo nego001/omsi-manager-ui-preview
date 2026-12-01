@@ -1,7 +1,7 @@
 // Local browser-safe comparison entrypoint. Never accepts imported metrics as measurements.
 import {compileLiveAudioCfg} from './local-live-audio-model.mjs';
 import {measureAudioEvidenceCooperative} from './local-audio-evidence.mjs';
-import {compareCapturedAudio,rebuildComparisonTimeline} from './local-audio-comparison.mjs';
+import {compareCapturedAudio,rebuildComparisonTimeline,isCoordinatedCapture} from './local-audio-comparison.mjs';
 import {diagnoseAudioComparison} from './local-audio-diagnostics.mjs';
 import {inspectLocalPcmWav} from './local-pcm-wav.mjs';
 import {decodeBridgePacket} from './openomsi-advanced-bridge.mjs';
@@ -30,7 +30,7 @@ export async function buildLocalComparison({wav,session,cfg,bus,encoding='window
  if(m.rate!==48000||m.channels!==2||m.frames<48000||m.frames>2880000||m.frames%48000!==0)fail();
  const s=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(session));
  if(s?.capture?.bytes!==wav.byteLength||typeof s.capture.sha256!=='string'||!/^[0-9a-f]{64}$/.test(s.capture.sha256))fail();
- if(s?.capture?.source!=='explicit-local-sink-monitor'||s.capture.seconds!==m.frames/48000)fail();
+ if(!isCoordinatedCapture(s)||s.capture.seconds!==m.frames/48000)fail();
  rebuildComparisonTimeline(s);
  const model=compileLiveAudioCfg(cfg,encoding);
  // Bound repeated diagnostic payload/work across 240 windows; no silent truncation.

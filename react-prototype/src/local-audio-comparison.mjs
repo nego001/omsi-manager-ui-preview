@@ -7,8 +7,13 @@ const finite=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b;
 const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const fields=['speed','rpm','gear','throttle','brake','clutch','engine','electrics','doors_open','handbrake','horn','stop_request'];
 export const MIN_ASSOCIATION_PAIRS=8;
+export function isCoordinatedCapture(session){
+ const capture=session?.capture;
+ if(session?.source==='coordinated-local-monitor-and-udp')return capture?.source==='explicit-local-sink-monitor';
+ return session?.source==='coordinated-wasapi-stream-and-udp'&&capture?.source==='explicit-wasapi-stream-loopback'&&capture.timing?.method==='wasapi-stream-pipe-arrival-v1'&&typeof capture.endpoint==='string'&&capture.endpoint.length>=4&&capture.endpoint.length<=2048&&capture.endpoint.length%4===0&&/^[0-9a-f]+$/.test(capture.endpoint);
+}
 export function rebuildComparisonTimeline(session){
- if(!obj(session)||session.schemaVersion!==1||session.source!=='coordinated-local-monitor-and-udp'||!Array.isArray(session.records)||session.records.length>MAX_SESSION_RECORDS)fail();
+ if(!obj(session)||session.schemaVersion!==1||!['coordinated-local-monitor-and-udp','coordinated-wasapi-stream-and-udp'].includes(session.source)||!Array.isArray(session.records)||session.records.length>MAX_SESSION_RECORDS)fail();
  const timeline=createSessionTimeline();let previous=null;
  for(const r of session.records){
   if(!obj(r)||!obj(r.signals)||!obj(r.custom)||typeof r.active!=='boolean'||!Number.isSafeInteger(r.sequence)||r.sequence<1||!Number.isSafeInteger(r.missingEstimate)||r.missingEstimate<0||typeof r.breakBefore!=='boolean'||!finite(r.arrivalMs,0,120000)||Object.keys(r.signals).length!==fields.length||fields.some(k=>!Object.hasOwn(r.signals,k)))fail();
@@ -38,7 +43,7 @@ export function describeAssociation(pairs){
  return {pairs:n,status:'descriptive-only',pearson:Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy)))};
 }
 export function compareCapturedAudio(model,session,evidence,expectedBus){
- if(typeof expectedBus!=='string'||!expectedBus||!evidence||evidence.audioMeasured!==true||!obj(session?.capture)||session.capture.source!=='explicit-local-sink-monitor'||session.capture.seconds*1000!==evidence.durationMs)fail();
+ if(typeof expectedBus!=='string'||!expectedBus||!evidence||evidence.audioMeasured!==true||!obj(session?.capture)||!isCoordinatedCapture(session)||session.capture.seconds*1000!==evidence.durationMs)fail();
  const records=rebuildComparisonTimeline(session),alignment=correlateCaptureArrival({evidence,timing:session.capture.timing},records);
  const bySeq=new Map(records.map(r=>[r.sequence,r]));
  const groups=model.layers.map(l=>({line:l.line,path:l.path,channels:Array.from({length:evidence.channels},()=>({gain:[],pitch:[]})),statusCounts:{}}));
