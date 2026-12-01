@@ -1,5 +1,5 @@
 export type SoundProfile='simple'|'professional'|'engineering';
-export type SoundRoute='all'|'editor'|'mix'|'omsi'|'batch'|'comparison';
+export type SoundRoute='home'|'all'|'editor'|'mix'|'omsi'|'batch'|'comparison';
 export type SoundNavigation={profile:SoundProfile;routes:Record<SoundProfile,SoundRoute>};
 export const SOUND_MODE_KEY:string;
 export const SOUND_PROFILES:readonly SoundProfile[];
