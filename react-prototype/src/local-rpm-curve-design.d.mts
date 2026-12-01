@@ -1,0 +1,3 @@
+import type {RpmLayer} from './local-omsi-rpm.mjs';
+export type RpmCurveDesign=Readonly<{overlapPercent:number;profiles:readonly Readonly<{line:number;path:string;reference:number;points:readonly Readonly<{x:number;y:number}>[];cfgBlock:string}>[];transitions:readonly Readonly<{from:number;to:number;start:number;end:number}>[];candidateLayers:readonly RpmLayer[];sweep:readonly Readonly<{rpm:number;originalGain:number;candidateGain:number;candidateActive:number;unsupportedWeighted:number}>[];sourceModified:false;simulatorCompatibilityVerified:false}>;
+export function designLocalRpmCurves(layers:readonly RpmLayer[],overlapPercent:number):RpmCurveDesign;
