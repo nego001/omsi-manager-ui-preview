@@ -3,6 +3,9 @@
 #include <windows.h>
 #include <mmdeviceapi.h>
 #include <audioclient.h>
+#include <functiondiscoverykeys_devpkey.h>
+#include <propsys.h>
+#include <propvarutil.h>
 #include <wrl/client.h>
 #include <io.h>
 #include <fcntl.h>
@@ -24,6 +27,14 @@ static std::wstring token(const wchar_t* p){
  std::wstring out;const wchar_t* digits=L"0123456789abcdef";
  for(size_t i=0;p[i];++i){if(i>=512)throw std::runtime_error("id");unsigned v=static_cast<unsigned>(p[i]);for(int n=12;n>=0;n-=4)out+=digits[(v>>n)&15];}
  if(out.empty())throw std::runtime_error("id");return out;
+}
+struct PropertyValue { PROPVARIANT v; PropertyValue(){PropVariantInit(&v);} ~PropertyValue(){PropVariantClear(&v);} };
+static std::wstring friendlyToken(IMMDevice* device){
+ ComPtr<IPropertyStore> props;
+ if(FAILED(device->OpenPropertyStore(STGM_READ,props.GetAddressOf())))return L"-";
+ PropertyValue value;
+ if(FAILED(props->GetValue(PKEY_Device_FriendlyName,&value.v))||value.v.vt!=VT_LPWSTR||!value.v.pwszVal||!value.v.pwszVal[0])return L"-";
+ try{return token(value.v.pwszVal);}catch(...){return L"-";}
 }
 static bool valid(const std::wstring& s){return !s.empty()&&s.size()<=2048&&s.size()%4==0&&s.find_first_not_of(L"0123456789abcdef")==std::wstring::npos;}
 static unsigned seconds(const wchar_t* s){if(!s||wcslen(s)<1||wcslen(s)>2||s[0]<L'1'||s[0]>L'9')throw std::runtime_error("seconds");unsigned n=0;for(;*s;++s){if(*s<L'0'||*s>L'9')throw std::runtime_error("seconds");n=n*10+(*s-L'0');}if(n<1||n>60)throw std::runtime_error("seconds");return n;}
@@ -63,14 +74,19 @@ static void capture(IMMDevice* d,unsigned duration){
 }
 int wmain(int argc,wchar_t** argv){
  try{
-  const bool listing=argc==2&&std::wstring(argv[1])==L"--list";
+  const bool details=argc==2&&std::wstring(argv[1])==L"--list-details";
+  const bool listing=details||(argc==2&&std::wstring(argv[1])==L"--list");
+  if(argc==2&&std::wstring(argv[1])==L"--self-test-contract"){
+   if(token(L"A\u00e7\u00e3o")!=L"004100e700e3006f"||!valid(L"007b")||valid(L"default"))return 3;
+   return 0;
+  }
   const bool recording=argc==4&&std::wstring(argv[1])==L"--capture"&&valid(argv[2]);
   if(!listing&&!recording)return 2;
   const unsigned duration=recording?seconds(argv[3]):0;
   ComScope com;ComPtr<IMMDeviceEnumerator> e;
   check(CoCreateInstance(__uuidof(MMDeviceEnumerator),nullptr,CLSCTX_ALL,IID_PPV_ARGS(e.GetAddressOf())));
   ComPtr<IMMDeviceCollection> devices;check(e->EnumAudioEndpoints(eRender,DEVICE_STATE_ACTIVE,&devices));
-  if(listing){UINT count=0;check(devices->GetCount(&count));if(count>1024)throw std::runtime_error("limit");for(UINT i=0;i<count;++i){ComPtr<IMMDevice> d;check(devices->Item(i,&d));Id id;check(d->GetId(&id.p));auto t=token(id.p);if(std::wprintf(L"%ls\n",t.c_str())<0)throw std::runtime_error("stdout");}if(std::fflush(stdout)!=0)throw std::runtime_error("stdout");}
+  if(listing){if(details&&std::wprintf(L"NEGRESCO-WASAPI-LIST-2\n")<0)throw std::runtime_error("stdout");UINT count=0;check(devices->GetCount(&count));if(count>1024)throw std::runtime_error("limit");for(UINT i=0;i<count;++i){ComPtr<IMMDevice> d;check(devices->Item(i,&d));Id id;check(d->GetId(&id.p));auto t=token(id.p);if(details){auto name=friendlyToken(d.Get());if(std::wprintf(L"%ls\t%ls\n",t.c_str(),name.c_str())<0)throw std::runtime_error("stdout");}else if(std::wprintf(L"%ls\n",t.c_str())<0)throw std::runtime_error("stdout");}if(std::fflush(stdout)!=0)throw std::runtime_error("stdout");}
   else{auto d=selected(devices.Get(),argv[2]);capture(d.Get(),duration);}
   return 0;
  }catch(HRESULT h){std::fprintf(stderr,"WASAPI HRESULT 0x%08lx\n",static_cast<unsigned long>(h));return 3;}

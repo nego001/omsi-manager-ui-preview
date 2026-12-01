@@ -15,6 +15,24 @@ export function parseEndpointList(text){
  if(rows.length>1024||rows.some(x=>!validEndpointToken(x))||new Set(rows).size!==rows.length)fail();
  return rows;
 }
+// Versioned ASCII framing with UTF-16 hex names. Labels are display-only; never select by name.
+export function parseEndpointDetails(text){
+ if(typeof text!=='string'||text.length>4300000)fail();
+ const rows=text.split(/\r?\n/);if(rows.at(-1)==='')rows.pop();
+ if(rows.shift()!=='NEGRESCO-WASAPI-LIST-2'||rows.length>1024)fail();
+ const seen=new Set();
+ return rows.map(row=>{
+  const parts=row.split('\t'),[token,hex]=parts;
+  if(parts.length!==2||!validEndpointToken(token)||seen.has(token)||!(hex==='-'||validEndpointToken(hex)))fail();
+  seen.add(token);let label=null;
+  if(hex!=='-'){
+   const units=hex.match(/.{4}/g).map(x=>parseInt(x,16));const raw=String.fromCharCode(...units);
+   // Reject malformed surrogate sequences, hidden controls and deceptive directional formatting.
+   if(!/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(raw)&&!(/[\ud800-\udfff]/u.test(raw))&&raw.trim())label=raw.trim();
+  }
+  return {token,label,displayName:label??'Saída sem nome',kind:'render'};
+ });
+}
 export function prepareWasapiEvidence(pcm,seconds){
  if(!(pcm instanceof Uint8Array)||pcm.byteLength!==captureByteBudget(seconds))fail();
  const bytes=pcmToCaptureWav(pcm,seconds);
@@ -37,9 +55,9 @@ async function checkHelper(path){
 export async function runWasapi(o,{signal}={}){
  await checkHelper(o.helper);if(signal?.aborted)fail();
  const common={windowsHide:true,shell:false,signal};
- const {stdout}=await exec(o.helper,['--list'],{...common,encoding:'utf8',timeout:5000,maxBuffer:2200000});
- const endpoints=parseEndpointList(stdout);if(o.list)return {endpoints,source:'active-render-endpoints',microphone:false};
- if(!endpoints.includes(o.endpoint))fail();
+ const {stdout}=await exec(o.helper,['--list-details'],{...common,encoding:'utf8',timeout:5000,maxBuffer:4400000});
+ const devices=parseEndpointDetails(stdout);if(o.list)return {schemaVersion:2,devices,source:'active-render-endpoints',microphone:false};
+ if(!devices.some(d=>d.token===o.endpoint))fail();
  const expected=captureByteBudget(o.seconds);
  try{await lstat(o.output);fail();}catch(e){if(e?.code!=='ENOENT')throw e;}
  // Buffer only after helper exits successfully; process arrival is not an audio clock.
