@@ -6,6 +6,7 @@ import {localWaveform,copyLocalChannel} from './local-waveform.mjs';
 import type {LocalEditOperation} from './local-wav-edit.mjs';
 import {createLocalEditHistory,currentLocalEdit,appendLocalEdit,moveLocalEditHistory,type LocalEditHistory} from './local-edit-history.mjs';
 import {renderLocalWavRack} from './local-wav-rack.mjs';
+import LocalVehicleAudioMap from './LocalVehicleAudioMap';
 import LocalOpenOmsiDiscovery from './LocalOpenOmsiDiscovery';
 import LocalAudioBatchPanel from './LocalAudioBatchPanel';
 import LocalTimePitchPanel from './LocalTimePitchPanel';
@@ -192,7 +193,7 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
    </div>
    <div hidden={!mixVisible} style={!mixVisible?{display:'none'}:undefined}><LocalMultitrack desktop={desktop} beforeListen={stop} stopRef={mixStop}/></div>
    <div hidden={!batchVisible} style={!batchVisible?{display:'none'}:undefined}><LocalAudioBatchPanel desktop={desktop} beforeProcess={stop} stopRef={batchStop}/></div>
-   <div hidden={!omsiVisible} style={!omsiVisible?{display:'none'}:undefined}><LocalOpenOmsiDiscovery/><LocalOmsiProject beforeListen={stop} stopRef={omsiStop}/></div>
+   <div hidden={!omsiVisible} style={!omsiVisible?{display:'none'}:undefined}><LocalOpenOmsiDiscovery/><LocalVehicleAudioMap/><LocalOmsiProject beforeListen={stop} stopRef={omsiStop}/></div>
    <button type="button" className="btn secondary" disabled>Salvar no jogo (bloqueado)</button>
    <p>PCM16 RIFF/WAVE mono ou estéreo, 8–96 kHz, até 32 MiB. Sem MP3, plugins ou gravação direta no jogo. Download da cópia disponível apenas no navegador.</p>
   </details>
