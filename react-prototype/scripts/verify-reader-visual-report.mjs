@@ -64,7 +64,8 @@ export const EXPECTED_LIBRARY_TITLES=Object.freeze([
  "local OMSI event bench evaluates manual trigger conditions and prepares verified one shot WAVs",
  "local OMSI export preserves legacy bytes and downloads independent verified candidate and backup",
  "local vehicle audio inventory scans explicitly selected WAVs and filters files outside the selected CFG",
- "local advanced WAV loop searches bounded points and exports independent circular crossfade"
+ "local advanced WAV loop searches bounded points and exports independent circular crossfade",
+ "local RPM transition analyzer measures prepared layers and enables attenuation-only audition"
 ]);
 function verifyReport(report,titles,file,scope){
  if(!report||typeof report!=='object'||!Array.isArray(report.suites)||!Array.isArray(report.errors)||report.errors.length!==0)fail('SCHEMA_OR_ERRORS');

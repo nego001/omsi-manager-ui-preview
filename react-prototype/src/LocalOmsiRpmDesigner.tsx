@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {buildLocalRpmLayers,evaluateLocalRpmLayers,prepareLocalRpmAudio,type SelectedOmsiFile,type PreparedRpmLayer} from './local-omsi-rpm.mjs';
+import {analyzeLocalRpmTransitions,applyLocalRpmMonitorTrim,type RpmTransitionReport} from './local-rpm-transitions.mjs';
 import type {DependencyReport} from './local-omsi-dependencies.mjs';
 import {inspectLocalPcmWav} from './local-pcm-wav.mjs';
 import {copyLocalChannel} from './local-waveform.mjs';
@@ -7,21 +8,23 @@ type Props={name:string;bytes:ArrayBuffer;encoding:'utf-8'|'windows-1252';files:
 export default function LocalOmsiRpmDesigner({name,bytes,encoding,files,report,beforeListen,stopRef}:Props){
  const layers=useMemo(()=>buildLocalRpmLayers(bytes,encoding,report),[bytes,encoding,report]),variables=[...new Set(layers.filter(l=>l.eligible).map(l=>l.pitch!.variable))];
  const [variable,setVariable]=useState(variables[0]??''),[rpm,setRpm]=useState(1200),[selected,setSelected]=useState<number[]>([]),[prepared,setPrepared]=useState<readonly PreparedRpmLayer[]>([]),[busy,setBusy]=useState(false),[playing,setPlaying]=useState(false),[error,setError]=useState('');
+ const [transition,setTransition]=useState<RpmTransitionReport|null>(null),[balanced,setBalanced]=useState(false);
  const epoch=useRef(0),ctx=useRef<AudioContext|null>(null),nodes=useRef<{line:number;node:AudioBufferSourceNode;gain:GainNode}[]>([]),latestRpm=useRef(rpm);
  const chosen=layers.filter(l=>selected.includes(l.line)&&l.eligible&&l.pitch?.variable===variable),values=evaluateLocalRpmLayers(chosen,rpm);
  function disconnect(){epoch.current++;for(const n of nodes.current){try{n.node.stop();}catch{}n.node.disconnect();n.gain.disconnect();}nodes.current=[];}
  function stop(){disconnect();setPlaying(false);setBusy(false);}
  useEffect(()=>{stopRef.current=stop;return()=>{stopRef.current=()=>{};disconnect();if(ctx.current){void ctx.current.close().catch(()=>{});ctx.current=null;}};},[stopRef]);
- function clear(){stop();setPrepared([]);setError('');}
+ function clear(){stop();setPrepared([]);setTransition(null);setBalanced(false);setError('');}
  async function prepare(){clear();const token=epoch.current;setBusy(true);try{const p=await prepareLocalRpmAudio(name,bytes,encoding,files,report,chosen.map(l=>l.line),()=>token===epoch.current);if(token===epoch.current)setPrepared(p);}catch{if(token===epoch.current)setError('Prévia recusada: arquivos alterados, incompatíveis ou limite de 16 MiB excedido.');}finally{if(token===epoch.current)setBusy(false);}}
- async function listen(){if(!prepared.length)return;beforeListen();stop();const token=epoch.current;try{
+ async function analyzeTransition(){stop();setTransition(null);setBalanced(false);setError('');const token=epoch.current;setBusy(true);try{const result=await analyzeLocalRpmTransitions(prepared,()=>token===epoch.current);if(token===epoch.current)setTransition(result);}catch{if(token===epoch.current)setError('Análise de transição recusada.');}finally{if(token===epoch.current)setBusy(false);}}
+ async function listen(){if(!prepared.length)return;beforeListen();stop();const token=epoch.current;setBusy(true);try{
   const c=ctx.current??new AudioContext();ctx.current=c;await c.resume();if(token!==epoch.current)return;
-  const parameters=evaluateLocalRpmLayers(prepared.map(p=>p.layer),latestRpm.current),start=c.currentTime+.02;
+  const parameters=applyLocalRpmMonitorTrim(evaluateLocalRpmLayers(prepared.map(p=>p.layer),latestRpm.current),transition,balanced),start=c.currentTime+.02;
   const decoded=new Map<ArrayBuffer,AudioBuffer>();
   for(const p of prepared){let b=decoded.get(p.bytes);if(!b){const m=inspectLocalPcmWav(p.bytes);b=c.createBuffer(m.channels,m.frames,m.rate);for(let k=0;k<m.channels;k++)copyLocalChannel(p.bytes,k,0,m.frames,b.getChannelData(k));decoded.set(p.bytes,b);}const n=c.createBufferSource(),g=c.createGain(),value=parameters.find(x=>x.line===p.layer.line)!;n.buffer=b;n.loop=true;n.playbackRate.value=value.rate??1;g.gain.value=value.monitorGain;n.connect(g);g.connect(c.destination);nodes.current.push({line:p.layer.line,node:n,gain:g});}
   for(const n of nodes.current)n.node.start(start);setPlaying(true);
- }catch{if(token===epoch.current){stop();setError('Audição dinâmica indisponível.');}}}
- function changeRpm(n:number){latestRpm.current=n;setRpm(n);if(ctx.current&&nodes.current.length){const p=evaluateLocalRpmLayers(prepared.map(x=>x.layer),n);for(const x of nodes.current){const v=p.find(y=>y.line===x.line);if(v){x.node.playbackRate.setTargetAtTime(v.rate??1,ctx.current.currentTime,.015);x.gain.gain.setTargetAtTime(v.monitorGain,ctx.current.currentTime,.015);}}}}
+ }catch{if(token===epoch.current){stop();setError('Audição dinâmica indisponível.');}}finally{if(token===epoch.current)setBusy(false);}}
+ function changeRpm(n:number){latestRpm.current=n;setRpm(n);if(ctx.current&&nodes.current.length){const p=applyLocalRpmMonitorTrim(evaluateLocalRpmLayers(prepared.map(x=>x.layer),n),transition,balanced);for(const x of nodes.current){const v=p.find(y=>y.line===x.line);if(v){x.node.playbackRate.setTargetAtTime(v.rate??1,ctx.current.currentTime,.015);x.gain.gain.setTargetAtTime(v.monitorGain,ctx.current.currentTime,.015);}}}}
  return <fieldset><legend>Designer RPM · camadas verificadas</legend>
  <p>Prévia experimental de loops contínuos: ganho declarado × curvas da mesma variável; pitch proporcional à rotação. Até quatro camadas e 16 MiB de WAVs. Condições, triggers e comandos não suportados bloqueiam a audição. Posição e perspectiva 3D são ignoradas nesta prévia.</p>
  <label>Variável de rotação <select aria-label="Variável RPM OMSI" value={variable} disabled={busy} onChange={e=>{clear();setVariable(e.target.value);setSelected([]);}}>{!variables.length&&<option value="">Nenhuma elegível</option>}{variables.map(x=><option key={x} value={x}>{x}</option>)}</select></label>
@@ -32,6 +35,10 @@ export default function LocalOmsiRpmDesigner({name,bytes,encoding,files,report,b
  <p>Curvas visuais limitadas a ganho 0–1; ganho de monitoramento normalizado para soma máxima de 25%. Playback entre 0,125× e 4×, demais valores silenciados.</p>
  <button type="button" className="btn secondary" disabled={busy||!chosen.length} onClick={()=>void prepare()}>Preparar WAVs para prévia RPM</button>
  {prepared.length>0&&<p data-testid="local-rpm-prepared">{prepared.length} camada(s) preparada(s)</p>}
+ <fieldset><legend>Diagnóstico de transições RPM</legend><p>Analisa o RMS dos WAVs preparados e a soma das curvas declaradas em passos de 50 RPM. A estimativa assume sinais não correlacionados; não representa o som real mixado nem garante continuidade.</p><button type="button" className="btn secondary" disabled={busy||prepared.length<2} onClick={()=>void analyzeTransition()}>Analisar transições RPM</button>
+ {transition&&<><p data-testid="local-rpm-transition-summary">{transition.profiles.length} camadas · {transition.sweep.length} pontos de RPM · {transition.sweep.filter(p=>p.active===0).length} pontos sem camada ativa · {transition.sweep.filter(p=>p.rawGainSum>1).length} pontos com soma de ganho acima de 1</p><div style={{overflowX:'auto'}}><table aria-label="Diagnóstico de intensidade RPM"><thead><tr><th>WAV</th><th>RMS</th><th>Pico espectral amostrado</th><th>Atenuação sugerida</th></tr></thead><tbody>{transition.profiles.map(p=><tr key={p.line}><td>{p.path} · linha {p.line}</td><td>{p.rmsDbfs===null?'−∞':p.rmsDbfs.toFixed(1)} dBFS</td><td>{p.dominantHz===null?'—':p.dominantHz.toFixed(1)+' Hz'}</td><td>{p.trimDb.toFixed(1)} dB</td></tr>)}</tbody></table></div>
+ <svg role="img" aria-label="Estimativa de nível das transições RPM" viewBox="0 0 640 150" width="100%" style={{background:'#101827',borderRadius:8}}>{(['baselineDbfs','balancedDbfs'] as const).map((key,i)=><polyline key={key} points={transition.sweep.map(p=>(p.rpm/5000*640)+','+(145-(Math.max(-90,Math.min(0,p[key]??-90))+90)*1.5)).join(' ')} fill="none" stroke={i?'#34d399':'#38bdf8'} strokeWidth="2"/>)}</svg><p>Azul: original · verde: atenuado · escala −90 a 0 dBFS (silêncio no piso visual).</p><label><input type="checkbox" checked={balanced} disabled={!transition.balanceAvailable||busy} onChange={e=>{stop();setBalanced(e.target.checked);}}/>Aplicar atenuação de equilíbrio somente na audição</label><p>{transition.balanceAvailable?'Atenuação máxima de 12 dB por camada, sem aumentar volume.':'Equilíbrio indisponível: existe camada silenciosa ou muito baixa.'} CFG e WAVs permanecem intactos.</p></>}
+ </fieldset>
  <button type="button" className="btn secondary" disabled={!prepared.length||busy||playing} onClick={()=>void listen()}>Ouvir motor por RPM</button><button type="button" className="btn secondary" disabled={!playing&&!busy} onClick={stop}>Parar motor RPM</button>
  {error&&<p role="alert">{error}</p>}{playing&&<p role="status">Prévia de motor em reprodução · ajuste o RPM</p>}
  </fieldset>;

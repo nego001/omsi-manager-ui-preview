@@ -648,7 +648,7 @@ test('local OMSI RPM designer evaluates verified loop layers and blocks conditio
  await s.getByRole('checkbox',{name:'Selecionar camada RPM linha 1',exact:true}).check();await expect(s.getByTestId('rpm-layer-1')).toHaveText('1.000× · ganho 0.500');
  await expect(s.getByRole('checkbox',{name:'Selecionar camada RPM linha 15',exact:true})).toBeDisabled();
  await s.getByRole('slider',{name:'Rotação simulada OMSI'}).fill('1800');await expect(s.getByTestId('rpm-layer-1')).toHaveText('1.500× · ganho 0.000');
- await s.getByRole('button',{name:'Preparar WAVs para prévia RPM'}).click();await expect(s.getByTestId('local-rpm-prepared')).toHaveText('1 camada(s) preparada(s)');await expect(s.getByRole('button',{name:'Ouvir motor por RPM'})).toBeEnabled();
+ await s.getByRole('button',{name:'Preparar WAVs para prévia RPM'}).click();await expect(s.getByTestId('local-rpm-prepared')).toHaveText('1 camada(s) preparada(s)');await expect(s.getByRole('button',{name:'Ouvir motor por RPM'})).toBeEnabled();await expect(s.getByRole('button',{name:'Analisar transições RPM'})).toBeDisabled();
 });
 
 test('local OMSI configuration editor drafts numeric layer changes and preserves opaque original text',async({page})=>{
@@ -726,4 +726,17 @@ test('local advanced WAV loop searches bounded points and exports independent ci
  const dl=page.waitForEvent('download');await s.getByRole('button',{name:'Baixar loop WAV'}).click();const download=await dl;expect(download.suggestedFilename()).toBe('negresco-engine-loop.wav');
  const stream=await download.createReadStream();if(!stream)throw Error('download stream');const chunks:Buffer[]=[];for await(const chunk of stream)chunks.push(Buffer.from(chunk));const out=Buffer.concat(chunks);expect(out.readUInt32LE(24)).toBe(48000);expect(out.length).toBeLessThan(b.length);
  await s.getByLabel('Crossfade do loop em ms').fill('25');await expect(s.getByTestId('local-loop-result')).toHaveCount(0);await expect(s.getByRole('button',{name:'Baixar loop WAV'})).toBeDisabled();
+});
+
+test('local RPM transition analyzer measures prepared layers and enables attenuation-only audition',async({page},testInfo)=>{
+ const folder=testInfo.outputPath('rpm-transition');await mkdir(folder,{recursive:true});
+ const content='[loopsound]\nlow.wav\n48000\nrpm\n1200\n1\n[loopsound]\nhigh.wav\n48000\nrpm\n1200\n1\n';
+ function wave(amp:number){const n=2048,b=Buffer.alloc(44+n*2);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(48000,24);b.writeUInt32LE(96000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(amp*Math.sin(2*Math.PI*i/64)),44+2*i);return b;}
+ await writeFile(join(folder,'sound.cfg'),content);await writeFile(join(folder,'low.wav'),wave(16000));await writeFile(join(folder,'high.wav'),wave(8000));
+ await page.goto('/');await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Sound Studio',exact:true}).click();const s=page.getByRole('region',{name:'Sound Studio — arquivos locais'});await s.getByRole('button',{name:'Projeto OMSI',exact:true}).click();await s.getByText('Trabalhar com áudio real',{exact:true}).click();await s.getByText('Inspecionar sound.cfg real',{exact:true}).click();
+ await s.getByLabel('Selecionar configuração OMSI',{exact:true}).setInputFiles(join(folder,'sound.cfg'));await s.getByLabel('Selecionar pasta sonora OMSI',{exact:true}).setInputFiles(folder);
+ await s.getByRole('checkbox',{name:'Selecionar camada RPM linha 1',exact:true}).check();await s.getByRole('checkbox',{name:'Selecionar camada RPM linha 7',exact:true}).check();await s.getByRole('button',{name:'Preparar WAVs para prévia RPM'}).click();await expect(s.getByTestId('local-rpm-prepared')).toHaveText('2 camada(s) preparada(s)');
+ await s.getByRole('button',{name:'Analisar transições RPM'}).click();await expect(s.getByTestId('local-rpm-transition-summary')).toContainText('2 camadas · 101 pontos de RPM');
+ const table=s.getByRole('table',{name:'Diagnóstico de intensidade RPM'});await expect(table.getByRole('row').filter({hasText:'low.wav'})).toContainText('-6.0 dB');await s.getByRole('checkbox',{name:'Aplicar atenuação de equilíbrio somente na audição'}).check();await expect(s.getByRole('checkbox',{name:'Aplicar atenuação de equilíbrio somente na audição'})).toBeChecked();
+ await s.getByRole('checkbox',{name:'Selecionar camada RPM linha 7',exact:true}).uncheck();await expect(s.getByTestId('local-rpm-transition-summary')).toHaveCount(0);
 });
