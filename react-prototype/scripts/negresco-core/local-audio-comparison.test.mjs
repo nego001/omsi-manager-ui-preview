@@ -3,7 +3,7 @@ import {describeAssociation,rebuildComparisonTimeline,compareCapturedAudio} from
 import {compileLiveAudioCfg} from '../../src/local-live-audio-model.mjs';
 import {measureAudioEvidence,measureAudioEvidenceCooperative} from '../../src/local-audio-evidence.mjs';
 import {pcmToCaptureWav} from '../../src/local-monitor-capture.mjs';
-import {buildLocalComparison,comparisonSeries} from '../../src/local-comparison-workspace.mjs';
+import {buildLocalComparison,comparisonSeries,estimateDeclaredPayload,MAX_DECLARED_PAYLOAD_BYTES} from '../../src/local-comparison-workspace.mjs';
 import {importComparison} from '../openomsi-audio-comparison.mjs';
 import {decodeBridgePacket} from '../../src/openomsi-advanced-bridge.mjs';
 import {createSessionTimeline} from '../../src/local-capture-sync.mjs';
@@ -67,4 +67,25 @@ test('R05.6B.1 simultaneous cooperative measurements keep FFT scratch isolated',
  const {wav}=fixture(),a=ab(wav),b=a.slice(0),d=new DataView(b);for(let i=44;i<b.byteLength;i+=2)d.setInt16(i,0,true);
  const [x,y]=await Promise.all([measureAudioEvidenceCooperative(a),measureAudioEvidenceCooperative(b)]);
  assert.deepEqual(x,measureAudioEvidence(a));assert.deepEqual(y,measureAudioEvidence(b));assert.ok(y.windows.every(w=>w.channels.every(c=>c.silent&&c.spectrum===null)));
+});
+
+test('R05.6B.2 conservative declared JSON envelope bounds actual repeated rows',async()=>{
+ const {wav,session}=fixture(),input={wav:ab(wav),session:new TextEncoder().encode(JSON.stringify(session)).buffer,cfg:new TextEncoder().encode(cfg).buffer,bus,encoding:'utf-8'};
+ const r=await buildLocalComparison(input);const actual=r.windows.reduce((n,w)=>n+Buffer.byteLength(JSON.stringify(w.declared)),0);
+ assert.ok(actual<=estimateDeclaredPayload(model,r.windowsTotal));assert.ok(estimateDeclaredPayload(model,240)<MAX_DECLARED_PAYLOAD_BYTES);
+ for(const row of session.records)row.custom={};const missing=await buildLocalComparison({...input,session:new TextEncoder().encode(JSON.stringify(session)).buffer});
+ assert.ok(missing.windows.reduce((n,w)=>n+Buffer.byteLength(JSON.stringify(w.declared)),0)<=estimateDeclaredPayload(model,missing.windowsTotal));
+});
+test('R05.6B.2 repeated long variable names trigger conservative budget without truncation',()=>{
+ const names=Array.from({length:100},(_,i)=>'v'+String(i).padStart(3,'0')+'x'.repeat(124));
+ const source=Array.from({length:8},(_,i)=>'[loopsound]\nengine'+i+'.wav\n48000\nengine_rpm\n1000\n1\n'+names.map(n=>'[conditionSingle]\n'+n+'\n1\n1\n').join('')).join('');
+ const complex=compileLiveAudioCfg(new TextEncoder().encode(source).buffer,'utf-8');
+ assert.equal(complex.layers.length,8);assert.equal(complex.layers[0].conditions.length,100);assert.ok(estimateDeclaredPayload(complex,8)<MAX_DECLARED_PAYLOAD_BYTES);assert.ok(estimateDeclaredPayload(complex,240)>MAX_DECLARED_PAYLOAD_BYTES);
+});
+test('R05.6B.2 actual browser preflight refuses repeated metadata before DSP',async()=>{
+ const {createComparisonFixture}=await import('../sound-comparison-fixture.mjs');
+ const input=createComparisonFixture(60,1);
+ const names=Array.from({length:100},(_,i)=>'v'+String(i).padStart(3,'0')+'x'.repeat(124));
+ const source=Array.from({length:8},(_,i)=>'[loopsound]\nengine'+i+'.wav\n48000\nengine_rpm\n1000\n1\n'+names.map(n=>'[conditionSingle]\n'+n+'\n1\n1\n').join('')).join('');
+ let yields=0;await assert.rejects(buildLocalComparison({...input,cfg:new TextEncoder().encode(source).buffer},{yieldControl:async()=>{yields++;}}),/LOCAL_COMPARISON_REPORT_BUDGET/);assert.equal(yields,0);
 });

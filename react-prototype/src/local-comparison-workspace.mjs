@@ -7,6 +7,19 @@ import {inspectLocalPcmWav} from './local-pcm-wav.mjs';
 import {decodeBridgePacket} from './openomsi-advanced-bridge.mjs';
 export const COMPARISON_FILE_LIMITS=Object.freeze({wav:32*1024*1024,session:8*1024*1024,cfg:1024*1024});
 const fail=()=>{throw Error('LOCAL_COMPARISON_REFUSED');};
+// Conservative UTF-8 JSON envelope for repeated declared rows, not JS heap bytes.
+// Reserve both missing and invalid sets even though many states cannot coexist.
+export const MAX_DECLARED_PAYLOAD_BYTES=16*1024*1024;
+export function estimateDeclaredPayload(model,windows){
+ if(!Number.isInteger(windows)||windows<1||windows>240||!Array.isArray(model?.layers)||model.layers.length>128)fail();
+ const encoder=new TextEncoder();let perWindow=2;
+ for(const layer of model.layers){
+  const variables=[...new Set([...(layer.pitch?[layer.pitch.variable]:[]),...layer.curves.map(c=>c.variable),...layer.conditions.map(c=>c.variable)])];
+  const envelope={line:layer.line,path:layer.path,status:'trigger-not-observed',condition:false,estimatedGain:'0'.repeat(32),pitchRatio:'0'.repeat(32),trigger:layer.trigger,missing:variables,invalid:[...variables,'gain-range','pitch-range'],reasons:layer.reasons};
+  perWindow+=encoder.encode(JSON.stringify(envelope)).byteLength+1;
+ }
+ return perWindow*windows;
+}
 export async function buildLocalComparison({wav,session,cfg,bus,encoding='windows-1252'},{signal,yieldControl}={}){
  const check=()=>{if(signal?.aborted)throw Error('LOCAL_COMPARISON_CANCELLED');};check();
  for(const [key,bytes] of Object.entries({wav,session,cfg}))if(!(bytes instanceof ArrayBuffer)||bytes.byteLength<1||bytes.byteLength>COMPARISON_FILE_LIMITS[key])fail();
@@ -23,6 +36,7 @@ export async function buildLocalComparison({wav,session,cfg,bus,encoding='window
  // Bound repeated diagnostic payload/work across 240 windows; no silent truncation.
  const complexity=model.layers.reduce((sum,l)=>sum+1+l.reasons.length+l.conditions.length+l.curves.reduce((n,c)=>n+1+c.points.length,0),0);
  if(complexity>4096)fail();
+ if(estimateDeclaredPayload(model,m.frames/12000)>MAX_DECLARED_PAYLOAD_BYTES)throw Error('LOCAL_COMPARISON_REPORT_BUDGET');
  check();
  if(!globalThis.crypto?.subtle)fail();
  const digest=await globalThis.crypto.subtle.digest('SHA-256',wav),sha256=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');

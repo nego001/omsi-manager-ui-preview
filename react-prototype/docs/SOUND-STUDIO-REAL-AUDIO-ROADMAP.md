@@ -253,3 +253,7 @@ Core R05.6A Linux 540/540, F.5B browser Linux 5/5; Windows pending at audit star
 ## R05.6B.1 — FFT coefficient and scratch reuse
 
 Confirmed R05.6A Core 540/540 Linux, 539/540 Windows (AppContainer), F.5B browser 5/5 each. Full comparison benchmark queued; local isolated exact spectrum microbenchmark 480 transforms x five rounds gave median 132.787 ms original vs 32.099 ms optimized, identical reported bins on generated fixture. Implemented per-iterator FFT table/scratch reuse with unchanged measurement arithmetic and two reference/concurrency regressions. No policy changes. Full comparison performance gate, new CI and physical device qualification remain open. Next inspect completed full benchmark reports before R05.6C.
+
+## R05.6B.2 — performance results and repeated-metadata admission
+
+Benchmarks 46729908654 and 46730400583 each 4/4 Linux/Windows. Resolved limit Linux 415.027 -> 301.950 ms, maxRSS 132060 -> 124936 KiB; Windows 949.481 -> 844.688 ms on different CPU, no causal comparison. Full metrics and caveats in production qualification register. Core 543/543 Linux, 542/543 Windows, historical AppContainer failure; browser 6/6 both. Main packaged Linux GUI blocker remains. Added conservative 16 MiB serialized declared-row envelope for browser comparison preflight, before hash/DSP; explicit refusal rather than dropping evidence. Not an entire-report or heap guarantee. Three new tests including adversarial repeated metadata and actual 60s fixture; CI pending. Next R05.6C local hardware/simulator qualification.
