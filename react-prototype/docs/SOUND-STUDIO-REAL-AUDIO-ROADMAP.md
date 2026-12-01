@@ -249,3 +249,7 @@ Retain packaged worker-src none and connect-src none. Browser comparison now rej
 ## R05.6B — reproducible comparison performance lab
 
 Core R05.6A Linux 540/540, F.5B browser Linux 5/5; Windows pending at audit start. Optimize unresolved diagnostic accumulation in a single traversal. Add isolated Node comparison benchmark (four controlled workloads including 60s/128-layer resolved and unresolved) and dedicated Linux/Windows PR gate; preserve source hashes, row counts, attribution limits and explicit report-size fixture budget. Add Core evidence regression and browser long-comparison cancel/retry contract. New CI and measured performance reports pending. No renderer memory attribution or device timing claim. Next R05.6B.1 analyze actual reports and identify remaining bottlenecks before hardware qualification.
+
+## R05.6B.1 — FFT coefficient and scratch reuse
+
+Confirmed R05.6A Core 540/540 Linux, 539/540 Windows (AppContainer), F.5B browser 5/5 each. Full comparison benchmark queued; local isolated exact spectrum microbenchmark 480 transforms x five rounds gave median 132.787 ms original vs 32.099 ms optimized, identical reported bins on generated fixture. Implemented per-iterator FFT table/scratch reuse with unchanged measurement arithmetic and two reference/concurrency regressions. No policy changes. Full comparison performance gate, new CI and physical device qualification remain open. Next inspect completed full benchmark reports before R05.6C.

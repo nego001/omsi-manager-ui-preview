@@ -35,3 +35,36 @@ test('R05.6A comparison rejects unsupported PCM shape before any measurement yie
 test('R05.6A workspace propagates cancellation and neutral cooperative computation preserves findings',async()=>{const {wav,session}=fixture(),input={wav:ab(wav),session:new TextEncoder().encode(JSON.stringify(session)).buffer,cfg:new TextEncoder().encode(cfg).buffer,bus,encoding:'utf-8'},ctrl=new AbortController();await assert.rejects(buildLocalComparison(input,{signal:ctrl.signal,yieldControl:async()=>ctrl.abort()}),/CANCELLED/);const out=await buildLocalComparison(input,{yieldControl:async()=>{}});assert.equal(out.declaredBusMatched,8);assert.equal(out.sourceModified,false);});
 
 test('R05.6B unresolved findings deduplicate exact variable names and retain scoped evidence',async()=>{const {wav,session}=fixture();for(const r of session.records)r.custom={};const out=await buildLocalComparison({wav:ab(wav),session:new TextEncoder().encode(JSON.stringify(session)).buffer,cfg:new TextEncoder().encode(cfg).buffer,bus,encoding:'utf-8'});const found=out.diagnostics.findings.filter(x=>x.code==='UNRESOLVED_LAYER');assert.equal(found.length,1);assert.deepEqual(found[0].evidence.missing,['engine_rpm']);assert.equal(found[0].evidence.windows,8);});
+
+// Frozen pre-optimization FFT reference from 372f6a4174d843d3640cd62e6e29edc367e39aff; deliberately independent scratch.
+const FFT_SIZE=2048;
+function referenceSpectrum(view,m,start,count,c){
+ const size=FFT_SIZE;if(count<size)return null;
+ const real=new Float64Array(size),imag=new Float64Array(size);
+ const first=start+Math.floor((count-size)/2);
+ let mean=0;for(let i=0;i<size;i++)mean+=view.getInt16(m.dataOffset+((first+i)*m.channels+c)*2,true)/32768;mean/=size;
+ for(let i=0,j=0;i<size;i++){
+  const x=view.getInt16(m.dataOffset+((first+i)*m.channels+c)*2,true)/32768-mean;
+  real[j]=x*(.5-.5*Math.cos(2*Math.PI*i/(size-1)));
+  let bit=size>>1;while(bit&&(j&bit)){j^=bit;bit>>=1;}j^=bit;
+ }
+ for(let len=2;len<=size;len*=2)for(let off=0;off<size;off+=len)for(let j=0;j<len/2;j++){
+  const angle=-2*Math.PI*j/len,wr=Math.cos(angle),wi=Math.sin(angle),a=off+j,b=a+len/2,tr=real[b]*wr-imag[b]*wi,ti=real[b]*wi+imag[b]*wr;
+  real[b]=real[a]-tr;imag[b]=imag[a]-ti;real[a]+=tr;imag[a]+=ti;
+ }
+ let max=0,index=0;for(let k=1;k<=size/2;k++){const power=real[k]**2+imag[k]**2;if(power>max){max=power;index=k;}}
+ return max>1e-16?{peakBinHz:index*m.rate/size,resolutionHz:m.rate/size,fftFrames:size}:null;
+}
+
+test('R05.6B.1 cached FFT exactly preserves reference bins across channels, silence, DC and changing tones',()=>{
+ const seconds=2,pcm=Buffer.alloc(seconds*192000);
+ for(let i=0;i<96000;i++){const block=Math.floor(i/12000);pcm.writeInt16LE(block===3?0:Math.round((2000+1000*block)*Math.sin(i*Math.PI/32)),i*4);pcm.writeInt16LE(block===0?4000:block===2?0:Math.round(12000*Math.sin(i*2*Math.PI*(300+block*100)/48000)),i*4+2);}
+ const wav=pcmToCaptureWav(pcm,seconds),v=new DataView(wav),m={rate:48000,channels:2,dataOffset:44},r=measureAudioEvidence(wav);
+ for(const w of r.windows)for(const c of w.channels)assert.deepEqual(c.spectrum,referenceSpectrum(v,m,w.firstFrame,w.frames,c.channel));
+ assert.equal(r.windows[0].channels[1].spectrum,null);assert.equal(r.windows[2].channels[1].spectrum,null);assert.equal(r.windows[3].channels[0].spectrum,null);
+});
+test('R05.6B.1 simultaneous cooperative measurements keep FFT scratch isolated',async()=>{
+ const {wav}=fixture(),a=ab(wav),b=a.slice(0),d=new DataView(b);for(let i=44;i<b.byteLength;i+=2)d.setInt16(i,0,true);
+ const [x,y]=await Promise.all([measureAudioEvidenceCooperative(a),measureAudioEvidenceCooperative(b)]);
+ assert.deepEqual(x,measureAudioEvidence(a));assert.deepEqual(y,measureAudioEvidence(b));assert.ok(y.windows.every(w=>w.channels.every(c=>c.silent&&c.spectrum===null)));
+});

@@ -3,18 +3,21 @@ import {inspectLocalPcmWav} from './local-pcm-wav.mjs';
 export const FFT_SIZE=2048,MAX_EVIDENCE_WINDOWS=4096,MAX_TELEMETRY_POINTS=600;
 const fail=()=>{throw Error('AUDIO_EVIDENCE_REFUSED');};
 const finite=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b;
-function spectrum(view,m,start,count,c){
+// One private scratch per measurement iterator. No shared mutable FFT state.
+function makeSpectrumScratch(){
+ const size=FFT_SIZE,hann=new Float64Array(size),reverse=new Uint16Array(size),stages=[];
+ for(let i=0,j=0;i<size;i++){hann[i]=.5-.5*Math.cos(2*Math.PI*i/(size-1));reverse[i]=j;let bit=size>>1;while(bit&&(j&bit)){j^=bit;bit>>=1;}j^=bit;}
+ for(let len=2;len<=size;len*=2){const cos=new Float64Array(len/2),sin=new Float64Array(len/2);for(let j=0;j<len/2;j++){const angle=-2*Math.PI*j/len;cos[j]=Math.cos(angle);sin[j]=Math.sin(angle);}stages.push({len,cos,sin});}
+ return {hann,reverse,stages,real:new Float64Array(size),imag:new Float64Array(size)};
+}
+function spectrum(view,m,start,count,c,scratch){
  const size=FFT_SIZE;if(count<size)return null;
- const real=new Float64Array(size),imag=new Float64Array(size);
+ const {real,imag,hann,reverse,stages}=scratch;imag.fill(0);
  const first=start+Math.floor((count-size)/2);
  let mean=0;for(let i=0;i<size;i++)mean+=view.getInt16(m.dataOffset+((first+i)*m.channels+c)*2,true)/32768;mean/=size;
- for(let i=0,j=0;i<size;i++){
-  const x=view.getInt16(m.dataOffset+((first+i)*m.channels+c)*2,true)/32768-mean;
-  real[j]=x*(.5-.5*Math.cos(2*Math.PI*i/(size-1)));
-  let bit=size>>1;while(bit&&(j&bit)){j^=bit;bit>>=1;}j^=bit;
- }
- for(let len=2;len<=size;len*=2)for(let off=0;off<size;off+=len)for(let j=0;j<len/2;j++){
-  const angle=-2*Math.PI*j/len,wr=Math.cos(angle),wi=Math.sin(angle),a=off+j,b=a+len/2,tr=real[b]*wr-imag[b]*wi,ti=real[b]*wi+imag[b]*wr;
+ for(let i=0;i<size;i++){const x=view.getInt16(m.dataOffset+((first+i)*m.channels+c)*2,true)/32768-mean;real[reverse[i]]=x*hann[i];}
+ for(const {len,cos,sin} of stages)for(let off=0;off<size;off+=len)for(let j=0;j<len/2;j++){
+  const wr=cos[j],wi=sin[j],a=off+j,b=a+len/2,tr=real[b]*wr-imag[b]*wi,ti=real[b]*wi+imag[b]*wr;
   real[b]=real[a]-tr;imag[b]=imag[a]-ti;real[a]+=tr;imag[a]+=ti;
  }
  let max=0,index=0;for(let k=1;k<=size/2;k++){const power=real[k]**2+imag[k]**2;if(power>max){max=power;index=k;}}
@@ -25,14 +28,14 @@ function* evidenceIterator(bytes,windowMs){
  const m=inspectLocalPcmWav(bytes);
  if(!Number.isInteger(windowMs)||windowMs<100||windowMs>2000)fail();
  const step=Math.max(1,Math.round(m.rate*windowMs/1000)),count=Math.ceil(m.frames/step);if(count>MAX_EVIDENCE_WINDOWS)fail();
- const view=new DataView(bytes),windows=[];
+ const view=new DataView(bytes),windows=[],scratch=makeSpectrumScratch();
  for(let start=0;start<m.frames;start+=step){
   const frames=Math.min(step,m.frames-start),channels=[];
   for(let c=0;c<m.channels;c++){
    let peak=0,sum=0,squares=0,railSamples=0,zeroSamples=0;
    for(let j=0;j<frames;j++){const raw=view.getInt16(m.dataOffset+((start+j)*m.channels+c)*2,true),x=raw/32768;peak=Math.max(peak,Math.abs(x));sum+=x;squares+=x*x;if(raw===-32768||raw===32767)railSamples++;if(raw===0)zeroSamples++;}
    const rms=Math.sqrt(squares/frames);
-   channels.push({channel:c,peak,rms,peakDbfs:db(peak),rmsDbfs:db(rms),dcMean:sum/frames,railSamples,zeroSamples,silent:zeroSamples===frames,spectrum:spectrum(view,m,start,frames,c)});
+   channels.push({channel:c,peak,rms,peakDbfs:db(peak),rmsDbfs:db(rms),dcMean:sum/frames,railSamples,zeroSamples,silent:zeroSamples===frames,spectrum:spectrum(view,m,start,frames,c,scratch)});
   }
   windows.push({firstFrame:start,frames,startMs:start*1000/m.rate,endMs:(start+frames)*1000/m.rate,channels});
   yield;
