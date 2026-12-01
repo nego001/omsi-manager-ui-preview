@@ -1,0 +1,36 @@
+name: Negresco WASAPI native build
+on:
+  push:
+    paths:
+      - 'react-prototype/native-audio/windows/**'
+      - '.github/workflows/negresco-wasapi-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure and compile
+        run: |
+          cmake -S react-prototype/native-audio/windows -B wasapi-build -A x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build wasapi-build --config Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Validate no implicit acquisition
+        shell: pwsh
+        run: |
+          & .\wasapi-build\Release\negresco-wasapi.exe
+          if ($LASTEXITCODE -ne 2) { throw "Expected usage refusal" }
+          & .\wasapi-build\Release\negresco-wasapi.exe --capture default 1
+          if ($LASTEXITCODE -ne 2) { throw "Expected explicit endpoint refusal" }
+          & .\wasapi-build\Release\negresco-wasapi.exe --capture 007b 61
+          if ($LASTEXITCODE -ne 3) { throw "Expected duration refusal" }
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: negresco-wasapi-native-x64-unsigned
+          path: wasapi-build/Release/negresco-wasapi.exe
+          if-no-files-found: error

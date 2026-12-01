@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {resolve} from 'node:path';
+import {validEndpointToken,parseEndpointList,parseWasapiArgs,prepareWasapiEvidence,runWasapi} from '../openomsi-wasapi-capture.mjs';
+import {inspectLocalPcmWav} from '../../src/local-pcm-wav.mjs';
+const helper=resolve('negresco-wasapi.exe');
+test('R05.5E.2D exact endpoint token and list contract refuse aliases, duplicates and malformed identifiers',()=>{assert.deepEqual(parseEndpointList('007b\r\n0061\r\n'),['007b','0061']);assert.deepEqual(parseEndpointList(''),[]);for(const x of ['default','007B','a','007b\n007b\n','007b\n\n'])assert.throws(()=>parseEndpointList(x));assert.equal(validEndpointToken('007b'),true);});
+test('R05.5E.2D explicit helper and capture flags, duration and output constraints',()=>{assert.equal(parseWasapiArgs(['--list','--helper',helper]).list,true);assert.equal(parseWasapiArgs(['--capture','--helper',helper,'--endpoint','007b','--seconds','60','--output','new.wav']).seconds,60);for(const a of [[],['--list','--helper','relative.exe'],['--capture','--helper',helper,'--endpoint','default','--seconds','10','--output','new.wav'],['--capture','--helper',helper,'--endpoint','007b','--seconds','61','--output','new.wav']])assert.throws(()=>parseWasapiArgs(a));});
+test('R05.5E.2D accepts exact PCM byte budget only and uses existing analysis without provenance claim',()=>{const pcm=Buffer.alloc(192000);pcm.writeInt16LE(-123,0);const r=prepareWasapiEvidence(pcm,1);const m=inspectLocalPcmWav(r.wav.buffer.slice(r.wav.byteOffset,r.wav.byteOffset+r.wav.byteLength));assert.equal(m.frames,48000);assert.equal(r.wav.readInt16LE(44),-123);assert.equal(r.evidence.simulatorOriginVerified,false);assert.throws(()=>prepareWasapiEvidence(pcm.subarray(1),1));});
+test('R05.5E.2D absent explicit helper refuses before acquisition',async()=>{await assert.rejects(runWasapi({list:true,helper:resolve('missing-negresco-wasapi-test.exe')}));});

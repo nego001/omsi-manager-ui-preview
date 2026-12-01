@@ -1,0 +1,58 @@
+// Explicit operator-built native helper; no implicit executable discovery.
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {lstat,writeFile} from 'node:fs/promises';
+import {resolve,isAbsolute,extname} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+import {captureByteBudget,pcmToCaptureWav} from '../src/local-monitor-capture.mjs';
+import {measureAudioEvidence} from '../src/local-audio-evidence.mjs';
+const exec=promisify(execFile),fail=()=>{throw Error('WASAPI_REFUSED');};
+export const validEndpointToken=s=>typeof s==='string'&&s.length>=4&&s.length<=2048&&s.length%4===0&&/^[0-9a-f]+$/.test(s);
+export function parseEndpointList(text){
+ if(typeof text!=='string'||text.length>2100000)fail();
+ const rows=text.split(/\r?\n/);if(rows.at(-1)==='')rows.pop();
+ if(rows.length>1024||rows.some(x=>!validEndpointToken(x))||new Set(rows).size!==rows.length)fail();
+ return rows;
+}
+export function prepareWasapiEvidence(pcm,seconds){
+ if(!(pcm instanceof Uint8Array)||pcm.byteLength!==captureByteBudget(seconds))fail();
+ const bytes=pcmToCaptureWav(pcm,seconds);
+ return {wav:Buffer.from(bytes),evidence:measureAudioEvidence(bytes)};
+}
+export function parseWasapiArgs(args){
+ if(args.length!==3&&args.length!==9)fail();
+ const mode=args[0];if(mode!=='--list'&&mode!=='--capture')fail();
+ if((mode==='--list'&&args.length!==3)||(mode==='--capture'&&args.length!==9))fail();
+ const out={list:mode==='--list'},keys={'--helper':'helper','--endpoint':'endpoint','--seconds':'seconds','--output':'output'};
+ for(let i=1;i<args.length;i+=2){if(!Object.hasOwn(keys,args[i])||Object.hasOwn(out,keys[args[i]])||!args[i+1])fail();out[keys[args[i]]]=args[i+1];}
+ if(!out.helper||!isAbsolute(out.helper)||extname(out.helper).toLowerCase()!=='.exe')fail();
+ if(!out.list){if(!validEndpointToken(out.endpoint)||!/^[1-9][0-9]?$/.test(out.seconds)||extname(out.output??'').toLowerCase()!=='.wav')fail();out.seconds=Number(out.seconds);captureByteBudget(out.seconds);}
+ return out;
+}
+async function checkHelper(path){
+ if(process.platform!=='win32'||!isAbsolute(path)||extname(path).toLowerCase()!=='.exe')fail();
+ const s=await lstat(path);if(!s.isFile()||s.isSymbolicLink()||s.size<1||s.size>32*1024*1024)fail();
+}
+export async function runWasapi(o,{signal}={}){
+ await checkHelper(o.helper);if(signal?.aborted)fail();
+ const common={windowsHide:true,shell:false,signal};
+ const {stdout}=await exec(o.helper,['--list'],{...common,encoding:'utf8',timeout:5000,maxBuffer:2200000});
+ const endpoints=parseEndpointList(stdout);if(o.list)return {endpoints,source:'active-render-endpoints',microphone:false};
+ if(!endpoints.includes(o.endpoint))fail();
+ const expected=captureByteBudget(o.seconds);
+ try{await lstat(o.output);fail();}catch(e){if(e?.code!=='ENOENT')throw e;}
+ // Buffer only after helper exits successfully; process arrival is not an audio clock.
+ const r=await exec(o.helper,['--capture',o.endpoint,String(o.seconds)],{...common,encoding:'buffer',timeout:o.seconds*1000+12000,maxBuffer:expected+4096});
+ if(signal?.aborted)fail();
+ const {wav,evidence}=prepareWasapiEvidence(r.stdout,o.seconds);
+ if(signal?.aborted)fail();
+ await writeFile(o.output,wav,{flag:'wx',mode:0o600});
+ return {schemaVersion:1,source:'explicit-wasapi-render-loopback',endpoint:o.endpoint,seconds:o.seconds,sha256:createHash('sha256').update(wav).digest('hex'),bytes:wav.length,evidence,mixedOutputPossible:true,simulatorOriginVerified:false,layerIsolationVerified:false,clockSynchronizationVerified:false,deviceTimestampAvailable:false,helperAuthenticityVerified:false};
+}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
+ const c=new AbortController(),stop=()=>c.abort();process.once('SIGINT',stop);process.once('SIGTERM',stop);
+ try{const o=parseWasapiArgs(process.argv.slice(2));if(!o.list)process.stderr.write('Capturing selected Windows output; other applications may be included. Ctrl+C cancels.\n');process.stdout.write(JSON.stringify(await runWasapi(o,{signal:c.signal}))+'\n');}
+ catch{process.stderr.write('WASAPI refused. Use a trusted locally built absolute --helper path; --list or --capture --endpoint TOKEN --seconds 10 --output NEW.wav.\n');process.exitCode=2;}
+ finally{process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}
+}
