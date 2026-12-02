@@ -138,3 +138,14 @@ test('AI07.04E objective review is advisory and decision follows undo and redo',
  const record=panel.getByTestId('audio-engineering-decision');await expect(record).toBeVisible();await expand(record,'Registro da decisão aprovada');await expect(record).toContainText('Preferência auditiva declarada');await expect(record.locator('pre')).toContainText('"criterion": "min-peak"');
  await panel.getByRole('button',{name:'Desfazer cópia aprovada'}).click();await expect(record).toHaveCount(0);await panel.getByRole('button',{name:'Refazer cópia aprovada'}).click();await expect(record).toBeVisible();
 });
+
+test('AI07.05A project memory persists only on explicit save and is isolated by scope',async({page})=>{
+ const s=await openStudio(page);await nav(s,'Editar áudio').click();const file=upload('engine.wav',wave(),'audio/wav');await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles(file);
+ const panel=s.getByTestId('audio-engineering-panel');await expand(panel,'Engenheiro de áudio · propostas supervisionadas');await panel.getByRole('button',{name:'Preparar proposta sonora'}).click();await panel.getByRole('button',{name:'Aprovar e substituir cópia integral'}).click();
+ const memory=panel.getByTestId('audio-project-memory');await expand(memory,'Memória local do projeto · opcional');await memory.getByLabel('Nome do projeto de áudio').fill('Motor A');await memory.getByRole('button',{name:'Abrir memória do projeto'}).click();await expect(memory).toContainText('0/16 decisões');
+ await memory.getByRole('button',{name:'Guardar decisão atual neste projeto'}).click();await expect(memory).toContainText('1/16 decisões');
+ await memory.getByLabel('Nome do projeto de áudio').fill('Motor B');await memory.getByRole('button',{name:'Abrir memória do projeto'}).click();await expect(memory).toContainText('0/16 decisões');
+ await page.reload();await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Sound Studio',exact:true}).click();await nav(s,'Editar áudio').click();await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles(file);
+ await expand(panel,'Engenheiro de áudio · propostas supervisionadas');await expand(memory,'Memória local do projeto · opcional');await memory.getByLabel('Nome do projeto de áudio').fill('Motor A');await memory.getByRole('button',{name:'Abrir memória do projeto'}).click();await expect(memory).toContainText('1/16 decisões');await expect(s.getByTestId('local-whole-result')).toHaveCount(0);
+ await memory.getByRole('checkbox',{name:'Confirmo excluir todos os registros deste projeto e WAV'}).check();await memory.getByRole('button',{name:'Limpar memória deste projeto'}).click();await expect(memory).toContainText('0/16 decisões');
+});

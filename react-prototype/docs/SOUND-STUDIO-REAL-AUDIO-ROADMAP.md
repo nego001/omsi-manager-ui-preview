@@ -309,3 +309,7 @@ C Core 593/593 Linux, 592/593 Windows (AppContainer), dashboard passed both. Seq
 ## AI07.04E — objective decision review
 
 D Core 597/597 Linux, 596/597 Windows. Add advisory objective criteria, ties/duplicate hashes, human selection and declared reason, evidence-bound decision retained with reversible copy state. Four Core and one browser test, CI pending. No perceptual quality claim or persistent storage. Next AI07.05A scoped project memory; earlier inference/device/security gates remain open.
+
+## AI07.05A — explicit local project memory
+
+E Linux Core/browser passed; Windows pending at audit. Named project + exact WAV SHA-256 scope, bounded schema-v1 local decision storage, explicit save and scoped deletion, no automatic application, audio, sync or model training. Four Core and one browser contract pending. Local store mutable/untrusted and no multi-tab atomicity. Next AI07.05B memory retrieval/backup; existing gates unchanged.

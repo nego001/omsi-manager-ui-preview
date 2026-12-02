@@ -1,0 +1,10 @@
+import type {EngineeringDecision,EngineeringGoal,EngineeringParameters,EngineeringCriterion,EngineeringDecisionReason} from './local-audio-engineering.mjs';
+export type ProjectMemoryScope=Readonly<{name:string;inputSha256:string}>;
+export type ProjectMemoryRecord=Readonly<{id:string;inputSha256:string;outputSha256:string;goal:EngineeringGoal;settings:Readonly<EngineeringParameters>;rate:number;channels:number;frames:number;reason:EngineeringDecisionReason;criterion:EngineeringCriterion;beforePeak:number;afterPeak:number;beforeRms:number;afterRms:number;physicalListeningVerified:false}>;
+export const PROJECT_MEMORY_KEY:string;
+export const MAX_MEMORY_PROJECTS:number;
+export const MAX_MEMORY_DECISIONS:number;
+export const MAX_MEMORY_BYTES:number;
+export function projectMemoryScope(name:string,inputSha256:string):ProjectMemoryScope;
+export function identifyMemorySource(bytes:ArrayBuffer):Promise<string>;
+export function openProjectMemory(storage:Pick<Storage,'getItem'|'setItem'|'removeItem'>,scope:ProjectMemoryScope):Readonly<{read():readonly ProjectMemoryRecord[];save(decision:EngineeringDecision,options?:{approved?:boolean}):readonly ProjectMemoryRecord[];remove(id:string,options?:{approved?:boolean}):readonly ProjectMemoryRecord[];clear(options?:{approved?:boolean}):readonly ProjectMemoryRecord[]}>;
