@@ -353,3 +353,8 @@ A Linux Core 637/637; Windows/browser pending at audit. Three fixed advisory DAG
 ## AI07.07C — collective claim review
 
 A Core 637/637 Linux, 636/637 Windows; B CI pending. Five scoped manual positions across three factual comparison propositions; confront against current coverage/hash projection, detect disagreement, contradicted consensus and missing positions. No model inference, physical proof or permission grant. Four Core and one browser test pending. Next AI07.07D local provider integration laboratory.
+
+
+## AI07.07D — local generative collective laboratory
+
+B Core Windows 640/641 (AppContainer only), Linux success (46802687773); C combined Reader/Core Windows 838/839 (AppContainer only), Linux success (46803106549). Reuse existing fixed loopback Ollama transport and digest-checked Qwen2.5 1.5B. Two sequential role-scoped requests, five positions, only typed comparison observations, exact enum/length validation, 120s cooperative deadline and cancellation, fresh context checks, deterministic collective verification, no tool authority or partial publication. CLI uses authored synthetic comparison; no renderer integration, no actual inference evidence yet. Five new mocked-provider Core contracts pending CI. Model/daemon authenticity, egress, enforced resource ceilings, physical qualification and release gates remain open. Next: run real provider laboratory and evaluate results before expanding scope.
