@@ -115,3 +115,8 @@ B Core Windows 640/641 (AppContainer only), Linux success (46802687773); C combi
 ## AI07.07E — real provider qualification pilot
 
 D Core/browser queued at audit. Add two authored comparison cases (matching and different BUS), ten scored positions, fixed denominator, explicit abstention/contradiction/missing counts and deterministic baseline; three mocked regression contracts. Dedicated same-repository PR CPU pilot uses disposable Ollama 0.13.5 and Node 22 containers, records resolved image IDs and full model digest (checks public 65ec06548149 prefix, not independent full digest pin), prefetch only with network then offline inference namespace, read-only checkout/model mount, CPU/RAM container caps and sampled daemon stats. Initial gate 10/10, no claim of statistical validity or acoustic understanding. Actual run pending, no physical-device or release qualification. No missing-evidence generation test: current gateway refuses unavailable comparison before contacting model. Next review actual report before expanding roles.
+
+
+## AI07.07E.1 — qualification report consistency audit
+
+D Core 650/650 Linux, 649/650 Windows (AppContainer only), all five D tests passed (46803740986); E real model run 46804049844 queued at audit. Add separate operator CLI for 64 KiB bounded JSON report and explicit expected digest; replay authored fixture comparisons, role/proposition slots and score arithmetic, reject missing/duplicated/altered positions, inflated totals and authority escalation. Four mocked contracts pending CI. Report consistency does not authenticate inference, resource data, runner or daemon; no promotion, no role expansion. Existing real run unchanged. Review real result before AI07.07F.
