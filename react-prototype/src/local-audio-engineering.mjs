@@ -37,45 +37,61 @@ function measuredDelta(before,after){
  return Object.freeze({peakDb:db(before.peak,after.peak),rmsDb:db(before.rms,after.rms),railSamples:after.railSamples-before.railSamples,perceptualImprovementVerified:false});
 }
 
+// Three deterministic, distinct settings around the user's selected parameter.
+export function engineeringAlternatives(goal,rate,parameters){
+ const settings=engineeringSettings(goal,rate,parameters),key=goal==='peak-headroom'?'targetDb':goal==='low-cut'?'hz':'db';
+ const value=settings[key],low=key==='targetDb'?-12:key==='hz'?20:-12,high=key==='targetDb'?-1:key==='hz'?Math.min(20000,Math.floor(rate*.45)):12;
+ const proposed=key==='hz'?[value,value/2,value*2,value/4,value*4,low,high]:[value,value-3,value+3,value-6,value+6,low,high];
+ const unique=[...new Set(proposed.map(v=>Math.max(low,Math.min(high,v))))].slice(0,3).sort((a,b)=>a-b);
+ if(unique.length!==3)refuse();
+ return Object.freeze(unique.map(v=>engineeringSettings(goal,rate,{...settings,[key]:v})));
+}
+export const MAX_ENGINEERING_CANDIDATES=3;
 export function createAudioEngineeringSession(source){
  const info=inspectLocalPcmWav(source);
  if(source.byteLength>MAX_ENGINEERING_WAV_BYTES||!globalThis.crypto?.subtle||typeof globalThis.crypto.randomUUID!=='function')refuse();
- let generation=0,pending=null;
- const cancel=()=>{generation++;pending=null;};
- return Object.freeze({
-  cancel,
-  async prepare(goal,{isCurrent=()=>true,parameters}={}){
-   cancel();const token=generation;
-   if(!ENGINEERING_GOALS.some(g=>g.id===goal)||typeof isCurrent!=='function')refuse();
-   const settings=engineeringSettings(goal,info.rate,parameters);
-   const current=()=>token===generation&&isCurrent(),check=()=>{if(!current())throw Error('AUDIO_ENGINEERING_CANCELLED');};check();
-   // Private input snapshot keeps asynchronous DSP and hashes bound to identical bytes.
-   const snapshot=source.slice(0),inputSha256=await sha(snapshot);check();
-   const before=summary(await analyzeLocalAudioQuality(snapshot,current));check();
+ let generation=0,pending=new Map();
+ const cancel=()=>{generation++;pending=new Map();};
+ async function prepareBatch(goal,{isCurrent=()=>true,parameters}={},multiple=false){
+  cancel();const token=generation;
+  if(!ENGINEERING_GOALS.some(g=>g.id===goal)||typeof isCurrent!=='function')refuse();
+  const settingsList=multiple?engineeringAlternatives(goal,info.rate,parameters):[engineeringSettings(goal,info.rate,parameters)];
+  const current=()=>token===generation&&isCurrent(),check=()=>{if(!current())throw Error('AUDIO_ENGINEERING_CANCELLED');};check();
+  const snapshot=source.slice(0),inputSha256=await sha(snapshot);check();
+  const before=summary(await analyzeLocalAudioQuality(snapshot,current));check();
+  const prepared=new Map();
+  for(const settings of settingsList){
    const target=settings.targetDb??-3,ceilingDb=goal==='peak-headroom'?target:-1;
    const gainDb=before.peak===0?0:Math.min(0,Math.max(-24,target-20*Math.log10(before.peak)));
    const chain=Object.freeze([Object.freeze(goal==='peak-headroom'?{type:'gain',db:gainDb}:goal==='low-cut'?{type:'highpass',hz:settings.hz,q:settings.q}:{type:'peaking',hz:settings.hz,q:settings.q,db:settings.db})]);
    const output=await renderLocalWavRackAsync(snapshot,chain,ceilingDb,4096,current);check();
    const after=summary(await analyzeLocalAudioQuality(output.bytes,current));check();
    const outputSha256=await sha(output.bytes);check();
-   if(await sha(source)!==inputSha256)refuse();check();
    const out=inspectLocalPcmWav(output.bytes);
    if(out.frames!==info.frames||out.channels!==info.channels||out.rate!==info.rate||after.peak>Math.floor(32767*10**(ceilingDb/20))/32768||after.railSamples!==0)refuse();
    const plan=Object.freeze({schemaVersion:1,id:globalThis.crypto.randomUUID(),goal,settings,inputSha256,outputSha256,frames:info.frames,channels:info.channels,rate:info.rate,chain,ceilingDb,before,after,delta:measuredDelta(before,after),peakProtectionGain:output.peakProtectionGain,sourceModified:false,metadataPreserved:false,physicalListeningVerified:false});
-   pending={plan,output};
-   return plan;
-  },
+   prepared.set(plan.id,{plan,output});
+  }
+  if(await sha(source)!==inputSha256)refuse();check();
+  // Publish all candidates atomically. No partial results on cancellation.
+  pending=prepared;
+  return Object.freeze([...prepared.values()].map(x=>x.plan));
+ }
+ return Object.freeze({
+  cancel,
+  async prepare(goal,options){return (await prepareBatch(goal,options))[0];},
+  prepareMany(goal,options){return prepareBatch(goal,options,true);},
   async preview(id,side,{isCurrent=()=>true}={}){
-   const saved=pending,token=generation;
+   const saved=pending.get(id),token=generation;
    if(!saved||id!==saved.plan.id||!['original','candidate'].includes(side)||typeof isCurrent!=='function'||!isCurrent())refuse();
    const snapshot=source.slice(0);
-   if(await sha(snapshot)!==saved.plan.inputSha256||token!==generation||pending!==saved||!isCurrent())refuse();
+   if(await sha(snapshot)!==saved.plan.inputSha256||token!==generation||pending.get(id)!==saved||!isCurrent())refuse();
    const bytes=side==='original'?snapshot:saved.output.bytes,m=inspectLocalPcmWav(bytes),frames=Math.min(m.frames,m.rate*3);
    const channels=Array.from({length:m.channels},(_,c)=>{const a=new Float32Array(frames);copyLocalChannel(bytes,c,0,frames,a);return a;});
    return {side,rate:m.rate,frames,channels,monitorGain:.25};
   },
   async approve(id,{isCurrent=()=>true}={}){
-   const saved=pending,token=++generation;pending=null;
+   const saved=pending.get(id),token=++generation;pending=new Map();
    if(!saved||id!==saved.plan.id||typeof isCurrent!=='function'||!isCurrent())refuse();
    const digest=await sha(source);
    if(token!==generation||!isCurrent()||digest!==saved.plan.inputSha256)refuse();

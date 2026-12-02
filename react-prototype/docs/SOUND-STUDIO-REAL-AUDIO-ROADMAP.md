@@ -301,3 +301,7 @@ Linux A Core 585/585; Windows pending at audit start. Three-second source-aligne
 ## AI07.04C — parameterized engineering
 
 B Core 589/589 Linux, 588/589 Windows; browser 9/9 both. Deterministic clock for dashboard HTTP security test, no production changes. Add headroom/highpass parameters and one-band parametric EQ, validated snapshots, measured deltas, stale proposal invalidation, same A/B and approval. Four Core and one browser test pending. No automatic best-candidate claim. Next AI07.04D multiple candidate comparison.
+
+## AI07.04D — three real alternatives
+
+C Core 593/593 Linux, 592/593 Windows (AppContainer), dashboard passed both. Sequential three-variant real DSP from shared original snapshot, all-or-nothing publication, independently measured results, manual selection and one-shot approval with sibling invalidation. Up to 24 MiB candidate bytes, not overall memory cap. Four Core and one browser contract pending. No perceptual ranking or autonomous execution. Next AI07.04E experiment review and evidence-bound decisions.

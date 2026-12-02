@@ -118,3 +118,13 @@ test('AI07.04C parametric EQ proposal invalidates on parameter change and approv
  await panel.getByRole('button',{name:'Preparar proposta sonora'}).click();await expect(plan).toBeVisible();await plan.getByText('Plano e hashes',{exact:true}).click();await expect(plan.locator('pre')).toContainText('"db": -2.5');
  await panel.getByRole('button',{name:'Aprovar e substituir cópia integral'}).click();await expect(s.getByTestId('local-whole-result')).toContainText('4800 quadros');
 });
+
+test('AI07.04D three measured alternatives require explicit selection and approval',async({page})=>{
+ const s=await openStudio(page);await nav(s,'Editar áudio').click();await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles(upload('engine.wav',wave(),'audio/wav'));
+ const panel=s.getByTestId('audio-engineering-panel');await expand(panel,'Engenheiro de áudio · propostas supervisionadas');
+ await panel.getByRole('button',{name:'Comparar três alternativas'}).click();const rows=panel.getByTestId('audio-engineering-alternatives');
+ await expect(rows.getByRole('button',{name:/Selecionar alternativa/})).toHaveCount(3);await expect(panel.getByTestId('audio-engineering-plan')).toHaveCount(0);await expect(s.getByTestId('local-whole-result')).toHaveCount(0);
+ await rows.getByRole('button',{name:'Selecionar alternativa 2'}).click();await expect(panel.getByTestId('audio-engineering-plan')).toBeVisible();
+ await panel.getByLabel('Teto da proposta').press('ArrowLeft');await expect(rows).toHaveCount(0);await expect(panel.getByTestId('audio-engineering-plan')).toHaveCount(0);
+ await panel.getByRole('button',{name:'Comparar três alternativas'}).click();await rows.getByRole('button',{name:'Selecionar alternativa 3'}).click();await panel.getByRole('button',{name:'Aprovar e substituir cópia integral'}).click();await expect(rows).toHaveCount(0);await expect(s.getByTestId('local-whole-result')).toContainText('4800 quadros');
+});
