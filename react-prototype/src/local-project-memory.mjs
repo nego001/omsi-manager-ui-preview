@@ -68,6 +68,33 @@ export function retrieveProjectMemory(records,scope,goal='all'){
  if(new Set(validated.map(r=>r.id)).size!==validated.length)fail();
  return Object.freeze(validated.filter(r=>goal==='all'||r.goal===goal).reverse());
 }
+// AI07.05C: descriptive history only. No learned weights, execution or inferred quality.
+export function summarizeProjectMemory(records,scope){
+ const rows=retrieveProjectMemory(records,scope);
+ const goals=['peak-headroom','low-cut','parametric-eq'].map(goal=>{
+  const selected=rows.filter(r=>r.goal===goal),settingsGroups=new Map(),outputGroups=new Map();
+  for(const r of selected){
+   const key=JSON.stringify(r.settings);
+   let group=settingsGroups.get(key);
+   if(!group){group={settings:r.settings,ids:[],outputs:new Set(),declaredListeningCount:0};settingsGroups.set(key,group);}
+   group.ids.push(r.id);group.outputs.add(r.outputSha256);
+   if(r.reason==='listening-preference')group.declaredListeningCount++;
+   // Exact output identity can be repeated across distinct approved settings.
+   const measured=JSON.stringify([r.afterPeak,r.afterRms]);
+   if(!outputGroups.has(r.outputSha256))outputGroups.set(r.outputSha256,new Set());
+   outputGroups.get(r.outputSha256).add(measured);
+  }
+  const groups=Object.freeze([...settingsGroups.values()].map(g=>Object.freeze({settings:g.settings,recordIds:Object.freeze(g.ids),recordCount:g.ids.length,distinctOutputs:g.outputs.size,declaredListeningCount:g.declaredListeningCount,repeatedConfiguration:g.ids.length>1})));
+  const reasons=Object.freeze(Object.fromEntries(ENGINEERING_DECISION_REASONS.map(reason=>[reason,selected.filter(r=>r.reason===reason).length])));
+  // Same input hash should have the same format and measured baseline. Imported
+  // records can disagree; surface that discrepancy, do not resolve it by voting.
+  const baselineKeys=new Set(rows.map(r=>JSON.stringify([r.rate,r.channels,r.frames,r.beforePeak,r.beforeRms])));
+  const inconsistent=baselineKeys.size>1||groups.some(g=>g.distinctOutputs>1)||[...outputGroups.values()].some(values=>values.size>1);
+  return Object.freeze({goal,recordCount:selected.length,distinctSettings:groups.length,distinctOutputs:outputGroups.size,reasons,groups,divergentSettings:groups.length>1,inconsistentRecords:inconsistent,status:selected.length===0?'empty':inconsistent?'review-required':groups.length>1?'divergent':selected.length>1?'repeated':'single'});
+ });
+ return Object.freeze({schemaVersion:1,scope:projectMemoryScope(scope.name,scope.inputSha256),recordCount:rows.length,distinctOutputCount:new Set(rows.map(r=>r.outputSha256)).size,goals:Object.freeze(goals),origin:'untrusted-local-history',independentEvidenceVerified:false,physicalListeningVerified:false,automaticRecommendation:false,automaticAction:false});
+}
+
 function writeStore(storage,projects){
  if(!projects.length){storage.removeItem(PROJECT_MEMORY_KEY);return;}
  const raw=JSON.stringify({schemaVersion:1,projects});

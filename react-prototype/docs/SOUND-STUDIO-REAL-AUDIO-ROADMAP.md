@@ -317,3 +317,7 @@ E Linux Core/browser passed; Windows pending at audit. Named project + exact WAV
 ## AI07.05B — scoped retrieval and backup
 
 A Core 605/605 Linux, 604/605 Windows, browser succeeded both. Goal filter, explicit historical parameter recall into controls only, scoped JSON backup text and validated non-overwriting merge. Four Core and one browser test pending. No auto execution, ranking or proof of authenticity. Next AI07.05C bounded preference summaries and memory lifecycle; prior gates unchanged.
+
+## AI07.05C — descriptive preference profile
+
+B Core 609/609 Linux, 608/609 Windows; browser 14/14 both. Explicit historical profile counts repeated settings, distinct hashes, declared reasons, divergence and inconsistencies; no inferred quality or learning weights. Deletion clears cached backup; external storage events close cached memory view. Four Core and one browser test pending. Next AI07.05D lifecycle review, then AI07.06.
