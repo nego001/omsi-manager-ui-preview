@@ -91,3 +91,12 @@ test('AI07.03A local phrase conversation routes questions without editing or cla
  await input.fill('apague o jogo');await input.press('Enter');await expect(reply).toContainText('Pedido não reconhecido');
  await chat.getByRole('button',{name:'Limpar conversa',exact:true}).click();await expect(reply).toBeEmpty();
 });
+
+test('AI07.04A explicit engineering proposal computes derivative and approval installs only a copy',async({page})=>{
+ const s=await openStudio(page);await nav(s,'Editar áudio').click();await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles(upload('engine.wav',wave(),'audio/wav'));
+ await expect(s.getByTestId('local-wav-info')).toContainText('engine.wav');const panel=s.getByTestId('audio-engineering-panel');await expand(panel,'Engenheiro de áudio · propostas supervisionadas');
+ await panel.getByRole('combobox',{name:'Objetivo da proposta sonora'}).selectOption('low-cut');await panel.getByRole('button',{name:'Preparar proposta sonora'}).click();await expect(panel.getByTestId('audio-engineering-plan')).toContainText('Quadros preservados: 4800');
+ await expect(s.getByTestId('local-whole-result')).toHaveCount(0);await panel.getByRole('button',{name:'Aprovar e substituir cópia integral'}).click();await expect(panel).toContainText('Cópia integral preparada.');await expect(s.getByTestId('local-whole-result')).toContainText('4800 quadros');await expect(s.getByTestId('local-wav-info')).toContainText('engine.wav');
+ await panel.getByRole('button',{name:'Preparar proposta sonora'}).click();await expect(panel.getByTestId('audio-engineering-plan')).toBeVisible();
+ await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles(upload('second.wav',wave(9600),'audio/wav'));await expect(s.getByTestId('local-wav-info')).toContainText('second.wav');await expect(s.getByTestId('audio-engineering-plan')).toHaveCount(0);await expect(s.getByTestId('local-whole-result')).toHaveCount(0);
+});

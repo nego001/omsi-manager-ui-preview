@@ -289,3 +289,7 @@ Gateway Core 571/571 Linux, 570/571 Windows (AppContainer). Fixed loopback Ollam
 ## AI07.03C.1 — resource observation and pending actual model gate
 
 C Core 576/576 Linux, 575/576 Windows (AppContainer). Add standalone wrapper and OS/client/resource sampling plus optional Linux explicit PID tracking, five contracts. No model executable or local endpoint available in assistant environment; no actual inference, RAM guarantee or simulator certification. CI pending. Continue AI07.04 typed supervised DSP plans independently while C.2 physical/model qualification stays open.
+
+## AI07.04A — first supervised real DSP plans
+
+Resource lab Core 581/581 Linux, 580/581 Windows (AppContainer). Two explicit goals, selected original PCM WAV <=8 MiB, private snapshot and measured peak/RMS/rails, input/output hashes, cancellable existing rack processing, one-shot approval into separate existing whole derivative. UI numeric preview only before approval; existing audition/export restrictions retained. Four Core and one browser test, CI pending. No model control, physical listening or persistent transaction yet. Next AI07.04B A/B audition and history; AI07.03C actual inference and R05.6/R06 gates open.
