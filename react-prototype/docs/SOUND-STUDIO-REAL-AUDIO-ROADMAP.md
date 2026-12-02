@@ -349,3 +349,7 @@ D Core 633/633 Linux, 632/633 Windows; Linux browser 20/20, Windows pending at a
 ## AI07.07B — specialist orchestration
 
 A Linux Core 637/637; Windows/browser pending at audit. Three fixed advisory DAGs, bounded sequential dispatch, scoped reference sharing and dependency blocking, context invalidation. Local readiness review only, no model inference or execution authority. Four Core and one browser contract pending. Next AI07.07C structured claim and conflict review.
+
+## AI07.07C — collective claim review
+
+A Core 637/637 Linux, 636/637 Windows; B CI pending. Five scoped manual positions across three factual comparison propositions; confront against current coverage/hash projection, detect disagreement, contradicted consensus and missing positions. No model inference, physical proof or permission grant. Four Core and one browser test pending. Next AI07.07D local provider integration laboratory.
