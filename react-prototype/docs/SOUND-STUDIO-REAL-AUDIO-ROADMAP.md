@@ -325,3 +325,7 @@ B Core 609/609 Linux, 608/609 Windows; browser 14/14 both. Explicit historical p
 ## AI07.05D — knowledge governance
 
 C Core 613/613 Linux, 612/613 Windows; adaptive browser 15/15 both. Optional inventory without active WAV, scoped records and inconsistency review, explicitly confirmed record/scope/all deletion with snapshot freshness guard, cached-view invalidation. Four Core and one browser contract pending. No recovery overwrite of malformed storage or atomic cross-tab guarantee. Next AI07.06A supervised experiment orchestration.
+
+## AI07.06A — experiment orchestrator
+
+D Core 617/617 Linux, 616/617 Windows; Linux browser 16/16, Windows pending at audit. Versioned bounded trial specifications, sequential real DSP, source/spec hashes, 6-trial/24-million rack visit budget and cooperative elapsed deadline; metadata only, no approval, cancellation and source change discard incomplete results. Four Core and one browser contract pending. Next AI07.06B replay and comparison. No total resource limit or model autonomy claim.

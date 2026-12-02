@@ -1,0 +1,22 @@
+import {useLayoutEffect,useRef,useState} from 'react';
+import {experimentTrials,defineAudioExperiment,runAudioExperiment,EXPERIMENT_MAX_RACK_VISITS,EXPERIMENT_MAX_MS,type ExperimentSuite,type ExperimentReport,type ExperimentResult} from './local-audio-experiments.mjs';
+import {inspectLocalPcmWav} from './local-pcm-wav.mjs';
+import type {EngineeringGoal,EngineeringParameters} from './local-audio-engineering.mjs';
+const db=(x:number)=>x===0?'Silêncio':(20*Math.log10(x)).toFixed(2)+' dBFS';
+export default function LocalAudioExperiments({bytes,onRecall,onStart}:{bytes:ArrayBuffer;onRecall:(trial:{goal:EngineeringGoal;settings:Readonly<EngineeringParameters>})=>void;onStart:()=>void}){
+ const [suite,setSuite]=useState<ExperimentSuite>('headroom'),[report,setReport]=useState<ExperimentReport|null>(null),[busy,setBusy]=useState(false),[note,setNote]=useState('');
+ const epoch=useRef(0),controller=useRef<AbortController|null>(null);
+ const trials=experimentTrials(suite,inspectLocalPcmWav(bytes).rate);
+ const request={trials,maxRackVisits:EXPERIMENT_MAX_RACK_VISITS,maxElapsedMs:EXPERIMENT_MAX_MS};
+ let allowed=true,visits=0;try{visits=defineAudioExperiment(bytes,request).estimatedRackVisits;}catch{allowed=false;}
+ function stop(){epoch.current++;controller.current?.abort();controller.current=null;setBusy(false);setReport(null);}
+ useLayoutEffect(()=>()=>{epoch.current++;controller.current?.abort();},[bytes]);
+ async function run(){
+  if(busy||!allowed)return;stop();onStart();setNote('');setBusy(true);const token=epoch.current,c=new AbortController();controller.current=c;
+  try{const r=await runAudioExperiment(bytes,request,{signal:c.signal,isCurrent:()=>token===epoch.current});if(token===epoch.current){setReport(r);setNote(r.state==='complete'?'Experimento concluído. Nenhuma cópia aprovada.':'Experimento interrompido; resultados descartados.');}}
+  catch{if(token===epoch.current)setNote('Experimento recusado ou indisponível. Original preservado.');}
+  finally{if(token===epoch.current){controller.current=null;setBusy(false);}}
+ }
+ function recall(r:ExperimentResult){onRecall({goal:r.goal,settings:r.parameters});setNote('Parâmetros carregados. Gere e aprove uma nova proposta separadamente.');}
+ return <details data-testid="audio-experiment-engine" onToggle={e=>{if(!e.currentTarget.open){stop();setNote('');}}}><summary>Laboratório de experimentos supervisionados</summary><p>Processamento real sequencial, sem modelo generativo. Cada teste parte do mesmo original e descarta a cópia temporária. Não há aprovação automática.</p><label>Conjunto de testes<select aria-label="Conjunto de experimentos" value={suite} disabled={busy} onChange={e=>{stop();setNote('');setSuite(e.target.value as ExperimentSuite);}}><option value="headroom">Controle de picos</option><option value="filters">Filtros passa-altas</option><option value="equalization">Equalização paramétrica</option><option value="tone-study">Estudo tonal: filtros e EQ</option></select></label><p>{trials.length} testes planejados · {allowed?visits.toLocaleString('pt-BR')+' visitas estimadas de amostras DSP':'Orçamento excedido'} · prazo cooperativo de 30 s</p><button type="button" className="btn secondary" disabled={busy||!allowed} onClick={()=>void run()}>Executar experimento supervisionado</button>{busy&&<button type="button" className="btn secondary" onClick={()=>{stop();setNote('Experimento cancelado. Resultados descartados.');}}>Cancelar experimento</button>}{report?.state==='complete'&&<section data-testid="audio-experiment-report"><h4>{report.results.length} testes concluídos</h4><p>Identidade da especificação: <code style={{overflowWrap:'anywhere'}}>{report.specSha256}</code></p>{report.results.map(r=><div key={r.trial}><strong>Teste {r.trial} · {r.goal}</strong><p>{JSON.stringify(r.parameters)} · Pico {db(r.after.peak)} · RMS {db(r.after.rms)}</p><button type="button" className="btn secondary" onClick={()=>recall(r)}>Carregar parâmetros do teste {r.trial}</button></div>)}<details><summary>Relatório completo</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(report,null,2)}</pre></details></section>}<p role="status">{note}</p><p>Limite de visitas considera as duas passagens do rack, não todo o trabalho de CPU, hashing ou memória. O prazo é cooperativo, não uma garantia de tempo real. Métricas não comprovam qualidade perceptiva.</p></details>;
+}
