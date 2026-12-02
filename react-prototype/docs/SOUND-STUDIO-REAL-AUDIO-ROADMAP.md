@@ -333,3 +333,7 @@ D Core 617/617 Linux, 616/617 Windows; Linux browser 16/16, Windows pending at a
 ## AI07.06B — repeatability verification
 
 A Core 621/621 Linux, 620/621 Windows; adaptive browser 17/17 both. Strict complete-report JSON parsing, source/spec hash checks, fresh same-engine replay and separate output-hash/measurement comparison. Four Core and one browser contract pending. No independent implementation or physical qualification. Next AI07.06C bounded hypothesis rounds.
+
+## AI07.06C — adaptive hypothesis rounds
+
+B Core 625/625 Linux, 624/625 Windows; Linux browser 18/18, Windows pending. Two bounded rounds, three initial and at most two novel refinements around a unique metric leader, exact-source reports, cumulative budgets, explicit stop reasons and no automatic approval. Four Core and one browser contract pending. Next AI07.06D verified investigation audit. No generative autonomy or perceptual quality claim.

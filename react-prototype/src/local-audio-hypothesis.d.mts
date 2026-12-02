@@ -1,0 +1,11 @@
+import type {EngineeringGoal,EngineeringParameters} from './local-audio-engineering.mjs';
+import type {ExperimentTrial,ExperimentReport,ExperimentResult} from './local-audio-experiments.mjs';
+export const HYPOTHESIS_MAX_ROUNDS:2;
+export const HYPOTHESIS_MAX_TRIALS:5;
+export type HypothesisCriterion='min-peak'|'preserve-rms';
+export type HypothesisRequest={goal:EngineeringGoal;parameters:EngineeringParameters;criterion:HypothesisCriterion;maxRackVisits:number;maxElapsedMs:number};
+export type HypothesisSpec=Readonly<HypothesisRequest&{schemaVersion:1;algorithm:'two-round-coordinate-v1';frames:number;channels:number;rate:number;initialTrials:readonly ExperimentTrial[];initialRackVisits:number}>;
+export type HypothesisResult=Readonly<ExperimentResult&{round:number}>;
+export type HypothesisReport=Readonly<{schemaVersion:1;state:'complete'|'interrupted';stopReason:string;spec:HypothesisSpec;inputSha256:string|null;investigationSha256:string|null;rounds:readonly Readonly<{round:number;reason:string;report:ExperimentReport}>[];results:readonly HypothesisResult[];leaders:readonly Readonly<{round:number;trial:number}>[];estimatedRackVisitsUsed:number;elapsedMs:number;approvalGranted:false;automaticSelection:false;perceptualQualityVerified:false;hardResourceLimitsEnforced:false}>;
+export function defineAudioHypothesis(source:ArrayBuffer,request:HypothesisRequest):HypothesisSpec;
+export function runAudioHypothesis(source:ArrayBuffer,request:HypothesisRequest,options?:{signal?:AbortSignal;isCurrent?:()=>boolean}):Promise<HypothesisReport>;
