@@ -128,3 +128,13 @@ test('AI07.04D three measured alternatives require explicit selection and approv
  await panel.getByLabel('Teto da proposta').press('ArrowLeft');await expect(rows).toHaveCount(0);await expect(panel.getByTestId('audio-engineering-plan')).toHaveCount(0);
  await panel.getByRole('button',{name:'Comparar três alternativas'}).click();await rows.getByRole('button',{name:'Selecionar alternativa 3'}).click();await panel.getByRole('button',{name:'Aprovar e substituir cópia integral'}).click();await expect(rows).toHaveCount(0);await expect(s.getByTestId('local-whole-result')).toContainText('4800 quadros');
 });
+
+test('AI07.04E objective review is advisory and decision follows undo and redo',async({page})=>{
+ const s=await openStudio(page);await nav(s,'Editar áudio').click();await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles(upload('engine.wav',wave(),'audio/wav'));
+ const panel=s.getByTestId('audio-engineering-panel');await expand(panel,'Engenheiro de áudio · propostas supervisionadas');await panel.getByRole('button',{name:'Comparar três alternativas'}).click();
+ const alternatives=panel.getByTestId('audio-engineering-alternatives');await expect(alternatives.getByRole('button',{name:/Selecionar alternativa/})).toHaveCount(3);
+ await alternatives.getByLabel('Critério de revisão das alternativas').selectOption('min-peak');await expect(alternatives.getByTestId('audio-engineering-recommendation')).toBeVisible();await expect(panel.getByTestId('audio-engineering-plan')).toHaveCount(0);
+ await alternatives.getByRole('button',{name:'Selecionar alternativa 2'}).click();await panel.getByLabel('Motivo da aprovação').selectOption('listening-preference');await panel.getByRole('button',{name:'Aprovar e substituir cópia integral'}).click();
+ const record=panel.getByTestId('audio-engineering-decision');await expect(record).toBeVisible();await expand(record,'Registro da decisão aprovada');await expect(record).toContainText('Preferência auditiva declarada');await expect(record.locator('pre')).toContainText('"criterion": "min-peak"');
+ await panel.getByRole('button',{name:'Desfazer cópia aprovada'}).click();await expect(record).toHaveCount(0);await panel.getByRole('button',{name:'Refazer cópia aprovada'}).click();await expect(record).toBeVisible();
+});

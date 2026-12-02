@@ -47,6 +47,24 @@ export function engineeringAlternatives(goal,rate,parameters){
  return Object.freeze(unique.map(v=>engineeringSettings(goal,rate,{...settings,[key]:v})));
 }
 export const MAX_ENGINEERING_CANDIDATES=3;
+
+// AI07.04E: objective-specific comparison of internally prepared plans, not a quality score.
+export const ENGINEERING_CRITERIA=Object.freeze(['manual','min-peak','preserve-rms']);
+export const ENGINEERING_DECISION_REASONS=Object.freeze(['manual-choice','metric-priority','listening-preference']);
+export function reviewEngineeringCandidates(plans,criterion='manual'){
+ if(!ENGINEERING_CRITERIA.includes(criterion)||!Array.isArray(plans)||plans.length<1||plans.length>3)refuse();
+ const first=plans[0],hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+ if(!first||!hash(first.inputSha256)||new Set(plans.map(p=>p?.id)).size!==plans.length)refuse();
+ const rows=plans.map(p=>{
+  if(!p||typeof p.id!=='string'||!hash(p.outputSha256)||p.inputSha256!==first.inputSha256||p.goal!==first.goal||p.frames!==first.frames||p.rate!==first.rate||p.channels!==first.channels||p.before!==first.before||!between(p.before?.rms,0,1)||!between(p.after?.rms,0,1)||!between(p.after?.peak,0,1)||p.sourceModified!==false)refuse();
+  const metric=criterion==='min-peak'?p.after.peak:criterion==='preserve-rms'?Math.abs(p.after.rms-p.before.rms):null;
+  return Object.freeze({id:p.id,outputSha256:p.outputSha256,settings:p.settings,peak:p.after.peak,rms:p.after.rms,metric});
+ });
+ const best=criterion==='manual'||rows.length<2?null:Math.min(...rows.map(r=>r.metric));
+ const preferredIds=best===null?[]:rows.filter(r=>r.metric===best).map(r=>r.id);
+ return Object.freeze({criterion,inputSha256:first.inputSha256,goal:first.goal,rows:Object.freeze(rows),preferredIds:Object.freeze(preferredIds),identicalOutputs:new Set(rows.map(r=>r.outputSha256)).size<rows.length,perceptualQualityVerified:false,automaticSelection:false});
+}
+
 export function createAudioEngineeringSession(source){
  const info=inspectLocalPcmWav(source);
  if(source.byteLength>MAX_ENGINEERING_WAV_BYTES||!globalThis.crypto?.subtle||typeof globalThis.crypto.randomUUID!=='function')refuse();
@@ -77,6 +95,16 @@ export function createAudioEngineeringSession(source){
   pending=prepared;
   return Object.freeze([...prepared.values()].map(x=>x.plan));
  }
+ async function consume(id,criterion,reason,isCurrent){
+  const batch=pending,saved=batch.get(id),token=++generation;pending=new Map();
+  if(!saved||!ENGINEERING_DECISION_REASONS.includes(reason)||typeof isCurrent!=='function'||!isCurrent())refuse();
+  const review=reviewEngineeringCandidates([...batch.values()].map(c=>c.plan),criterion);
+  if(reason==='metric-priority'&&(!review.preferredIds.length||!review.preferredIds.includes(id)))refuse();
+  const digest=await sha(source);
+  if(token!==generation||!isCurrent()||digest!==saved.plan.inputSha256)refuse();
+  const decision=Object.freeze({schemaVersion:1,origin:'explicit-user-approval',reason,selected:saved.plan,review,physicalListeningVerified:false,sourceModified:false});
+  return Object.freeze({render:saved.output,decision});
+ }
  return Object.freeze({
   cancel,
   async prepare(goal,options){return (await prepareBatch(goal,options))[0];},
@@ -91,12 +119,10 @@ export function createAudioEngineeringSession(source){
    return {side,rate:m.rate,frames,channels,monitorGain:.25};
   },
   async approve(id,{isCurrent=()=>true}={}){
-   const saved=pending.get(id),token=++generation;pending=new Map();
-   if(!saved||id!==saved.plan.id||typeof isCurrent!=='function'||!isCurrent())refuse();
-   const digest=await sha(source);
-   if(token!==generation||!isCurrent()||digest!==saved.plan.inputSha256)refuse();
-   // Preview exposes independent bounded sample arrays only; the complete copy requires approval.
-   return saved.output;
+   return (await consume(id,'manual','manual-choice',isCurrent)).render;
+  },
+  async approveReviewed(id,{criterion='manual',reason='manual-choice',isCurrent=()=>true}={}){
+   return consume(id,criterion,reason,isCurrent);
   }
  });
 }

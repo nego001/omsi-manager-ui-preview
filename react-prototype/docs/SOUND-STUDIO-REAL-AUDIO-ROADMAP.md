@@ -305,3 +305,7 @@ B Core 589/589 Linux, 588/589 Windows; browser 9/9 both. Deterministic clock for
 ## AI07.04D — three real alternatives
 
 C Core 593/593 Linux, 592/593 Windows (AppContainer), dashboard passed both. Sequential three-variant real DSP from shared original snapshot, all-or-nothing publication, independently measured results, manual selection and one-shot approval with sibling invalidation. Up to 24 MiB candidate bytes, not overall memory cap. Four Core and one browser contract pending. No perceptual ranking or autonomous execution. Next AI07.04E experiment review and evidence-bound decisions.
+
+## AI07.04E — objective decision review
+
+D Core 597/597 Linux, 596/597 Windows. Add advisory objective criteria, ties/duplicate hashes, human selection and declared reason, evidence-bound decision retained with reversible copy state. Four Core and one browser test, CI pending. No perceptual quality claim or persistent storage. Next AI07.05A scoped project memory; earlier inference/device/security gates remain open.
