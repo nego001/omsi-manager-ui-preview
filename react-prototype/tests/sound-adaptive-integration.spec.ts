@@ -109,3 +109,12 @@ test('AI07.04B A/B playback and reversible whole-copy history are explicit and s
  await h.getByRole('button',{name:'Desfazer cópia aprovada'}).click();await expect(h).toContainText('1/2 estados');await expect(s.getByTestId('local-whole-result')).toHaveCount(0);await h.getByRole('button',{name:'Refazer cópia aprovada'}).click();await expect(s.getByTestId('local-whole-result')).toContainText('144000 quadros');
  await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles(upload('second.wav',wave(),'audio/wav'));await expect(s.getByTestId('local-wav-info')).toContainText('second.wav');await expect(panel.getByTestId('audio-engineering-history')).toContainText('1/1 estados');await expect(s.getByTestId('local-whole-result')).toHaveCount(0);
 });
+
+test('AI07.04C parametric EQ proposal invalidates on parameter change and approves only the new result',async({page})=>{
+ const s=await openStudio(page);await nav(s,'Editar áudio').click();await s.getByLabel('Selecionar arquivo WAV',{exact:true}).setInputFiles(upload('engine.wav',wave(),'audio/wav'));
+ const panel=s.getByTestId('audio-engineering-panel');await expand(panel,'Engenheiro de áudio · propostas supervisionadas');await panel.getByRole('combobox',{name:'Objetivo da proposta sonora'}).selectOption('parametric-eq');
+ await panel.getByRole('button',{name:'Preparar proposta sonora'}).click();const plan=panel.getByTestId('audio-engineering-plan');await expect(plan).toContainText('Variação medida do pico');
+ await panel.getByLabel('Ganho da banda da proposta').press('ArrowRight');await expect(plan).toHaveCount(0);
+ await panel.getByRole('button',{name:'Preparar proposta sonora'}).click();await expect(plan).toBeVisible();await plan.getByText('Plano e hashes',{exact:true}).click();await expect(plan.locator('pre')).toContainText('"db": -2.5');
+ await panel.getByRole('button',{name:'Aprovar e substituir cópia integral'}).click();await expect(s.getByTestId('local-whole-result')).toContainText('4800 quadros');
+});

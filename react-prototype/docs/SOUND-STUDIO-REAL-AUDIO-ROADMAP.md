@@ -297,3 +297,7 @@ Resource lab Core 581/581 Linux, 580/581 Windows (AppContainer). Two explicit go
 ## AI07.04B — explicit A/B and reversible copies
 
 Linux A Core 585/585; Windows pending at audit start. Three-second source-aligned original/candidate preview with equal monitor gain via shared audio lifecycle, approval remains separate. Parent whole-copy transaction history up to four states/32 MiB, manual reset and branching undo/redo. Four Core and one browser contract; CI pending. No physical listening qualification or persistent history. Next AI07.04C parameterized engineering goals and evidence-based evaluation; actual inference, hardware and release gates stay open.
+
+## AI07.04C — parameterized engineering
+
+B Core 589/589 Linux, 588/589 Windows; browser 9/9 both. Deterministic clock for dashboard HTTP security test, no production changes. Add headroom/highpass parameters and one-band parametric EQ, validated snapshots, measured deltas, stale proposal invalidation, same A/B and approval. Four Core and one browser test pending. No automatic best-candidate claim. Next AI07.04D multiple candidate comparison.

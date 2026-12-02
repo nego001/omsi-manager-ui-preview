@@ -3,7 +3,7 @@ export const MAX_WHOLE_COPY_STATES=4,MAX_WHOLE_COPY_HISTORY_BYTES=32*1024*1024;
 const fail=()=>{throw Error('WHOLE_COPY_HISTORY_REFUSED');};
 function entry(render,goal){
  if(render!==null&&(!(render?.bytes instanceof ArrayBuffer)||render.bytes.byteLength<44||render.bytes.byteLength>MAX_WHOLE_COPY_HISTORY_BYTES||render.sourceModified!==false))fail();
- if(goal!==null&&!['peak-headroom','low-cut'].includes(goal))fail();
+ if(goal!==null&&!['peak-headroom','low-cut','parametric-eq'].includes(goal))fail();
  return Object.freeze({render,goal});
 }
 function state(entries,index){return Object.freeze({entries:Object.freeze(entries),index});}
