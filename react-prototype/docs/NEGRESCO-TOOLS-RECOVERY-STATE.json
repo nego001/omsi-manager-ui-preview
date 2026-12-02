@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A00",
   "activeTask": "A00.1",
-  "nextAction": "A00.1 external governance evidence: owner read-only Settings > Branches and Rules > Rulesets, including required check contexts, approvals and bypasses. General React workflow still pending; inspect when jobs are available. No configuration changes. A00 remains active; no A01 promotion.",
-  "baseline": "f2807f3e1d07b6a71c1bae8c2bc996da92fbe23b",
+  "nextAction": "A00.1: only remaining external governance evidence is owner read-only settings or equivalent authorized evidence confirming all applicable protection/rulesets/review controls. Current exact-head audit says allEffectiveRuleSourcesVerified:false and exactRequiredCheckContextsVerified:false. Do not promote A00 or change settings. Independent A01 preparation recorded; first A01 implementation after exit is brand/identity and package evidence inventory validation.",
+  "baseline": "bb51531c95cee7dc780dbf273e642a0a511ea4f8",
   "stageOrder": [
     {
       "id": "A00",
@@ -91,12 +91,13 @@
     "A00.1 read 21 commit-list pages and reconcile main distance 2019",
     "A00.1 observe public main branch protection flag and exact-head check inventory",
     "A00.1 canonical cross-stage requirement register and source heading index; historical sequencing superseded, content retained",
-    "A00.1 distinguish observed workflows/checks from configured mandatory policy; public main protection remains off"
+    "A00.1 distinguish observed workflows/checks from configured mandatory policy; public main protection remains off",
+    "A00.1 observe completed general CI and exact-head governance audit; inventory independent F1 identity/lockfile prerequisites without promoting phase"
   ],
   "blockedTasks": [
     {
       "id": "A00.1-policy",
-      "reason": "Public main branch metadata reports protected:false and classic required checks enforcement off, contexts empty; detailed protection endpoint 403 and branch rules endpoint unsupported. Obtain owner read-only screenshots or authorized independent evidence for current rulesets/review policy; no settings changes."
+      "reason": "Direct repository rulesets and includes_parents=true both returned []; public main protection off. Exact-head CI governance audit reports zero active rules, no CODEOWNERS, no independent approval; allEffectiveRuleSourcesVerified:false, classicProtectionDetailsVerified:false, exactRequiredCheckContextsVerified:false; detailed protection API 403. Owner read-only Settings evidence remains necessary for complete A00 policy verification."
     },
     {
       "id": "A02-AppContainer",
@@ -105,6 +106,10 @@
     {
       "id": "A11-model",
       "reason": "Real collective pilot completed 5/10 with 4 contradictions and 1 abstention; gate failed. Preserve report for A11, no new AI work."
+    },
+    {
+      "id": "A01-A02-Linux-packaged",
+      "reason": "General workflow 46806754908 build failed PACKAGED_RENDERER_KERNEL_EVIDENCE_NOT_VERIFIED: single-argument proc command line, diagnostic Seccomp filter and NoNewPrivs enabled, identity/sandbox uncertified. Native Ubuntu24 and ELF dependent jobs skipped; no waiver."
     }
   ],
   "rules": [
