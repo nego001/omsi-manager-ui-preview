@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A00",
   "activeTask": "A00.1",
-  "nextAction": "A00.1: reconcile canonical requirements and current CI/review policy; obtain authorized read-only Settings evidence for branch protection/rulesets (detailed API blocked); review general React validation when jobs exist. Classify actual required vs candidate checks; do not start A01 or merge before A00 exit criteria.",
-  "baseline": "e7e378ef1e155e3a843392be8dcbfc207d3c487a",
+  "nextAction": "A00.1 external governance evidence: owner read-only Settings > Branches and Rules > Rulesets, including required check contexts, approvals and bypasses. General React workflow still pending; inspect when jobs are available. No configuration changes. A00 remains active; no A01 promotion.",
+  "baseline": "f2807f3e1d07b6a71c1bae8c2bc996da92fbe23b",
   "stageOrder": [
     {
       "id": "A00",
@@ -89,7 +89,9 @@
     "A00.1 observe exact-tip CI and PR #171 review status",
     "A00.1 classify all 169 inventoried PR heads against immutable baseline; 165 PRs ancestral, 3 equivalent corrections, 1 unique docs-only CI probe excluded",
     "A00.1 read 21 commit-list pages and reconcile main distance 2019",
-    "A00.1 observe public main branch protection flag and exact-head check inventory"
+    "A00.1 observe public main branch protection flag and exact-head check inventory",
+    "A00.1 canonical cross-stage requirement register and source heading index; historical sequencing superseded, content retained",
+    "A00.1 distinguish observed workflows/checks from configured mandatory policy; public main protection remains off"
   ],
   "blockedTasks": [
     {

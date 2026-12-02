@@ -13,6 +13,7 @@ Este repositório reúne dois escopos distintos. A vitrine HTML original usa dad
 - [Regras para agentes e contribuidores](AGENTS.md).
 - [Auditoria e roteiro A00–A14](react-prototype/docs/NEGRESCO-TOOLS-RECOVERY-AUDIT-20261202.md).
 - [Estado atual e ponto de retomada](react-prototype/docs/NEGRESCO-TOOLS-RECOVERY-STATE.json).
+- [Registro canônico de requisitos e governança](react-prototype/docs/NEGRESCO-TOOLS-A00-REQUIREMENTS.md).
 - [Inventário A00.1 de pull requests](react-prototype/docs/NEGRESCO-TOOLS-A00-PR-TOPOLOGY.json).
 
 A ordem foi aprovada pelo proprietário em 02/12/2026. Não abrir novas fases antes dos critérios de saída; segurança e revisão independente continuam obrigatórias.

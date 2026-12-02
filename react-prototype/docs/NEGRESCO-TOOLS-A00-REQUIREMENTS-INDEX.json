@@ -1,0 +1,1295 @@
+{
+  "schemaVersion": 1,
+  "baseline": "f2807f3e1d07b6a71c1bae8c2bc996da92fbe23b",
+  "scope": "Document-heading index; not feature acceptance",
+  "sources": [
+    {
+      "file": "PRODUCT-DECISIONS-REGISTER.md",
+      "stages": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A05",
+        "A06",
+        "A07",
+        "A08",
+        "A09",
+        "A10",
+        "A11",
+        "A12",
+        "A13",
+        "A14"
+      ],
+      "blobSha": "59d9c387068d929e8f6b4f6aa415e9870bb1c691",
+      "headings": [
+        {
+          "line": 1,
+          "title": "# Registro mestre de decisões | Ecossistema OMSI Manager"
+        },
+        {
+          "line": 8,
+          "title": "## 1. Visão de experiência: poucos comandos, inteligência profunda"
+        },
+        {
+          "line": 17,
+          "title": "## 2. Leitura espalhada, identificação coletiva e compartilhamento"
+        },
+        {
+          "line": 31,
+          "title": "## 3. Reconhecimento automático e destino correto"
+        },
+        {
+          "line": 39,
+          "title": "## 4. Biblioteca visual integrada aos jogos"
+        },
+        {
+          "line": 99,
+          "title": "## 5. Oficina / Studio de personalização"
+        },
+        {
+          "line": 112,
+          "title": "## 6. Atualização inteligente e diagnóstico de falhas"
+        },
+        {
+          "line": 120,
+          "title": "## 7. Instalador, desinstalador e atualização espelhados"
+        },
+        {
+          "line": 128,
+          "title": "## 8. Loja / catálogo / criadores"
+        },
+        {
+          "line": 135,
+          "title": "## 9. Segurança, privacidade e confiabilidade (condições obrigatórias)"
+        },
+        {
+          "line": 144,
+          "title": "## 10. Plano de execução e estágio real"
+        },
+        {
+          "line": 157,
+          "title": "## 11. Fontes internas e rastreabilidade"
+        },
+        {
+          "line": 166,
+          "title": "### Nota de precisão"
+        },
+        {
+          "line": 170,
+          "title": "## Retorno à etapa funcional: análise conjunta de favoritos"
+        },
+        {
+          "line": 185,
+          "title": "### Refinamento de seleção e ordem determinística"
+        },
+        {
+          "line": 197,
+          "title": "### Histórico temporário do relatório conjunto"
+        },
+        {
+          "line": 210,
+          "title": "### Biblioteca e checklist do analisador cooperativo"
+        },
+        {
+          "line": 215,
+          "title": "### Laboratório interativo do gate de pacotes fictícios"
+        },
+        {
+          "line": 221,
+          "title": "### Pesquisa acessível de metadados no Catálogo e na Biblioteca"
+        },
+        {
+          "line": 235,
+          "title": "### Limpeza consistente dos filtros da Biblioteca"
+        },
+        {
+          "line": 249,
+          "title": "### Continuidade de teclado na Biblioteca e Detalhes (protótipo)"
+        },
+        {
+          "line": 254,
+          "title": "### Navegação contextual entre Detalhes sem atravessar filtros"
+        },
+        {
+          "line": 261,
+          "title": "### Consistência de importações JSON assíncronas (interface)"
+        },
+        {
+          "line": 268,
+          "title": "### Ordenação de favoritos por alertas declarados"
+        },
+        {
+          "line": 275,
+          "title": "### Resumo coerente de alertas sob filtros"
+        },
+        {
+          "line": 282,
+          "title": "### Atalhos para investigar alertas da Biblioteca"
+        },
+        {
+          "line": 289,
+          "title": "### Correção de regressões na faixa de alertas e teste sintético Windows"
+        },
+        {
+          "line": 296,
+          "title": "### Recuperar favoritos quando um filtro deixa a Biblioteca vazia"
+        },
+        {
+          "line": 303,
+          "title": "### Foco após limpeza de filtros em qualquer estado"
+        },
+        {
+          "line": 310,
+          "title": "### Remoção de chips de filtro com continuidade de foco"
+        },
+        {
+          "line": 317,
+          "title": "### Recuperação local do Catálogo sem resultados"
+        },
+        {
+          "line": 324,
+          "title": "### Filtros ativos do Catálogo removíveis individualmente"
+        },
+        {
+          "line": 331,
+          "title": "### Ordenação reversível dos metadados do Catálogo"
+        },
+        {
+          "line": 337,
+          "title": "### Ordenação reversível por tamanho declarado na Biblioteca"
+        },
+        {
+          "line": 355,
+          "title": "### Subtotal de tamanhos declarados dos favoritos visíveis"
+        },
+        {
+          "line": 367,
+          "title": "### Visão rápida por simulador na Biblioteca (somente favoritos)"
+        },
+        {
+          "line": 379,
+          "title": "### Filtro reversível: tamanho de catálogo reconhecido ou desconhecido"
+        },
+        {
+          "line": 394,
+          "title": "### Detalhes: procedência e interpretação de tamanho declarado"
+        },
+        {
+          "line": 407,
+          "title": "### Seleção para análise conjunta diretamente nos Detalhes da Biblioteca"
+        },
+        {
+          "line": 425,
+          "title": "### Detalhes → Biblioteca: atalho para revisar seleção declarativa"
+        },
+        {
+          "line": 438,
+          "title": "### Busca por ID e versão declarados nos metadados do catálogo"
+        },
+        {
+          "line": 451,
+          "title": "### Resultados da busca explicam ID/versão declarados"
+        },
+        {
+          "line": 463,
+          "title": "### Consulta por ID a partir da linha do tempo de dependências"
+        },
+        {
+          "line": 476,
+          "title": "### Consulta reversível de dependência com retorno ao diagnóstico"
+        },
+        {
+          "line": 491,
+          "title": "### Localização de dependência por ID exato (sem colisões por prefixo)"
+        },
+        {
+          "line": 505,
+          "title": "### Referências recebidas por um mod (arestas reversas diretas do catálogo)"
+        },
+        {
+          "line": 518,
+          "title": "### Referências recebidas: bilateralidade declarada e jogo de origem"
+        },
+        {
+          "line": 531,
+          "title": "### Biblioteca: avisos separados de referências recebidas"
+        },
+        {
+          "line": 549,
+          "title": "### Biblioteca: ordenação por referências diretas recebidas no catálogo"
+        },
+        {
+          "line": 563,
+          "title": "### Filtro por referências diretas recebidas no JSON"
+        },
+        {
+          "line": 576,
+          "title": "### Índice de referências recebidas (consulta em passagem única)"
+        },
+        {
+          "line": 596,
+          "title": "## Prévia específica dos favoritos antes de substituir catálogo"
+        },
+        {
+          "line": 621,
+          "title": "## Exportação do impacto completo nos favoritos durante a proposta"
+        },
+        {
+          "line": 648,
+          "title": "## Prévia do impacto sobre a seleção ativa no catálogo proposto"
+        },
+        {
+          "line": 673,
+          "title": "## Exportação da comparação da seleção ativa antes da troca"
+        },
+        {
+          "line": 703,
+          "title": "## Aviso de reaproveitamento de ID entre simuladores"
+        },
+        {
+          "line": 728,
+          "title": "## Prévia de regressões lógicas de dependências no catálogo proposto"
+        },
+        {
+          "line": 761,
+          "title": "## Troca de tipo de bloqueio lógico com a mesma contagem"
+        },
+        {
+          "line": 787,
+          "title": "## Exportação completa dos bloqueios declarados antes da troca"
+        },
+        {
+          "line": 817,
+          "title": "## Regressão de tipo mesmo com menos bloqueios declarados"
+        },
+        {
+          "line": 844,
+          "title": "## Alvos exatos de dependências e conflitos declarados"
+        },
+        {
+          "line": 870,
+          "title": "## Exportação de todas as mudanças de alvos declarados"
+        },
+        {
+          "line": 900,
+          "title": "## Prévia de alteração das exigências declaradas de versão"
+        },
+        {
+          "line": 928,
+          "title": "## Exportação integral de exigências de versão propostas"
+        },
+        {
+          "line": 961,
+          "title": "## Direção declarativa das mudanças de exigências de versão"
+        },
+        {
+          "line": 987,
+          "title": "## IDs de dependências reaproveitados entre jogos: impedir comparação de versões enganosa"
+        },
+        {
+          "line": 1013,
+          "title": "## Resumo compacto do pré-voo de substituição"
+        }
+      ]
+    },
+    {
+      "file": "ECOSYSTEM-VISION.md",
+      "stages": [
+        "A01",
+        "A02",
+        "A04",
+        "A05",
+        "A06",
+        "A07",
+        "A12"
+      ],
+      "blobSha": "eaed7e6e137bd671c6a557dec11de99f9857a4c9",
+      "headings": [
+        {
+          "line": 1,
+          "title": "# OMSI Manager | Visão do ecossistema inteligente"
+        },
+        {
+          "line": 7,
+          "title": "## Princípio do produto"
+        },
+        {
+          "line": 13,
+          "title": "## Experiência-alvo"
+        },
+        {
+          "line": 28,
+          "title": "## Leitura espalhada: módulos especializados trabalhando juntos"
+        },
+        {
+          "line": 36,
+          "title": "## Núcleo de conhecimento: distribuição do resultado para todos os setores"
+        },
+        {
+          "line": 44,
+          "title": "## Arquitetura prevista (módulos separados)"
+        },
+        {
+          "line": 60,
+          "title": "## Pipeline mínimo de segurança de compatibilidade"
+        },
+        {
+          "line": 73,
+          "title": "## Fluxo visual da biblioteca planejada"
+        },
+        {
+          "line": 79,
+          "title": "## Ordem de execução"
+        },
+        {
+          "line": 88,
+          "title": "## Critérios globais de qualidade"
+        },
+        {
+          "line": 97,
+          "title": "### Estado da implementação"
+        }
+      ]
+    },
+    {
+      "file": "DISTRIBUTED-MOD-READER.md",
+      "stages": [
+        "A02",
+        "A03",
+        "A04",
+        "A06",
+        "A07",
+        "A12"
+      ],
+      "blobSha": "89455b53edaaa58ec3f5c02fffd78da1bbebd246",
+      "headings": [
+        {
+          "line": 1,
+          "title": "# Leitura espalhada: analisador e instalador com módulos cooperativos"
+        },
+        {
+          "line": 8,
+          "title": "## Conceito exigido"
+        },
+        {
+          "line": 12,
+          "title": "### Pipeline proposto"
+        },
+        {
+          "line": 34,
+          "title": "## Responsabilidades especializadas"
+        },
+        {
+          "line": 51,
+          "title": "## Identificação conjunta, não votação cega"
+        },
+        {
+          "line": 66,
+          "title": "## Analisador, instalador e desinstalador espelhados"
+        },
+        {
+          "line": 75,
+          "title": "## Interface com poucos comandos e muita inteligência"
+        },
+        {
+          "line": 83,
+          "title": "## Testes e garantias antes da execução real"
+        },
+        {
+          "line": 92,
+          "title": "## Distribuição do resultado aos demais setores"
+        },
+        {
+          "line": 100,
+          "title": "## Ordem para não perder a etapa atual"
+        }
+      ]
+    },
+    {
+      "file": "SHARED-ANALYSIS-ECOSYSTEM.md",
+      "stages": [
+        "A03",
+        "A04",
+        "A05",
+        "A06",
+        "A07",
+        "A08",
+        "A09",
+        "A10",
+        "A12"
+      ],
+      "blobSha": "e4479abe5e45459fbd31aae335b2007b6f05156d",
+      "headings": [
+        {
+          "line": 1,
+          "title": "# OMSI Manager | Núcleo de conhecimento compartilhado entre setores"
+        },
+        {
+          "line": 7,
+          "title": "## 1. Regra principal: uma análise, vários setores"
+        },
+        {
+          "line": 46,
+          "title": "## 2. Contratos entre módulos e setores"
+        },
+        {
+          "line": 48,
+          "title": "### 2.1. Retrato imutável do pacote: `AnalysisSnapshot`"
+        },
+        {
+          "line": 63,
+          "title": "### 2.2. Projeções por setor"
+        },
+        {
+          "line": 78,
+          "title": "## 3. Oficina de skins: aproveitar a mesma leitura"
+        },
+        {
+          "line": 91,
+          "title": "## 4. Oficina de áudio: aproveitar a mesma leitura"
+        },
+        {
+          "line": 104,
+          "title": "## 5. Mudanças na Oficina voltam ao núcleo: ciclo bidirecional"
+        },
+        {
+          "line": 116,
+          "title": "### Exemplo de contrato (ilustrativo, não API ativa)"
+        },
+        {
+          "line": 135,
+          "title": "## 6. Requisitos de segurança e UX"
+        },
+        {
+          "line": 147,
+          "title": "## 7. Ordem do trabalho preservada"
+        }
+      ]
+    },
+    {
+      "file": "NEGRESCO-TOOLS-DELIVERY-PLAN.md",
+      "stages": [
+        "A00",
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A05",
+        "A06",
+        "A07",
+        "A08",
+        "A09",
+        "A10",
+        "A11",
+        "A12",
+        "A13",
+        "A14"
+      ],
+      "blobSha": "86fc7d398e9af0e9f8f76e343d53f4d3af4d0c9b",
+      "headings": [
+        {
+          "line": 1,
+          "title": "# Negresco Tools — Plano mestre de entrega"
+        },
+        {
+          "line": 18,
+          "title": "## F1: checklist de trabalho"
+        },
+        {
+          "line": 30,
+          "title": "## Gates que não podem ser dispensados"
+        },
+        {
+          "line": 34,
+          "title": "## Regra de acompanhamento"
+        },
+        {
+          "line": 38,
+          "title": "## Revisão de execução aprovada — 30/11/2026"
+        },
+        {
+          "line": 41,
+          "title": "## Ordered recovery — 2026-12-02"
+        }
+      ]
+    },
+    {
+      "file": "NEGRESCO-TOOLS-DELIVERY-STRATEGY.md",
+      "stages": [
+        "A05",
+        "A06",
+        "A07",
+        "A08",
+        "A09",
+        "A10",
+        "A13"
+      ],
+      "blobSha": "0a80b3bcb6ec47243363e722ab8a47c614f28929",
+      "headings": [
+        {
+          "line": 1,
+          "title": "# Negresco Tools — estratégia de entregas integradas (D1)"
+        },
+        {
+          "line": 3,
+          "title": "## Frentes e prioridade indicativa"
+        },
+        {
+          "line": 9,
+          "title": "## D1: Biblioteca → Diagnóstico compartilhado"
+        },
+        {
+          "line": 11,
+          "title": "## Próximas entregas maiores"
+        },
+        {
+          "line": 14,
+          "title": "## D2 — first controlled dependency slice"
+        },
+        {
+          "line": 17,
+          "title": "## D2 — content-derived identity and provenance"
+        },
+        {
+          "line": 20,
+          "title": "## D2 — shared SCS definition corpus"
+        },
+        {
+          "line": 23,
+          "title": "## D3 — review-only planning slice"
+        },
+        {
+          "line": 26,
+          "title": "## D3 — fixed in-memory workspace rehearsal"
+        },
+        {
+          "line": 29,
+          "title": "## D4 — static resource inspection"
+        },
+        {
+          "line": 32,
+          "title": "## D4 — bounded BMP24 texture transformation"
+        },
+        {
+          "line": 35,
+          "title": "## D4 — PCM16 amplitude processing"
+        },
+        {
+          "line": 38,
+          "title": "## Sound Studio Pro — approved expansion (SS01–SS10)"
+        },
+        {
+          "line": 41,
+          "title": "## SS02 — interactive numerical effects rack"
+        },
+        {
+          "line": 44,
+          "title": "## SS03 — spectral analysis and PCM parity correction"
+        },
+        {
+          "line": 47,
+          "title": "## SS04 — first restoration laboratory"
+        },
+        {
+          "line": 50,
+          "title": "## SS05 — bounded multitrack mixer and SS04 corpus correction"
+        },
+        {
+          "line": 53,
+          "title": "## SS06 — periodic loop crossfade and band-limited speed change"
+        },
+        {
+          "line": 56,
+          "title": "## SS06.2 — independent time/pitch experimental processing"
+        },
+        {
+          "line": 59,
+          "title": "## SS07.1 — synthetic engine parameter rendering"
+        },
+        {
+          "line": 62,
+          "title": "## SS07.2 — vehicle events and illustrative listener perspective"
+        },
+        {
+          "line": 65,
+          "title": "## SS07.3 — bounded radial spatial propagation and reflections"
+        }
+      ]
+    },
+    {
+      "file": "SOUND-STUDIO-REAL-AUDIO-ROADMAP.md",
+      "stages": [
+        "A08",
+        "A09",
+        "A11",
+        "A13"
+      ],
+      "blobSha": "131995b6947c256e6e54b6762cb563ace7a51bfa",
+      "headings": [
+        {
+          "line": 1,
+          "title": "# Real Audio R01 — owner-approved strategy transition"
+        },
+        {
+          "line": 7,
+          "title": "## R02 — whole-file gain and browser derivative export"
+        },
+        {
+          "line": 11,
+          "title": "## R03.1 — waveform and transport"
+        },
+        {
+          "line": 15,
+          "title": "## R03.2 — non-destructive range edits"
+        },
+        {
+          "line": 19,
+          "title": "## R03.3 — full-file effects rack"
+        },
+        {
+          "line": 23,
+          "title": "## R03.4 — selected WAV spectral inspection"
+        },
+        {
+          "line": 27,
+          "title": "## R03.5 — real multitrack mixer"
+        },
+        {
+          "line": 31,
+          "title": "## R03.6 — cumulative edit history"
+        },
+        {
+          "line": 35,
+          "title": "## R03.7 — dedicated professional workspace"
+        },
+        {
+          "line": 39,
+          "title": "## R04.1 — explicitly selected real OMSI CFG"
+        },
+        {
+          "line": 43,
+          "title": "## R04.2 — selected-folder WAV dependency inspection"
+        },
+        {
+          "line": 47,
+          "title": "## R04.3 — real loop RPM preview"
+        },
+        {
+          "line": 51,
+          "title": "## R04.4 — numeric configuration draft editor"
+        },
+        {
+          "line": 55,
+          "title": "## R04.5 — manual vehicle event bench"
+        },
+        {
+          "line": 59,
+          "title": "## R04.6 — controlled CFG copy export and recovery verification"
+        },
+        {
+          "line": 63,
+          "title": "## R05.1 — operational audit, first hardening pass"
+        },
+        {
+          "line": 67,
+          "title": "## R05.2 — reproducible performance qualification, first measurement pass"
+        },
+        {
+          "line": 71,
+          "title": "## R05.3A — isolated native WAV publication laboratory"
+        },
+        {
+          "line": 75,
+          "title": "## R05.3B — descriptor-relative Linux publication and namespace substitution tests"
+        },
+        {
+          "line": 79,
+          "title": "## R05.3B.2 — Windows native handle laboratory and route contract repair"
+        },
+        {
+          "line": 83,
+          "title": "## R05.3C — in-memory secure IPC admission rehearsal"
+        },
+        {
+          "line": 87,
+          "title": "## R05.3D — native save-dialog consent controller and manual Electron lab"
+        },
+        {
+          "line": 91,
+          "title": "## R05.3E — isolated native CFG backup/candidate pair"
+        },
+        {
+          "line": 95,
+          "title": "## R05.3F — integrated standalone real-WAV export; production qualification remains blocked"
+        },
+        {
+          "line": 99,
+          "title": "## R05.4A — real selected vehicle WAV inventory"
+        },
+        {
+          "line": 103,
+          "title": "## R05.4B — measured audio quality and compatibility hints"
+        },
+        {
+          "line": 107,
+          "title": "## R05.4C — vehicle sound evidence and sampled spectrum"
+        },
+        {
+          "line": 111,
+          "title": "## R05.4D — selected WAV loop search and circular overlap"
+        },
+        {
+          "line": 115,
+          "title": "## R05.4D.2 — measured RPM transition diagnostic and optional monitor balance"
+        },
+        {
+          "line": 119,
+          "title": "## R05.4D.3 — complementary RPM curve candidate designer"
+        },
+        {
+          "line": 123,
+          "title": "## R05.4E.1 — local spectral noise restoration"
+        },
+        {
+          "line": 127,
+          "title": "## R05.4E.2 — conservative local impulse and rail repair"
+        },
+        {
+          "line": 131,
+          "title": "## R05.4E.3 — sampled spectral peak suggestions and adaptive EQ"
+        },
+        {
+          "line": 135,
+          "title": "## R05.4E.4 — linked RMS/peak normalization"
+        },
+        {
+          "line": 139,
+          "title": "## R05.4E.5 — selected real PCM time/pitch"
+        },
+        {
+          "line": 143,
+          "title": "## R05.4E.6 — sequential batch WAV processing"
+        },
+        {
+          "line": 147,
+          "title": "## R05.5A — openOMSI explicit runtime discovery"
+        },
+        {
+          "line": 151,
+          "title": "## R05.5B — explicit vehicle audio dependency map"
+        },
+        {
+          "line": 155,
+          "title": "## R05.5C — imported runtime observation correlation (offline)"
+        },
+        {
+          "line": 161,
+          "title": "## R05.5D.1 — read-only live openOMSI telemetry v2"
+        },
+        {
+          "line": 165,
+          "title": "## R05.5D.2 — advanced opt-in Lua telemetry bridge"
+        },
+        {
+          "line": 169,
+          "title": "## R05.5D.3 — standalone local live telemetry dashboard"
+        },
+        {
+          "line": 173,
+          "title": "## R05.5E.1 — live declared layer parameter model"
+        },
+        {
+          "line": 177,
+          "title": "## R05.5E.2A — selected WAV evidence import and manual timeline alignment"
+        },
+        {
+          "line": 181,
+          "title": "## R05.5F — Adaptive UX & Guided Workflow (owner-approved, planned)"
+        },
+        {
+          "line": 185,
+          "title": "## R05.5E.2B — explicit Linux output-monitor acquisition"
+        },
+        {
+          "line": 189,
+          "title": "## R05.5E.2C — coordinated capture and telemetry arrival-clock correlation"
+        },
+        {
+          "line": 193,
+          "title": "## R05.5E.2D.1 — Windows WASAPI native backend and build gate"
+        },
+        {
+          "line": 197,
+          "title": "## R05.5E.2D.2 — named Windows endpoints and qualification protocol"
+        },
+        {
+          "line": 201,
+          "title": "## R05.5E.3A — descriptive comparison of captured mixed output and declared parameters"
+        },
+        {
+          "line": 205,
+          "title": "## R05.5E.3B — deterministic Audio Diagnostics Center"
+        },
+        {
+          "line": 209,
+          "title": "## R05.5E.3C — local Visual Comparison Workspace"
+        },
+        {
+          "line": 213,
+          "title": "## R05.5E.4A — finite controlled A/B loop audition"
+        },
+        {
+          "line": 217,
+          "title": "## R05.5E.4B — bounded multilayer A/B loop mix"
+        },
+        {
+          "line": 221,
+          "title": "## R05.5F.1 — adaptive experience selector and shared mounted workspace"
+        },
+        {
+          "line": 225,
+          "title": "## R05.5F.2 — simplified task launcher and guided navigation"
+        },
+        {
+          "line": 229,
+          "title": "## R05.5F.3 — local contextual assistant"
+        },
+        {
+          "line": 233,
+          "title": "## R05.5F.4 — progressive disclosure and scoped responsive layout"
+        },
+        {
+          "line": 237,
+          "title": "## R05.5F.5A — cross-profile integration gate and screenshots"
+        },
+        {
+          "line": 241,
+          "title": "## R05.5F.5B — visual evidence review and card refinement"
+        },
+        {
+          "line": 245,
+          "title": "## R05.6A — production preflight and cooperative audio evidence"
+        },
+        {
+          "line": 249,
+          "title": "## R05.6B — reproducible comparison performance lab"
+        },
+        {
+          "line": 253,
+          "title": "## R05.6B.1 — FFT coefficient and scratch reuse"
+        },
+        {
+          "line": 257,
+          "title": "## R05.6B.2 — performance results and repeated-metadata admission"
+        },
+        {
+          "line": 261,
+          "title": "## R05.6C.1 — reference-tone qualification tools"
+        },
+        {
+          "line": 265,
+          "title": "## R05.6C.2 — coordinated Windows stream and professional multi-game scope"
+        },
+        {
+          "line": 269,
+          "title": "## AI07.01 — capability discovery foundation (parallel track)"
+        },
+        {
+          "line": 273,
+          "title": "## AI07.02 — comparison evidence revision"
+        },
+        {
+          "line": 277,
+          "title": "## AI07.03A — bounded local phrase routing"
+        },
+        {
+          "line": 281,
+          "title": "## AI07.03B — bounded model gateway"
+        },
+        {
+          "line": 285,
+          "title": "## AI07.03C — operator-only local model adapter"
+        },
+        {
+          "line": 289,
+          "title": "## AI07.03C.1 — resource observation and pending actual model gate"
+        },
+        {
+          "line": 293,
+          "title": "## AI07.04A — first supervised real DSP plans"
+        },
+        {
+          "line": 297,
+          "title": "## AI07.04B — explicit A/B and reversible copies"
+        },
+        {
+          "line": 301,
+          "title": "## AI07.04C — parameterized engineering"
+        },
+        {
+          "line": 305,
+          "title": "## AI07.04D — three real alternatives"
+        },
+        {
+          "line": 309,
+          "title": "## AI07.04E — objective decision review"
+        },
+        {
+          "line": 313,
+          "title": "## AI07.05A — explicit local project memory"
+        },
+        {
+          "line": 317,
+          "title": "## AI07.05B — scoped retrieval and backup"
+        },
+        {
+          "line": 321,
+          "title": "## AI07.05C — descriptive preference profile"
+        },
+        {
+          "line": 325,
+          "title": "## AI07.05D — knowledge governance"
+        },
+        {
+          "line": 329,
+          "title": "## AI07.06A — experiment orchestrator"
+        },
+        {
+          "line": 333,
+          "title": "## AI07.06B — repeatability verification"
+        },
+        {
+          "line": 337,
+          "title": "## AI07.06C — adaptive hypothesis rounds"
+        },
+        {
+          "line": 341,
+          "title": "## AI07.06D — investigation audit"
+        },
+        {
+          "line": 345,
+          "title": "## AI07.07A — specialist contracts"
+        },
+        {
+          "line": 349,
+          "title": "## AI07.07B — specialist orchestration"
+        },
+        {
+          "line": 353,
+          "title": "## AI07.07C — collective claim review"
+        },
+        {
+          "line": 358,
+          "title": "## AI07.07D — local generative collective laboratory"
+        },
+        {
+          "line": 363,
+          "title": "## AI07.07E — real provider qualification pilot"
+        },
+        {
+          "line": 368,
+          "title": "## AI07.07E.1 — qualification report consistency audit"
+        }
+      ]
+    },
+    {
+      "file": "SOUND-STUDIO-PROFESSIONAL-MULTIGAME.md",
+      "stages": [
+        "A08",
+        "A09",
+        "A11",
+        "A13"
+      ],
+      "blobSha": "9c476c20cc082b34f5cf6b5d9b52fe44f247313f",
+      "headings": [
+        {
+          "line": 1,
+          "title": "# Negresco Sound Studio Pro — professional multi-game roadmap"
+        },
+        {
+          "line": 4,
+          "title": "## Architecture"
+        },
+        {
+          "line": 13,
+          "title": "## Delivery order"
+        },
+        {
+          "line": 23,
+          "title": "## Owner-approved intelligence expansion"
+        }
+      ]
+    },
+    {
+      "file": "SOUND-STUDIO-INTELLIGENCE-LEVEL07.md",
+      "stages": [
+        "A11"
+      ],
+      "blobSha": "9a25bd8066f4e3aaf8ac8f845aca2b65b6ae47b7",
+      "headings": [
+        {
+          "line": 1,
+          "title": "# Negresco Audio Intelligence — Level 07 owner-approved target"
+        },
+        {
+          "line": 5,
+          "title": "## Progression"
+        },
+        {
+          "line": 14,
+          "title": "## Architectural invariants"
+        },
+        {
+          "line": 22,
+          "title": "## Current implementation"
+        },
+        {
+          "line": 25,
+          "title": "## AI07.02 — selected comparison evidence and revision identity"
+        },
+        {
+          "line": 29,
+          "title": "## AI07.03A — local Portuguese conversation entrypoint"
+        },
+        {
+          "line": 33,
+          "title": "## AI07.03B — transport-free model classification gateway"
+        },
+        {
+          "line": 37,
+          "title": "## AI07.03C — local inference adapter and evaluation CLI"
+        },
+        {
+          "line": 41,
+          "title": "## AI07.03C.1 — resource observation lab"
+        },
+        {
+          "line": 45,
+          "title": "## AI07.04A — measured non-destructive engineering proposals"
+        },
+        {
+          "line": 49,
+          "title": "## AI07.04B — bounded A/B audition and whole-copy transactions"
+        },
+        {
+          "line": 53,
+          "title": "## AI07.04C — parameterized supervised engineering"
+        },
+        {
+          "line": 57,
+          "title": "## AI07.04D — bounded multiple-candidate optimization"
+        },
+        {
+          "line": 61,
+          "title": "## AI07.04E — objective review and evidence-bound decisions"
+        },
+        {
+          "line": 65,
+          "title": "## AI07.05A — explicit project-scoped decision memory"
+        },
+        {
+          "line": 69,
+          "title": "## AI07.05B — scoped retrieval, explicit recall and JSON backup"
+        },
+        {
+          "line": 73,
+          "title": "## AI07.05C — descriptive adaptive project profile"
+        },
+        {
+          "line": 77,
+          "title": "## AI07.05D — knowledge governance and scoped inventory"
+        },
+        {
+          "line": 81,
+          "title": "## AI07.06A — bounded deterministic experiment orchestration"
+        },
+        {
+          "line": 85,
+          "title": "## AI07.06B — exact-source repeatability verification"
+        },
+        {
+          "line": 89,
+          "title": "## AI07.06C — bounded adaptive hypothesis rounds"
+        },
+        {
+          "line": 93,
+          "title": "## AI07.06D — complete adaptive investigation audit"
+        },
+        {
+          "line": 97,
+          "title": "## AI07.07A — specialist registry and communication boundaries"
+        },
+        {
+          "line": 101,
+          "title": "## AI07.07B — bounded advisory orchestration"
+        },
+        {
+          "line": 105,
+          "title": "## AI07.07C — structured collective claim review"
+        },
+        {
+          "line": 110,
+          "title": "## AI07.07D — local generative collective laboratory"
+        },
+        {
+          "line": 115,
+          "title": "## AI07.07E — real provider qualification pilot"
+        },
+        {
+          "line": 120,
+          "title": "## AI07.07E.1 — qualification report consistency audit"
+        }
+      ]
+    },
+    {
+      "file": "SOUND-STUDIO-ADAPTIVE-UX.md",
+      "stages": [
+        "A08",
+        "A09",
+        "A11"
+      ],
+      "blobSha": "d08604bd6efa3dd4f6a1efdfa0201502226a1e71",
+      "headings": [
+        {
+          "line": 1,
+          "title": "# R05.5F — Adaptive UX & Guided Workflow"
+        },
+        {
+          "line": 4,
+          "title": "## Product principle"
+        },
+        {
+          "line": 7,
+          "title": "## Three modes"
+        },
+        {
+          "line": 13,
+          "title": "## Contextual intelligent assistant"
+        },
+        {
+          "line": 16,
+          "title": "## Work packages"
+        },
+        {
+          "line": 23,
+          "title": "## Acceptance gates"
+        }
+      ]
+    },
+    {
+      "file": "SOUND-STUDIO-PRODUCTION-QUALIFICATION.md",
+      "stages": [
+        "A02",
+        "A08",
+        "A13"
+      ],
+      "blobSha": "31cf4c712f4c38d691b2630e410af889119398a6",
+      "headings": [
+        {
+          "line": 1,
+          "title": "# R05.6 — Sound Studio production qualification register"
+        },
+        {
+          "line": 18,
+          "title": "## Sequence"
+        },
+        {
+          "line": 26,
+          "title": "## R05.6B initial benchmark implementation"
+        },
+        {
+          "line": 30,
+          "title": "## R05.6B.1 — isolated FFT microbenchmark and scratch reuse"
+        },
+        {
+          "line": 34,
+          "title": "## R05.6B.2 — measured comparison results and metadata admission"
+        },
+        {
+          "line": 43,
+          "title": "## R05.6C.1 — physical capture qualification preparation"
+        },
+        {
+          "line": 47,
+          "title": "## R05.6C.2 — Windows streamed coordinated capture"
+        },
+        {
+          "line": 51,
+          "title": "## AI07.01 independent intelligence track"
+        }
+      ]
+    },
+    {
+      "file": "SOUND-STUDIO-PHYSICAL-QUALIFICATION.md",
+      "stages": [
+        "A08"
+      ],
+      "blobSha": "0c0646d0a194efa75622a51303ba55ad55ddf265",
+      "headings": [
+        {
+          "line": 1,
+          "title": "# R05.6C.1 — Physical capture qualification runbook"
+        },
+        {
+          "line": 6,
+          "title": "## 1. Generate reference WAV (no playback)"
+        },
+        {
+          "line": 13,
+          "title": "## 2. Linux (CachyOS/PipeWire with PulseAudio compatibility)"
+        },
+        {
+          "line": 22,
+          "title": "## 3. Windows"
+        },
+        {
+          "line": 32,
+          "title": "## 4. What the offline checker proves"
+        },
+        {
+          "line": 35,
+          "title": "## 5. Negative cases (manual)"
+        },
+        {
+          "line": 38,
+          "title": "## 6. Simulator (Linux coordinated session — separate gate)"
+        },
+        {
+          "line": 48,
+          "title": "## 7. Windows coordinated session (R05.6C.2, not physically tested)"
+        }
+      ]
+    },
+    {
+      "file": "PHASE2-DEFAULT-BRANCH-PROTECTION-ROLLOUT.md",
+      "stages": [
+        "A00",
+        "A14"
+      ],
+      "blobSha": "4d5e82a3a8d12b9e25f7f952e2b37410ab4b2dc0",
+      "headings": [
+        {
+          "line": 1,
+          "title": "# OMSI Manager | Fase 2 / M23 — Plano seguro de proteção da branch principal"
+        },
+        {
+          "line": 6,
+          "title": "## Evidência real observada"
+        },
+        {
+          "line": 21,
+          "title": "## Plano em seis fases (todas manuais até decisão do responsável)"
+        },
+        {
+          "line": 61,
+          "title": "## M23: contrato técnico"
+        },
+        {
+          "line": 91,
+          "title": "## Limites de segurança"
+        }
+      ]
+    }
+  ]
+}
