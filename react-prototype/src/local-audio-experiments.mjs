@@ -58,3 +58,53 @@ export async function runAudioExperiment(source,request,{signal,isCurrent=()=>tr
   return Object.freeze({schemaVersion:1,state:stopReason,spec,inputSha256,specSha256,results:Object.freeze([]),elapsedMs:performance.now()-start,approvalGranted:false,sourceModified:false,perceptualQualityVerified:false,hardResourceLimitsEnforced:false});
  }finally{session?.cancel();}
 }
+
+// AI07.06B — replay same specification against exact selected bytes.
+// Repeatability in this engine is not an independent implementation or physical validation.
+export const EXPERIMENT_REPORT_MAX_BYTES=64*1024;
+const hashString=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+const finite=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
+function metricSnapshot(m,limit){
+ exact(m,['peak','rms','railSamples','warnings']);
+ if(!finite(m.peak,0,1)||!finite(m.rms,0,m.peak+1e-12)||!Number.isSafeInteger(m.railSamples)||m.railSamples<0||m.railSamples>limit||!Array.isArray(m.warnings)||m.warnings.length>32||!m.warnings.every(w=>typeof w==='string'&&w.length<=256))fail();
+ return {peak:m.peak,rms:m.rms,railSamples:m.railSamples,warnings:[...m.warnings]};
+}
+export function parseAudioExperimentReport(raw,source){
+ if(typeof raw!=='string'||raw.length>EXPERIMENT_REPORT_MAX_BYTES||new TextEncoder().encode(raw).byteLength>EXPERIMENT_REPORT_MAX_BYTES)fail();
+ let report;try{report=JSON.parse(raw);}catch{fail();}
+ exact(report,['schemaVersion','state','spec','inputSha256','specSha256','results','elapsedMs','approvalGranted','sourceModified','perceptualQualityVerified','hardResourceLimitsEnforced']);
+ if(report.schemaVersion!==1||report.state!=='complete'||!hashString(report.inputSha256)||!hashString(report.specSha256)||!finite(report.elapsedMs,0,Number.MAX_SAFE_INTEGER)||report.approvalGranted!==false||report.sourceModified!==false||report.perceptualQualityVerified!==false||report.hardResourceLimitsEnforced!==false)fail();
+ const s=exact(report.spec,['schemaVersion','algorithm','frames','channels','rate','trials','maxRackVisits','maxElapsedMs','estimatedRackVisits']);
+ const spec=defineAudioExperiment(source,{trials:s.trials,maxRackVisits:s.maxRackVisits,maxElapsedMs:s.maxElapsedMs});
+ for(const key of ['schemaVersion','algorithm','frames','channels','rate','estimatedRackVisits'])if(s[key]!==spec[key])fail();
+ if(!Array.isArray(report.results)||report.results.length!==spec.trials.length)fail();
+ const results=report.results.map((r,i)=>{
+  exact(r,['trial','goal','parameters','outputSha256','before','after','delta','ceilingDb']);
+  const trial=spec.trials[i],parameters=engineeringSettings(r.goal,spec.rate,r.parameters);
+  if(r.trial!==i+1||r.goal!==trial.goal||JSON.stringify(parameters)!==JSON.stringify(trial.parameters)||!hashString(r.outputSha256)||r.ceilingDb!==(r.goal==='peak-headroom'?parameters.targetDb:-1))fail();
+  const before=metricSnapshot(r.before,spec.frames*spec.channels),after=metricSnapshot(r.after,spec.frames*spec.channels);
+  exact(r.delta,['peakDb','rmsDb','railSamples','perceptualImprovementVerified']);
+  const delta=(a,b)=>a>0&&b>0?20*Math.log10(b/a):null;
+  if(r.delta.peakDb!==delta(before.peak,after.peak)||r.delta.rmsDb!==delta(before.rms,after.rms)||r.delta.railSamples!==after.railSamples-before.railSamples||r.delta.perceptualImprovementVerified!==false)fail();
+  return {trial:i+1,goal:r.goal,parameters,outputSha256:r.outputSha256,before,after,delta:{peakDb:r.delta.peakDb,rmsDb:r.delta.rmsDb,railSamples:r.delta.railSamples,perceptualImprovementVerified:false},ceilingDb:r.ceilingDb};
+ });
+ function freeze(v){if(v&&typeof v==='object'){for(const x of Object.values(v))freeze(x);Object.freeze(v);}return v;}
+ return freeze({schemaVersion:1,state:'complete',spec,inputSha256:report.inputSha256,specSha256:report.specSha256,results,elapsedMs:report.elapsedMs,approvalGranted:false,sourceModified:false,perceptualQualityVerified:false,hardResourceLimitsEnforced:false});
+}
+export async function replayAudioExperiment(source,raw,{signal,isCurrent=()=>true}={}){
+ if(typeof isCurrent!=='function'||signal?.aborted||!isCurrent())throw Error('AUDIO_EXPERIMENT_CANCELLED');
+ const reference=parseAudioExperimentReport(raw,source);
+ const inputHash=await sha(source),specHash=await sha(new TextEncoder().encode(JSON.stringify({inputSha256:reference.inputSha256,spec:reference.spec})));
+ if(signal?.aborted||!isCurrent())throw Error('AUDIO_EXPERIMENT_CANCELLED');
+ if(inputHash!==reference.inputSha256||specHash!==reference.specSha256)fail();
+ const replay=await runAudioExperiment(source,{trials:reference.spec.trials,maxRackVisits:reference.spec.maxRackVisits,maxElapsedMs:reference.spec.maxElapsedMs},{signal,isCurrent});
+ if(replay.state!=='complete')return Object.freeze({state:replay.state,rows:Object.freeze([]),matchedCount:0,referenceOriginAuthenticated:false,independentImplementationVerified:false,physicalListeningVerified:false,approvalGranted:false});
+ // Reject source mutation during the transition from reference validation to replay.
+ if(replay.inputSha256!==reference.inputSha256||replay.specSha256!==reference.specSha256)fail();
+ const rows=Object.freeze(reference.results.map((r,i)=>{
+  const actual=replay.results[i],outputHashMatches=r.outputSha256===actual.outputSha256,measurementsMatch=JSON.stringify(r.before)===JSON.stringify(actual.before)&&JSON.stringify(r.after)===JSON.stringify(actual.after)&&JSON.stringify(r.delta)===JSON.stringify(actual.delta);
+  return Object.freeze({trial:r.trial,goal:r.goal,expectedSha256:r.outputSha256,actualSha256:actual.outputSha256,outputHashMatches,measurementsMatch,matched:outputHashMatches&&measurementsMatch});
+ }));
+ const matchedCount=rows.filter(r=>r.matched).length;
+ return Object.freeze({state:matchedCount===rows.length?'reproduced':'diverged',rows,matchedCount,referenceOriginAuthenticated:false,independentImplementationVerified:false,physicalListeningVerified:false,approvalGranted:false});
+}

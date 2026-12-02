@@ -329,3 +329,7 @@ C Core 613/613 Linux, 612/613 Windows; adaptive browser 15/15 both. Optional inv
 ## AI07.06A — experiment orchestrator
 
 D Core 617/617 Linux, 616/617 Windows; Linux browser 16/16, Windows pending at audit. Versioned bounded trial specifications, sequential real DSP, source/spec hashes, 6-trial/24-million rack visit budget and cooperative elapsed deadline; metadata only, no approval, cancellation and source change discard incomplete results. Four Core and one browser contract pending. Next AI07.06B replay and comparison. No total resource limit or model autonomy claim.
+
+## AI07.06B — repeatability verification
+
+A Core 621/621 Linux, 620/621 Windows; adaptive browser 17/17 both. Strict complete-report JSON parsing, source/spec hash checks, fresh same-engine replay and separate output-hash/measurement comparison. Four Core and one browser contract pending. No independent implementation or physical qualification. Next AI07.06C bounded hypothesis rounds.

@@ -11,3 +11,9 @@ export const EXPERIMENT_MAX_MS:number;
 export function experimentTrials(suite:ExperimentSuite,rate:number):readonly ExperimentTrial[];
 export function defineAudioExperiment(bytes:ArrayBuffer,request:ExperimentRequest):ExperimentSpec;
 export function runAudioExperiment(bytes:ArrayBuffer,request:ExperimentRequest,options?:{signal?:AbortSignal;isCurrent?:()=>boolean}):Promise<ExperimentReport>;
+
+export const EXPERIMENT_REPORT_MAX_BYTES:number;
+export type ExperimentReplayRow=Readonly<{trial:number;goal:EngineeringGoal;expectedSha256:string;actualSha256:string;outputHashMatches:boolean;measurementsMatch:boolean;matched:boolean}>;
+export type ExperimentReplay=Readonly<{state:'reproduced'|'diverged'|'cancelled'|'elapsed-budget'|'source-changed';rows:readonly ExperimentReplayRow[];matchedCount:number;referenceOriginAuthenticated:false;independentImplementationVerified:false;physicalListeningVerified:false;approvalGranted:false}>;
+export function parseAudioExperimentReport(raw:string,source:ArrayBuffer):ExperimentReport;
+export function replayAudioExperiment(source:ArrayBuffer,raw:string,options?:{signal?:AbortSignal;isCurrent?:()=>boolean}):Promise<ExperimentReplay>;
