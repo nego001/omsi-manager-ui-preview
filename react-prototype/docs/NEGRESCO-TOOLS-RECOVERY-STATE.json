@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A00",
   "activeTask": "A00.1",
-  "nextAction": "A00.1: only remaining external governance evidence is owner read-only settings or equivalent authorized evidence confirming all applicable protection/rulesets/review controls. Current exact-head audit says allEffectiveRuleSourcesVerified:false and exactRequiredCheckContextsVerified:false. Do not promote A00 or change settings. Independent A01 preparation recorded; first A01 implementation after exit is brand/identity and package evidence inventory validation.",
-  "baseline": "bb51531c95cee7dc780dbf273e642a0a511ea4f8",
+  "nextAction": "A00.1 blocked on external governance evidence. Owner to provide read-only Branches and Rulesets settings or equivalent authorized policy evidence; no policy change. Independent F1 brand/identity preparation complete within inspected scope; after A00 exit, A01 validates title-only change and packaging with retained legacy identifiers. Avoid further documentation-only polling commits absent material evidence.",
+  "baseline": "f1d36177a567233c88d61b1d895faf7a925ff914",
   "stageOrder": [
     {
       "id": "A00",
@@ -92,7 +92,8 @@
     "A00.1 observe public main branch protection flag and exact-head check inventory",
     "A00.1 canonical cross-stage requirement register and source heading index; historical sequencing superseded, content retained",
     "A00.1 distinguish observed workflows/checks from configured mandatory policy; public main protection remains off",
-    "A00.1 observe completed general CI and exact-head governance audit; inventory independent F1 identity/lockfile prerequisites without promoting phase"
+    "A00.1 observe completed general CI and exact-head governance audit; inventory independent F1 identity/lockfile prerequisites without promoting phase",
+    "Independent F1 preparation: identify remaining visible legacy title, map protected legacy identity surfaces and verify N09.8 shortcut fixture evidence 11/11; no phase promotion."
   ],
   "blockedTasks": [
     {

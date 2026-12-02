@@ -21,3 +21,19 @@ No complete effective policy claim. Need owner read-only screenshots or equivale
 - Next A01: validate exact current shortcut/package evidence, inventory remaining identity names, produce migration decision and operator acceptance. No implementation or phase advancement here.
 
 A00 exit still blocked on full governance evidence. Preserve ordered recovery and do not manufacture another micro-stage to evade the blocker. No local tests executed for this documentary record.
+
+## Independent identity preparation — 2026-12-02
+Inspected immutable baseline f1d36177a567233c88d61b1d895faf7a925ff914. Compared against bb51531c95cee7dc780dbf273e642a0a511ea4f8: only two documentation files changed. No implementation changes. The N09.8 shortcut test suite in job 143208228728 (run 46806754908) passed 11/11, including explicit install/removal, idempotence, symlink/refusal, legacy-brand and legacy-shell exact ownership. No physical shortcut or packaged Linux GUI qualification; latest run 46883988356 still in progress at observation, Windows portable job 143470171280 succeeded.
+
+| Surface | Current identity | Proposed A01 treatment |
+|---|---|---|
+| react-prototype/index.html:1 | Negresco Tools — Gerenciador de Simuladores | Retain visible name |
+| electron/main.cjs:58 | OMSI Manager · Prévia segura | Correct initial window title to Negresco Tools · Prévia segura; verify effective title and startup; leave security preferences, navigation and IPC untouched |
+| scripts/linux-desktop-integration.cjs:9–10,36–37 | org.omsi_manager.Preview.desktop, X-OMSI-Manager-ReadOnly-Preview=true; Negresco Tools menu labels | Keep exact ID, ownership marker and old byte templates; no automatic migration or deletion |
+| scripts/package-linux.mjs, scripts/package-windows.mjs | OMSI-Manager-Preview executable/package; Linux Auto/shell/helper names | Retain names until dedicated compatible migration with packaging, native identity and rollback evidence |
+| scripts/portable-build-manifest.mjs:4,13 | OMSI-Manager-Preview-build.json, OMSI Manager Preview, schemaVersion 1 | Treat as versioned exact schema; no cosmetic string substitution; later versioned migration only with explicit compatibility tests |
+| electron/preload.cjs:9; electron/main.cjs:95 | omsiPreview, preview:inspect-game | Keep bridge and IPC names/capability boundary |
+| package.json/package-lock.json | omsi-manager-nine-screens, 0.1.0, Electron 45.5.0 | Retain dependency identity/lockfile; no package rename just for appearance |
+| native-launcher/omsi-manager-auto.c; main.cjs startup | OMSI_MANAGER_* environment/protocol markers and fixed ELF basename | Preserve native contracts and refusal codes; not display strings |
+
+Proposed low-risk first A01 implementation after A00 exit: change only BrowserWindow initial title; regression test startup and existing renderer title, preserve both security and compatibility. Full identity migration, signed naming, physical menu validation and matching portable archives remain separate acceptance obligations. Do not claim initial title is what a user necessarily sees after document load. Governance still blocked: public branch protection off, inherited-inclusive ruleset query empty; detailed effective policy not certified. No further product or documentation changes solely to poll CI. No local tests run and no owner settings altered.
