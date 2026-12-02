@@ -148,3 +148,39 @@ export function openProjectMemory(storage,scope){
   }
  });
 }
+
+// AI07.05D — explicit metadata inventory independent of an open audio file.
+// Snapshot comparison detects changed stores, not an atomic cross-tab lock.
+export const PROJECT_MEMORY_CHANGED_EVENT='negresco-project-memory-changed';
+export function createProjectMemoryReview(storage){
+ const snapshot=storage.getItem(PROJECT_MEMORY_KEY);
+ const projects=readStore({getItem:()=>snapshot});
+ const scopes=Object.freeze(projects.map(p=>{
+  const scope=projectMemoryScope(p.name,p.inputSha256),records=Object.freeze([...p.records]);
+  return Object.freeze({scope,records,profile:summarizeProjectMemory(records,scope)});
+ }));
+ const current=()=>{if(storage.getItem(PROJECT_MEMORY_KEY)!==snapshot)throw Error('PROJECT_MEMORY_STALE');};
+ function locate(scope){
+  exact(scope,['name','inputSha256']);const target=projectMemoryScope(scope.name,scope.inputSha256);
+  const p=projects.find(p=>same(p,target));if(!p)fail();return p;
+ }
+ return Object.freeze({
+  scopes,
+  recordCount:scopes.reduce((n,p)=>n+p.records.length,0),
+  storedBytes:snapshot===null?0:new TextEncoder().encode(snapshot).byteLength,
+  origin:'untrusted-local-history',
+  remove(scope,id,{approved=false}={}){
+   if(approved!==true||!uuid(id))fail();current();
+   const p=locate(scope);if(!p.records.some(r=>r.id===id))fail();
+   const next=projects.map(x=>x===p?{...x,records:x.records.filter(r=>r.id!==id)}:x).filter(x=>x.records.length);
+   writeStore(storage,next);
+  },
+  clearScope(scope,{approved=false}={}){
+   if(approved!==true)fail();current();const p=locate(scope);
+   writeStore(storage,projects.filter(x=>x!==p));
+  },
+  clearAll({approved=false}={}){
+   if(approved!==true)fail();current();writeStore(storage,[]);
+  }
+ });
+}

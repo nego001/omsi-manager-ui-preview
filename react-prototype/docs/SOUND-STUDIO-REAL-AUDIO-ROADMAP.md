@@ -321,3 +321,7 @@ A Core 605/605 Linux, 604/605 Windows, browser succeeded both. Goal filter, expl
 ## AI07.05C — descriptive preference profile
 
 B Core 609/609 Linux, 608/609 Windows; browser 14/14 both. Explicit historical profile counts repeated settings, distinct hashes, declared reasons, divergence and inconsistencies; no inferred quality or learning weights. Deletion clears cached backup; external storage events close cached memory view. Four Core and one browser test pending. Next AI07.05D lifecycle review, then AI07.06.
+
+## AI07.05D — knowledge governance
+
+C Core 613/613 Linux, 612/613 Windows; adaptive browser 15/15 both. Optional inventory without active WAV, scoped records and inconsistency review, explicitly confirmed record/scope/all deletion with snapshot freshness guard, cached-view invalidation. Four Core and one browser contract pending. No recovery overwrite of malformed storage or atomic cross-tab guarantee. Next AI07.06A supervised experiment orchestration.
