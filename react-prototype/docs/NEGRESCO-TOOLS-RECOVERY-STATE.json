@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "ownerApprovedOrder": true,
+  "activeStage": "A00",
+  "activeTask": "A00.1",
+  "nextAction": "Reconcile PR base SHA observations with exact branch refs; then inspect ancestry, unique changes, required checks and review status. No merge.",
+  "baseline": "5f5fee01c9486e0c0d6a42dafe42313e0d6739a4",
+  "stageOrder": [
+    {
+      "id": "A00",
+      "title": "Auditoria e consolidação",
+      "status": "active"
+    },
+    {
+      "id": "A01",
+      "title": "Finalização F1",
+      "status": "pending"
+    },
+    {
+      "id": "A02",
+      "title": "Segurança nativa",
+      "status": "pending"
+    },
+    {
+      "id": "A03",
+      "title": "Negresco Core",
+      "status": "pending"
+    },
+    {
+      "id": "A04",
+      "title": "Intelligent Reader",
+      "status": "pending"
+    },
+    {
+      "id": "A05",
+      "title": "Biblioteca inteligente",
+      "status": "pending"
+    },
+    {
+      "id": "A06",
+      "title": "Diagnóstico avançado",
+      "status": "pending"
+    },
+    {
+      "id": "A07",
+      "title": "Gestão transacional",
+      "status": "pending"
+    },
+    {
+      "id": "A08",
+      "title": "Sound Studio R05.6",
+      "status": "pending"
+    },
+    {
+      "id": "A09",
+      "title": "Sound Studio R06",
+      "status": "pending"
+    },
+    {
+      "id": "A10",
+      "title": "Demais Studios",
+      "status": "pending"
+    },
+    {
+      "id": "A11",
+      "title": "Inteligência artificial",
+      "status": "pending"
+    },
+    {
+      "id": "A12",
+      "title": "Ecossistema integrado",
+      "status": "pending"
+    },
+    {
+      "id": "A13",
+      "title": "Otimização final",
+      "status": "pending"
+    },
+    {
+      "id": "A14",
+      "title": "Distribuição",
+      "status": "pending"
+    }
+  ],
+  "completedTasks": [
+    "A00 initial master audit",
+    "A00.1 open PR topology inventory"
+  ],
+  "blockedTasks": [],
+  "rules": [
+    "Do not skip or reorder stages without explicit owner approval.",
+    "Independent prerequisite work during external blockers must be recorded; it does not close or advance the active stage.",
+    "Observe existing CI without opening new feature stages.",
+    "Never weaken security, merge, release or delete branches without separate authorization."
+  ]
+}
