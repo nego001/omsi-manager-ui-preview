@@ -341,3 +341,7 @@ B Core 625/625 Linux, 624/625 Windows; Linux browser 18/18, Windows pending. Two
 ## AI07.06D — investigation audit
 
 C Linux Core 629/629, Windows/browser pending at audit. Complete adaptive path replay, strict metadata and identity validation, divergence detection, explicit temporary evidence review. Four Core and one browser contract pending. No persistent promotion, model autonomy, independent implementation or audio approval. Next AI07.07A specialist contracts and orchestration.
+
+## AI07.07A — specialist contracts
+
+D Core 633/633 Linux, 632/633 Windows; Linux browser 20/20, Windows pending at audit. Nine read-only specialist contracts, scoped readiness and evidence references, explicit local brief and one-shot typed suggestion review. No model execution or authorization. Four Core and one browser contract pending. Next AI07.07B deterministic task graph and shared evidence coordination.
