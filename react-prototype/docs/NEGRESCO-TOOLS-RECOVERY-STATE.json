@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A00",
   "activeTask": "A00.1",
-  "nextAction": "A00.1: classify remaining 166-chain ancestry and unique changes in batches; obtain required-check/branch protection evidence through authorized owner because connector returns 403. Review pending general CI. Do not merge or start A01 until A00 exit criteria.",
-  "baseline": "86db86878e1c1fdcf5395cc5b8f80e8f1b61181d",
+  "nextAction": "A00.1: reconcile canonical requirements and current CI/review policy; obtain authorized read-only Settings evidence for branch protection/rulesets (detailed API blocked); review general React validation when jobs exist. Classify actual required vs candidate checks; do not start A01 or merge before A00 exit criteria.",
+  "baseline": "e7e378ef1e155e3a843392be8dcbfc207d3c487a",
   "stageOrder": [
     {
       "id": "A00",
@@ -86,12 +86,15 @@
     "A00 initial master audit",
     "A00.1 open PR topology inventory",
     "A00.1 reconcile three divergent base refs and verify equivalent corrected content at exact tip",
-    "A00.1 observe exact-tip CI and PR #171 review status"
+    "A00.1 observe exact-tip CI and PR #171 review status",
+    "A00.1 classify all 169 inventoried PR heads against immutable baseline; 165 PRs ancestral, 3 equivalent corrections, 1 unique docs-only CI probe excluded",
+    "A00.1 read 21 commit-list pages and reconcile main distance 2019",
+    "A00.1 observe public main branch protection flag and exact-head check inventory"
   ],
   "blockedTasks": [
     {
       "id": "A00.1-policy",
-      "reason": "GET main branch protection returned 403 Resource not accessible by integration; obtain read-only owner evidence, no protection changes."
+      "reason": "Public main branch metadata reports protected:false and classic required checks enforcement off, contexts empty; detailed protection endpoint 403 and branch rules endpoint unsupported. Obtain owner read-only screenshots or authorized independent evidence for current rulesets/review policy; no settings changes."
     },
     {
       "id": "A02-AppContainer",
