@@ -2,6 +2,7 @@
 // No model tool calls, filesystem, network or permission changes.
 import {inspectLocalPcmWav} from './local-pcm-wav.mjs';
 import {analyzeLocalAudioQuality} from './local-audio-quality.mjs';
+import {copyLocalChannel} from './local-waveform.mjs';
 import {renderLocalWavRackAsync} from './local-wav-rack.mjs';
 export const MAX_ENGINEERING_WAV_BYTES=8*1024*1024;
 export const ENGINEERING_GOALS=Object.freeze([
@@ -38,12 +39,21 @@ export function createAudioEngineeringSession(source){
    pending={plan,output};
    return plan;
   },
+  async preview(id,side,{isCurrent=()=>true}={}){
+   const saved=pending,token=generation;
+   if(!saved||id!==saved.plan.id||!['original','candidate'].includes(side)||typeof isCurrent!=='function'||!isCurrent())refuse();
+   const snapshot=source.slice(0);
+   if(await sha(snapshot)!==saved.plan.inputSha256||token!==generation||pending!==saved||!isCurrent())refuse();
+   const bytes=side==='original'?snapshot:saved.output.bytes,m=inspectLocalPcmWav(bytes),frames=Math.min(m.frames,m.rate*3);
+   const channels=Array.from({length:m.channels},(_,c)=>{const a=new Float32Array(frames);copyLocalChannel(bytes,c,0,frames,a);return a;});
+   return {side,rate:m.rate,frames,channels,monitorGain:.25};
+  },
   async approve(id,{isCurrent=()=>true}={}){
    const saved=pending,token=++generation;pending=null;
    if(!saved||id!==saved.plan.id||typeof isCurrent!=='function'||!isCurrent())refuse();
    const digest=await sha(source);
    if(token!==generation||!isCurrent()||digest!==saved.plan.inputSha256)refuse();
-   // Output was never exposed before approval; the caller may now install a separate copy.
+   // Preview exposes independent bounded sample arrays only; the complete copy requires approval.
    return saved.output;
   }
  });

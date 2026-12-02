@@ -293,3 +293,7 @@ C Core 576/576 Linux, 575/576 Windows (AppContainer). Add standalone wrapper and
 ## AI07.04A — first supervised real DSP plans
 
 Resource lab Core 581/581 Linux, 580/581 Windows (AppContainer). Two explicit goals, selected original PCM WAV <=8 MiB, private snapshot and measured peak/RMS/rails, input/output hashes, cancellable existing rack processing, one-shot approval into separate existing whole derivative. UI numeric preview only before approval; existing audition/export restrictions retained. Four Core and one browser test, CI pending. No model control, physical listening or persistent transaction yet. Next AI07.04B A/B audition and history; AI07.03C actual inference and R05.6/R06 gates open.
+
+## AI07.04B — explicit A/B and reversible copies
+
+Linux A Core 585/585; Windows pending at audit start. Three-second source-aligned original/candidate preview with equal monitor gain via shared audio lifecycle, approval remains separate. Parent whole-copy transaction history up to four states/32 MiB, manual reset and branching undo/redo. Four Core and one browser contract; CI pending. No physical listening qualification or persistent history. Next AI07.04C parameterized engineering goals and evidence-based evaluation; actual inference, hardware and release gates stay open.

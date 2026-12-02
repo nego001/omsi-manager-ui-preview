@@ -21,6 +21,8 @@ import LocalOmsiProject from './LocalOmsiProject';
 import LocalAudioComparison from './LocalAudioComparison';
 import LocalSoundAssistant from './LocalSoundAssistant';
 import LocalAudioEngineering from './LocalAudioEngineering';
+import {createWholeCopyHistory,appendWholeCopy,moveWholeCopy} from './local-whole-copy-history.mjs';
+import type {EngineeringPreview} from './local-audio-engineering.mjs';
 import SoundDisclosure from './SoundDisclosure';
 import {soundDisclosureOpen,setSoundDisclosure,type SoundDisclosure as DisclosureGroup} from './local-sound-disclosure.mjs';
 import './sound-adaptive.css';
@@ -56,7 +58,9 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
  const [editFirst,setEditFirst]=useState(0),[editEnd,setEditEnd]=useState(1);
  const editWave=useMemo(()=>edit?localWaveform(edit.bytes,0,edit.info.frames,256):null,[edit]);
  const [result,setResult]=useState<ReturnType<typeof processDspBlocks>|null>(null);
- const [whole,setWhole]=useState<LocalWavRender|null>(null),[exportNote,setExportNote]=useState('');
+ const [copyHistory,setCopyHistory]=useState(()=>createWholeCopyHistory()),[exportNote,setExportNote]=useState('');
+ const whole=copyHistory.entries[copyHistory.index].render;
+ function setWhole(render:LocalWavRender|null){setCopyHistory(createWholeCopyHistory(render));}
  const desktop=Boolean(window.omsiPreview)||/Electron\//i.test(navigator.userAgent);
  const epoch=useRef(0),audio=useRef<AudioContext|null>(null),node=useRef<AudioBufferSourceNode|null>(null),playEpoch=useRef(0),monitor=useRef<GainNode|null>(null);
  const mixStop=useRef<()=>void>(()=>{}),omsiStop=useRef<()=>void>(()=>{}),loopStop=useRef<()=>void>(()=>{}),restorationStop=useRef<()=>void>(()=>{}),repairStop=useRef<()=>void>(()=>{}),adaptiveEqStop=useRef<()=>void>(()=>{}),normalizationStop=useRef<()=>void>(()=>{}),timePitchStop=useRef<()=>void>(()=>{}),batchStop=useRef<()=>void>(()=>{});
@@ -109,6 +113,19 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
    n.start();setPlaying(mode==='original'?'Original':mode==='segment'?'Processado':mode==='edit'?'Edição independente':'Cópia integral');
   }catch{if(token===playEpoch.current){stop();setError('Reprodução local indisponível.');}}
  }
+ async function listenEngineering(load:()=>Promise<EngineeringPreview>){
+  stop();setError('');const token=playEpoch.current;
+  try{
+   const ctx=audio.current??new AudioContext();audio.current=ctx;
+   await ctx.resume();if(token!==playEpoch.current)return;
+   const clip=await load();if(token!==playEpoch.current)return;
+   const buffer=ctx.createBuffer(clip.channels.length,clip.frames,clip.rate);
+   for(let c=0;c<clip.channels.length;c++)buffer.getChannelData(c).set(clip.channels[c]);
+   const n=ctx.createBufferSource(),level=ctx.createGain();level.gain.value=clip.monitorGain;n.buffer=buffer;n.connect(level);level.connect(ctx.destination);node.current=n;monitor.current=level;
+   n.onended=()=>{n.disconnect();level.disconnect();if(node.current===n){node.current=null;monitor.current=null;setPlaying('');}};
+   n.start();setPlaying(clip.side==='original'?'Proposta A/B — original':'Proposta A/B — candidata');
+  }catch{if(token===playEpoch.current){stop();setError('Audição A/B indisponível ou proposta desatualizada.');}}
+ }
  function invalidateRack(){stop();setResult(null);setWhole(null);setExportNote('');}
  function renderWhole(){stop();setWhole(null);setExportNote('');setError('');try{if(!source)return;setWhole(renderLocalWavRack(source.bytes,chain,ceiling));}catch{setError('Não foi possível processar o WAV completo.');}}
  function downloadWhole(){if(!whole||!source||desktop)return;let url:string|undefined;try{url=URL.createObjectURL(new Blob([whole.bytes],{type:'audio/wav'}));const link=document.createElement('a');link.href=url;link.download=localWavDerivativeName(source.name);document.body.appendChild(link);try{link.click();}finally{link.remove();}const release=url;window.setTimeout(()=>URL.revokeObjectURL(release),10000);setExportNote('Download solicitado ao navegador. Verifique o destino antes de utilizar o arquivo.');}catch{if(url)URL.revokeObjectURL(url);setError('Não foi possível solicitar o download.');}}
@@ -124,7 +141,7 @@ export default function LocalSoundWorkspace({active=true,dedicated=false}:{activ
   {dedicated&&<><div className="sound-workspace-summary" aria-label="Resumo da sessão sonora"><div><small>Arquivo ativo</small><strong>{source?.name??'Nenhum WAV aberto'}</strong></div><div><small>Histórico</small><strong>{history?.index??0} operações</strong></div><div><small>Cópia integral</small><strong>{whole?'Preparada':'Não gerada'}</strong></div><div><small>Ambiente</small><strong>{desktop?'Desktop · exportação bloqueada':'Navegador · exportação disponível'}</strong></div></div><fieldset className="sound-profile-selector" aria-label="Modo de experiência Sound Studio"><legend>Como você prefere trabalhar?</legend><div className="sound-profile-grid">{([{id:'simple',name:'Simplificado',description:'Comece com as tarefas essenciais.'},{id:'professional',name:'Profissional',description:'Editor, mixagem e efeitos completos.'},{id:'engineering',name:'Engenharia',description:'Configuração, diagnóstico e análise técnica.'}] as const).map(item=><label key={item.id} className="sound-profile-option" data-selected={profile===item.id}><input type="radio" name="negresco-sound-profile" value={item.id} checked={profile===item.id} onChange={()=>selectProfile(item.id)}/><span><strong>{item.name}</strong><br/><small>{item.description}</small></span></label>)}</div><p>Os modos usam os mesmos arquivos e ferramentas. Não alteram permissões nem salvam o projeto em disco.</p>{preferenceNote&&<p role="status">{preferenceNote}</p>}</fieldset><nav className="sound-workspace-nav" aria-label="Ferramentas Sound Studio">{soundRoutes(profile).map(item=><button key={item.id} type="button" className="btn secondary" aria-pressed={mode===item.id} onClick={()=>changeMode(item.id)}>{item.label}</button>)}</nav><p>A sessão permanece em memória durante a navegação. Ao sair da área sonora, a reprodução é interrompida. Fechar ou recarregar o aplicativo descarta a sessão.</p></>}
   {dedicated&&<h2 ref={taskHeading} tabIndex={-1} className="sound-route-heading">{mode==='home'?'Escolha uma tarefa':soundRoutes(profile).find(r=>r.id===mode)?.label??'Ferramentas'}</h2>}
   {dedicated&&<LocalSoundAssistant context={{route:mode,guide:profile==='simple'?guide:null,desktop,wavLoaded:Boolean(source),comparison:mode==='comparison'?assistantComparison:null}}/>}
-  {dedicated&&active&&editorVisible&&source&&<LocalAudioEngineering key={epoch.current} bytes={source.bytes} onApprove={render=>{stop();setWhole(render);setExportNote('');setError('');}}/>}
+  {dedicated&&active&&editorVisible&&source&&<LocalAudioEngineering key={epoch.current} bytes={source.bytes} onApprove={(render,goal)=>{stop();setCopyHistory(old=>appendWholeCopy(old,render,goal));setExportNote('');setError('');}} onAudition={load=>void listenEngineering(load)} onStop={stop} history={copyHistory} onMove={direction=>{stop();setCopyHistory(old=>moveWholeCopy(old,direction));setExportNote('');setError('');}}/>}
   {dedicated&&profile==='simple'&&mode==='home'&&<SoundTaskLauncher onStart={openTask}/>}
   {dedicated&&profile==='simple'&&mode!=='home'&&guide&&<SoundTaskGuide state={guide} onMove={moveGuide} onBack={()=>changeMode('home')}/>}
   <div hidden={dedicated&&mode!=='all'&&mode!=='comparison'} style={dedicated&&mode!=='all'&&mode!=='comparison'?{display:'none'}:undefined}><details ref={comparisonDetails}><summary>Diagnóstico e comparação sonora</summary><LocalAudioComparison onReportChange={setAssistantComparison}/></details></div>
