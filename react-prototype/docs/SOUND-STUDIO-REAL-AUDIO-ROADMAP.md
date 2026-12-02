@@ -337,3 +337,7 @@ A Core 621/621 Linux, 620/621 Windows; adaptive browser 17/17 both. Strict compl
 ## AI07.06C — adaptive hypothesis rounds
 
 B Core 625/625 Linux, 624/625 Windows; Linux browser 18/18, Windows pending. Two bounded rounds, three initial and at most two novel refinements around a unique metric leader, exact-source reports, cumulative budgets, explicit stop reasons and no automatic approval. Four Core and one browser contract pending. Next AI07.06D verified investigation audit. No generative autonomy or perceptual quality claim.
+
+## AI07.06D — investigation audit
+
+C Linux Core 629/629, Windows/browser pending at audit. Complete adaptive path replay, strict metadata and identity validation, divergence detection, explicit temporary evidence review. Four Core and one browser contract pending. No persistent promotion, model autonomy, independent implementation or audio approval. Next AI07.07A specialist contracts and orchestration.
