@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A00",
   "activeTask": "A00.1",
-  "nextAction": "Reconcile PR base SHA observations with exact branch refs; then inspect ancestry, unique changes, required checks and review status. No merge.",
-  "baseline": "5f5fee01c9486e0c0d6a42dafe42313e0d6739a4",
+  "nextAction": "A00.1: classify remaining 166-chain ancestry and unique changes in batches; obtain required-check/branch protection evidence through authorized owner because connector returns 403. Review pending general CI. Do not merge or start A01 until A00 exit criteria.",
+  "baseline": "86db86878e1c1fdcf5395cc5b8f80e8f1b61181d",
   "stageOrder": [
     {
       "id": "A00",
@@ -84,9 +84,24 @@
   ],
   "completedTasks": [
     "A00 initial master audit",
-    "A00.1 open PR topology inventory"
+    "A00.1 open PR topology inventory",
+    "A00.1 reconcile three divergent base refs and verify equivalent corrected content at exact tip",
+    "A00.1 observe exact-tip CI and PR #171 review status"
   ],
-  "blockedTasks": [],
+  "blockedTasks": [
+    {
+      "id": "A00.1-policy",
+      "reason": "GET main branch protection returned 403 Resource not accessible by integration; obtain read-only owner evidence, no protection changes."
+    },
+    {
+      "id": "A02-AppContainer",
+      "reason": "Exact-tip Windows Core/Reader/combined native denial test failed."
+    },
+    {
+      "id": "A11-model",
+      "reason": "Real collective pilot completed 5/10 with 4 contradictions and 1 abstention; gate failed. Preserve report for A11, no new AI work."
+    }
+  ],
   "rules": [
     "Do not skip or reorder stages without explicit owner approval.",
     "Independent prerequisite work during external blockers must be recorded; it does not close or advance the active stage.",
