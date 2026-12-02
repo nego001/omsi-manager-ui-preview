@@ -345,3 +345,7 @@ C Linux Core 629/629, Windows/browser pending at audit. Complete adaptive path r
 ## AI07.07A — specialist contracts
 
 D Core 633/633 Linux, 632/633 Windows; Linux browser 20/20, Windows pending at audit. Nine read-only specialist contracts, scoped readiness and evidence references, explicit local brief and one-shot typed suggestion review. No model execution or authorization. Four Core and one browser contract pending. Next AI07.07B deterministic task graph and shared evidence coordination.
+
+## AI07.07B — specialist orchestration
+
+A Linux Core 637/637; Windows/browser pending at audit. Three fixed advisory DAGs, bounded sequential dispatch, scoped reference sharing and dependency blocking, context invalidation. Local readiness review only, no model inference or execution authority. Four Core and one browser contract pending. Next AI07.07C structured claim and conflict review.
