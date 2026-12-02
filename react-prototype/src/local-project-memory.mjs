@@ -50,6 +50,24 @@ function readStore(storage){
  if(new Set(projects.map(p=>JSON.stringify([p.name,p.inputSha256]))).size!==projects.length)fail();
  return projects;
 }
+// Scoped JSON backup: untrusted metadata, never an executable plan.
+export function parseProjectMemoryBackup(raw,scope){
+ const target=projectMemoryScope(scope.name,scope.inputSha256);
+ if(typeof raw!=='string'||raw.length>MAX_MEMORY_BYTES||new TextEncoder().encode(raw).byteLength>MAX_MEMORY_BYTES)fail();
+ let data;try{data=JSON.parse(raw);}catch{fail();}
+ exact(data,['schemaVersion','kind','scope','records']);
+ exact(data.scope,['name','inputSha256']);
+ if(data.schemaVersion!==1||data.kind!=='negresco-project-memory-backup'||!same(projectMemoryScope(data.scope.name,data.scope.inputSha256),target)||!Array.isArray(data.records)||data.records.length>MAX_MEMORY_DECISIONS)fail();
+ const records=data.records.map(r=>validateRecord(r,target));
+ if(new Set(records.map(r=>r.id)).size!==records.length)fail();
+ return Object.freeze(records);
+}
+export function retrieveProjectMemory(records,scope,goal='all'){
+ if(!Array.isArray(records)||records.length>MAX_MEMORY_DECISIONS||!['all','peak-headroom','low-cut','parametric-eq'].includes(goal))fail();
+ const target=projectMemoryScope(scope.name,scope.inputSha256),validated=records.map(r=>validateRecord(r,target));
+ if(new Set(validated.map(r=>r.id)).size!==validated.length)fail();
+ return Object.freeze(validated.filter(r=>goal==='all'||r.goal===goal).reverse());
+}
 function writeStore(storage,projects){
  if(!projects.length){storage.removeItem(PROJECT_MEMORY_KEY);return;}
  const raw=JSON.stringify({schemaVersion:1,projects});
@@ -60,6 +78,29 @@ export function openProjectMemory(storage,scope){
  exact(scope,['name','inputSha256']);const target=projectMemoryScope(scope.name,scope.inputSha256);
  return Object.freeze({
   read(){const p=readStore(storage).find(p=>same(p,target));return Object.freeze([...(p?.records??[])]);},
+  retrieve(goal='all'){const p=readStore(storage).find(p=>same(p,target));return retrieveProjectMemory(p?.records??[],target,goal);},
+  backup(){
+   const p=readStore(storage).find(p=>same(p,target));
+   const raw=JSON.stringify({schemaVersion:1,kind:'negresco-project-memory-backup',scope:target,records:p?.records??[]},null,2);
+   parseProjectMemoryBackup(raw,target);return raw;
+  },
+  mergeBackup(raw,{approved=false}={}){
+   if(approved!==true)fail();
+   const incoming=parseProjectMemoryBackup(raw,target),projects=readStore(storage);
+   let p=projects.find(p=>same(p,target));
+   if(!incoming.length)return Object.freeze([...(p?.records??[])]);
+   if(!p){if(projects.length>=MAX_MEMORY_PROJECTS)fail();p={...target,records:[]};projects.push(p);}
+   const byId=new Map(p.records.map(r=>[r.id,r]));
+   // Canonical comparison independent of input JSON property order.
+   const canonical=r=>JSON.stringify(recordKeys.map(k=>r[k]));
+   for(const r of incoming){
+    const previous=byId.get(r.id);
+    if(previous&&canonical(previous)!==canonical(r))fail();
+    if(!previous)byId.set(r.id,r);
+   }
+   if(byId.size>MAX_MEMORY_DECISIONS)fail();
+   p.records=[...byId.values()];writeStore(storage,projects);return Object.freeze([...p.records]);
+  },
   save(decision,{approved=false}={}){
    if(approved!==true)fail();
    const record=fromDecision(decision,target),projects=readStore(storage);

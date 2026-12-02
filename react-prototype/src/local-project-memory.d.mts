@@ -7,4 +7,7 @@ export const MAX_MEMORY_DECISIONS:number;
 export const MAX_MEMORY_BYTES:number;
 export function projectMemoryScope(name:string,inputSha256:string):ProjectMemoryScope;
 export function identifyMemorySource(bytes:ArrayBuffer):Promise<string>;
-export function openProjectMemory(storage:Pick<Storage,'getItem'|'setItem'|'removeItem'>,scope:ProjectMemoryScope):Readonly<{read():readonly ProjectMemoryRecord[];save(decision:EngineeringDecision,options?:{approved?:boolean}):readonly ProjectMemoryRecord[];remove(id:string,options?:{approved?:boolean}):readonly ProjectMemoryRecord[];clear(options?:{approved?:boolean}):readonly ProjectMemoryRecord[]}>;
+export type ProjectMemoryFilter='all'|EngineeringGoal;
+export function parseProjectMemoryBackup(raw:string,scope:ProjectMemoryScope):readonly ProjectMemoryRecord[];
+export function retrieveProjectMemory(records:readonly ProjectMemoryRecord[],scope:ProjectMemoryScope,goal?:ProjectMemoryFilter):readonly ProjectMemoryRecord[];
+export function openProjectMemory(storage:Pick<Storage,'getItem'|'setItem'|'removeItem'>,scope:ProjectMemoryScope):Readonly<{read():readonly ProjectMemoryRecord[];retrieve(goal?:ProjectMemoryFilter):readonly ProjectMemoryRecord[];backup():string;mergeBackup(raw:string,options?:{approved?:boolean}):readonly ProjectMemoryRecord[];save(decision:EngineeringDecision,options?:{approved?:boolean}):readonly ProjectMemoryRecord[];remove(id:string,options?:{approved?:boolean}):readonly ProjectMemoryRecord[];clear(options?:{approved?:boolean}):readonly ProjectMemoryRecord[]}>;

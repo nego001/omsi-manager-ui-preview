@@ -313,3 +313,7 @@ D Core 597/597 Linux, 596/597 Windows. Add advisory objective criteria, ties/dup
 ## AI07.05A — explicit local project memory
 
 E Linux Core/browser passed; Windows pending at audit. Named project + exact WAV SHA-256 scope, bounded schema-v1 local decision storage, explicit save and scoped deletion, no automatic application, audio, sync or model training. Four Core and one browser contract pending. Local store mutable/untrusted and no multi-tab atomicity. Next AI07.05B memory retrieval/backup; existing gates unchanged.
+
+## AI07.05B — scoped retrieval and backup
+
+A Core 605/605 Linux, 604/605 Windows, browser succeeded both. Goal filter, explicit historical parameter recall into controls only, scoped JSON backup text and validated non-overwriting merge. Four Core and one browser test pending. No auto execution, ranking or proof of authenticity. Next AI07.05C bounded preference summaries and memory lifecycle; prior gates unchanged.
