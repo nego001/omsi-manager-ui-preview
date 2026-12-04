@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "ownerApprovedOrder": true,
   "activeStage": "A01",
-  "activeTask": "A01.2",
-  "nextAction": "A01.2 compatibility: retain existing internal identities and preference keys intentionally; validate seeded legacy same-origin preferences and exact manifest/desktop identity regression in existing suites. No automatic migration, no schema or authorization changes. New CI pending; record actual outcomes before A01.3.",
-  "baseline": "3d383ed8ed72cabf93498a5090adc3035a88a434",
+  "activeTask": "A01.3",
+  "nextAction": "A01.3 active: remediate cross-spawn 7.0.6 dependency advisory through verified upstream patch and controlled npm lock resolution; review actual graph delta and run audit, Linux/Windows clean installs and builds. Existing lock retained until verified correction; no release or security waiver.",
+  "baseline": "f57d3e6a1e90ca8ac50fe774c49b82f715006a22",
   "stageOrder": [
     {
       "id": "A00",
@@ -101,7 +101,9 @@
     "Independent Windows prerequisite: reconcile Dec 4 original AppContainer failure with live staged, pipe, direct Winsock and WFP observations; record isolated operator handoff, no equivalent new diagnostic code.",
     "A00.1 governance inventory completed with owner-provided Branches and Rulesets screenshots on 2026-12-04 corroborating API absence of rules, personal public repository, default main, no CODEOWNERS, no configured required checks and no independent approvals. Audit exit only, not protection rollout or merge approval.",
     "A01.1 implementation: change initial BrowserWindow display title to Negresco Tools · Prévia segura, add loaded native/document title checks to existing smoke scripts; CI pending, task not closed.",
-    "A01.1 completed: 3/3 loaded document/native window title checks observed on revision 3d383ed, 1219 browser tests passed; original Linux strict refusal unchanged. No physical desktop qualification."
+    "A01.1 completed: 3/3 loaded document/native window title checks observed on revision 3d383ed, 1219 browser tests passed; original Linux strict refusal unchanged. No physical desktop qualification.",
+    "A01.2 completed in bounded compatibility scope at f57d3e6: 1221 browser tests, manifest 3/3 both OS, XDG 11/11. No actual cross-profile migration or physical desktop evidence.",
+    "A01.3 evidence: committed lock blob d8610d05a24fec47733f09392816b7efd6fb96cd matches CI handoff Git blob; 145 dependency entries, clean ignore-scripts installs both OS, full npm ci/build passed both. Downloaded audit artifact 15839946236 SHA256 verified; cross-spawn 7.0.6 critical/high advisories, audit exit 1. Dependency remediation pending."
   ],
   "blockedTasks": [
     {
@@ -119,6 +121,10 @@
     {
       "id": "A01-A02-Linux-packaged",
       "reason": "Exact focused run 47262053378/job 144803623939 on aab932a reproduced single-argument title shape across stock-before, packaged, stock-after (3/3 observed) with same app archive, sampled restrictions and metric role controls. Official ZIP/manifest and inherited files 71/71 matched. Original strict smoke failed before comparison. This demonstrates behavior not exclusive to packaging under tested conditions, not proof of original argv, full isolation, independent signature or independent review. Reviewer disposition and strict qualification remain open; no waiver."
+    },
+    {
+      "id": "A01.3-dependency-advisory",
+      "reason": "Exact revision f57d3e6 lock CI run 47333359933/job 145042920548 reported critical:1 total:1, exit 1. Downloaded artifact 15839946236 digest matched 0b8d517ed6fb74679363e487318d463cf2974068e63e72bc25b5af1413ad90dc. cross-spawn 7.0.6 dev transitive via @malept/cross-spawn-promise 2.0.0 (^7.0.1), GHSA-ghv9-86vm-4v8m and GHSA-m6qr-m48x-3xhh. Audit fixAvailable:true is not proof of compatible remediation. Verify trusted patched version and regenerate lock via npm in isolated CI, review minimal graph diff, repeat audit and installs/builds/packaging. No force fix or manual integrity fabrication."
     }
   ],
   "rules": [
