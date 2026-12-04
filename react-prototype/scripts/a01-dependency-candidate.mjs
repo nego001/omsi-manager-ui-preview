@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
-const target=process.env.NEGRESCO_A01_CANDIDATE;
+const target=process.env.RUNNER_TEMP ? join(process.env.RUNNER_TEMP,'negresco-a01-lock') : null;
 assert.ok(process.env.GITHUB_ACTIONS==='true' && process.env.CI==='true');
 assert.ok(target && resolve(target)!==process.cwd());
 const sha=process.env.GITHUB_SHA;

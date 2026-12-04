@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A01",
   "activeTask": "A01.3",
-  "nextAction": "A01.3 controlled candidate proposal: wait for exact push workflow Negresco A01 dependency remediation; review candidate artifact/digests, zero npm audit findings and Linux/Windows clean ignore-scripts installs. Only then integrate generated manifest/lock pair, run existing normal builds and strict packaging gates. Current tracked dependency remains 7.0.6; no release.",
-  "baseline": "24d054fade46bd3d7eeabb6f371f4e83a61d0c6c",
+  "nextAction": "A01.3 first proposal workflow rejected before jobs (47346216167); retry after moving runner temp resolution to execution-time RUNNER_TEMP. Review actual candidate audit and install results before integrating. No tracked dependency changes.",
+  "baseline": "1b3274eae695377c033a0d679721e963e1c4803b",
   "stageOrder": [
     {
       "id": "A00",
