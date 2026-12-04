@@ -31,6 +31,8 @@ async function fixture(){
  return {root,packageDir,env,target};
 }
 test('opt-in only: no shortcut is written before explicit install',async()=>{
+ assert.equal(NAME,'org.omsi_manager.Preview.desktop');
+ assert.equal(MARKER,'X-OMSI-Manager-ReadOnly-Preview=true');
  const f=await fixture();
  await assert.rejects(fs.stat(f.target),{code:'ENOENT'});
  const result=await install(f);
