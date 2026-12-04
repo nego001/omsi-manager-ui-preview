@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A00",
   "activeTask": "A00.1",
-  "nextAction": "A00.1 external governance evidence remains required. Linux comparative observation complete; no repeated equivalent tests or self-approved admission change. Obtain independent reviewer disposition of exact revision aab932a627ad2d5f3309be3250dfea015b30e2c1 and run 47262053378; authorized isolated Windows explicit-denial qualification remains pending. No phase promotion.",
-  "baseline": "aab932a627ad2d5f3309be3250dfea015b30e2c1",
+  "nextAction": "A00.1 owner read-only governance evidence remains required. Linux A/B/A diagnostic complete; independent reviewer disposition pending. Windows repeat diagnostics reconciled; use existing strict fixture and WFP availability CLI in authorized disposable Windows VM with functioning audit controls. Stop repeating same hosted-runner timeouts. No phase promotion.",
+  "baseline": "ecc62d06477956f175224a249bb240efe177fc60",
   "stageOrder": [
     {
       "id": "A00",
@@ -97,7 +97,8 @@
     "Independent native prerequisite: verify exact Electron v45.5.0 upstream source includes historical Linux zygote title fix; reconcile current CI evidence and preserve strict refusal.",
     "Independent native prerequisite: recover original F4.09A.16/A.17 official archive and inherited-runtime byte correspondence logs; reconcile identical ELF digest in Dec 2 CI; avoid repeating completed custody work.",
     "Independent prerequisite implementation: extend existing focused native CI with actual stock/packaged/stock launch comparison using the same verified app archive; results pending.",
-    "Independent native prerequisite: actual stock/packaged/stock experiment completed 3/3 at run 47262053378, all same single-argument renderer title shape; current official archive custody and inherited files reconfirmed. Strict gate still refused."
+    "Independent native prerequisite: actual stock/packaged/stock experiment completed 3/3 at run 47262053378, all same single-argument renderer title shape; current official archive custody and inherited files reconfirmed. Strict gate still refused.",
+    "Independent Windows prerequisite: reconcile Dec 4 original AppContainer failure with live staged, pipe, direct Winsock and WFP observations; record isolated operator handoff, no equivalent new diagnostic code."
   ],
   "blockedTasks": [
     {
@@ -106,7 +107,7 @@
     },
     {
       "id": "A02-AppContainer",
-      "reason": "Exact-tip Windows Core/Reader/combined native denial test failed."
+      "reason": "Dec 4 Core Windows 656/657: strict fixture exit 3 with restricted-exit-83:0:audit-no-events:controls-passed; 83 is Socket.Select timeout, not WSAEACCES 10013. Exact push diagnostics run 47262053396/job 144803623572 passed 359/359 contracts but real connect timed out after preconnect, listener unreached, controls passed; WFP zero events and positive audit controls unmatched. Need authorized independent disposable Windows host and original gate intact. No policy changes or timeout acceptance."
     },
     {
       "id": "A11-model",
