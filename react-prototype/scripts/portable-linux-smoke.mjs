@@ -6,6 +6,7 @@ import {constants} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,dirname} from 'node:path';
 import {_electron as electron} from 'playwright';
+import {verifyDesktopTitle} from './verify-desktop-title.mjs';
 import {verifyBuildManifest} from './portable-build-manifest.mjs';
 import {verifyPackagedCSPRuntime} from './verify-packaged-csp-runtime.mjs';
 import {verifyHomeLayout} from './desktop-layout-contract.mjs';
@@ -155,6 +156,7 @@ try{
  const window=await application.firstWindow();
  await window.getByRole('heading',{name:'Seu universo de simulação, organizado.'})
   .waitFor({timeout:30000});
+  await verifyDesktopTitle(application, window);
  await verifyPackagedCSPRuntime(window);
  // Inspect the OS renderer process selected by Electron's trusted main process,
  // not a title match or a synthetic setting. Read /proc only, no policy edits.

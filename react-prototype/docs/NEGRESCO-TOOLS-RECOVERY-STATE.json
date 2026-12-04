@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A01",
   "activeTask": "A01.1",
-  "nextAction": "A01.1 active: correct only initial BrowserWindow display title from OMSI Manager to Negresco Tools and validate effective window/document title; preserve legacy identifiers, lockfile, security preferences, navigation and IPC. Continue F1 packaging and desktop qualification in order. No security waiver or merge/release authorization.",
-  "baseline": "0d76461f168a4cb9b85abe96ea7fdee37b0595e9",
+  "nextAction": "A01.1 title-only implementation published; verify actual loaded BrowserWindow/document title markers in existing desktop smoke and Linux/Windows packaged smoke. Initial constructor title changed by exact one-line source edit; no claim of pre-load window observation. Existing strict sandbox and packaging gates unchanged. After evidence, proceed with remaining F1 compatibility, package and physical desktop qualification.",
+  "baseline": "bafc84c80e31f4e63c6eb401d6bc8bf56bbf7f71",
   "stageOrder": [
     {
       "id": "A00",
@@ -99,7 +99,8 @@
     "Independent prerequisite implementation: extend existing focused native CI with actual stock/packaged/stock launch comparison using the same verified app archive; results pending.",
     "Independent native prerequisite: actual stock/packaged/stock experiment completed 3/3 at run 47262053378, all same single-argument renderer title shape; current official archive custody and inherited files reconfirmed. Strict gate still refused.",
     "Independent Windows prerequisite: reconcile Dec 4 original AppContainer failure with live staged, pipe, direct Winsock and WFP observations; record isolated operator handoff, no equivalent new diagnostic code.",
-    "A00.1 governance inventory completed with owner-provided Branches and Rulesets screenshots on 2026-12-04 corroborating API absence of rules, personal public repository, default main, no CODEOWNERS, no configured required checks and no independent approvals. Audit exit only, not protection rollout or merge approval."
+    "A00.1 governance inventory completed with owner-provided Branches and Rulesets screenshots on 2026-12-04 corroborating API absence of rules, personal public repository, default main, no CODEOWNERS, no configured required checks and no independent approvals. Audit exit only, not protection rollout or merge approval.",
+    "A01.1 implementation: change initial BrowserWindow display title to Negresco Tools · Prévia segura, add loaded native/document title checks to existing smoke scripts; CI pending, task not closed."
   ],
   "blockedTasks": [
     {
