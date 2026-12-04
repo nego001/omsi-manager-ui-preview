@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
   "ownerApprovedOrder": true,
-  "activeStage": "A00",
-  "activeTask": "A00.1",
-  "nextAction": "A00.1 owner read-only governance evidence remains required. Linux A/B/A diagnostic complete; independent reviewer disposition pending. Windows repeat diagnostics reconciled; use existing strict fixture and WFP availability CLI in authorized disposable Windows VM with functioning audit controls. Stop repeating same hosted-runner timeouts. No phase promotion.",
-  "baseline": "ecc62d06477956f175224a249bb240efe177fc60",
+  "activeStage": "A01",
+  "activeTask": "A01.1",
+  "nextAction": "A01.1 active: correct only initial BrowserWindow display title from OMSI Manager to Negresco Tools and validate effective window/document title; preserve legacy identifiers, lockfile, security preferences, navigation and IPC. Continue F1 packaging and desktop qualification in order. No security waiver or merge/release authorization.",
+  "baseline": "0d76461f168a4cb9b85abe96ea7fdee37b0595e9",
   "stageOrder": [
     {
       "id": "A00",
       "title": "Auditoria e consolidação",
-      "status": "active"
+      "status": "completed"
     },
     {
       "id": "A01",
       "title": "Finalização F1",
-      "status": "pending"
+      "status": "active"
     },
     {
       "id": "A02",
@@ -98,12 +98,13 @@
     "Independent native prerequisite: recover original F4.09A.16/A.17 official archive and inherited-runtime byte correspondence logs; reconcile identical ELF digest in Dec 2 CI; avoid repeating completed custody work.",
     "Independent prerequisite implementation: extend existing focused native CI with actual stock/packaged/stock launch comparison using the same verified app archive; results pending.",
     "Independent native prerequisite: actual stock/packaged/stock experiment completed 3/3 at run 47262053378, all same single-argument renderer title shape; current official archive custody and inherited files reconfirmed. Strict gate still refused.",
-    "Independent Windows prerequisite: reconcile Dec 4 original AppContainer failure with live staged, pipe, direct Winsock and WFP observations; record isolated operator handoff, no equivalent new diagnostic code."
+    "Independent Windows prerequisite: reconcile Dec 4 original AppContainer failure with live staged, pipe, direct Winsock and WFP observations; record isolated operator handoff, no equivalent new diagnostic code.",
+    "A00.1 governance inventory completed with owner-provided Branches and Rulesets screenshots on 2026-12-04 corroborating API absence of rules, personal public repository, default main, no CODEOWNERS, no configured required checks and no independent approvals. Audit exit only, not protection rollout or merge approval."
   ],
   "blockedTasks": [
     {
-      "id": "A00.1-policy",
-      "reason": "Direct repository rulesets and includes_parents=true both returned []; public main protection off. Exact-head CI governance audit reports zero active rules, no CODEOWNERS, no independent approval; allEffectiveRuleSourcesVerified:false, classicProtectionDetailsVerified:false, exactRequiredCheckContextsVerified:false; detailed protection API 403. Owner read-only Settings evidence remains necessary for complete A00 policy verification."
+      "id": "governance-rollout-before-merge-release",
+      "reason": "A00 inventory complete: no classic protection or rulesets shown in owner screenshots; main protected:false; inherited-inclusive rulesets empty; personal repository. No CODEOWNERS or default-branch candidate workflow, independent reviews zero. Actual protection rollout remains pending independent reviewer, verified check contexts and native gates per M23; no merge, release, settings changes or waiver authorized. CI connector cannot independently certify all effective policy sources."
     },
     {
       "id": "A02-AppContainer",
