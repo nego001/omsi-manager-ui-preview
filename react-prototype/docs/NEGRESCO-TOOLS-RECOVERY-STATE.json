@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A00",
   "activeTask": "A00.1",
-  "nextAction": "A00.1 external governance evidence still required; do not promote stage or alter policy. Independent native prerequisite source comparison recorded; no security gate waived. Next native qualification requires independent upstream binary custody and strict launch-path comparison with original gate intact; no new diagnostic wrappers without demonstrated defect.",
-  "baseline": "7976ba12668ec460dc63bdf1aa19958afc3fbbb6",
+  "nextAction": "A00.1 remains blocked on owner read-only governance evidence. Native preparation: historical official archive custody recovered and matched to later reported ELF digest, not independent signature/full current package proof. No duplicate custody workflow or synthetic wrapper. Next meaningful native work is independent reviewer disposition and authorized isolated stock-versus-packaged strict launch comparison; Windows explicit denial evidence remains separate. No phase promotion.",
+  "baseline": "71f42fdaf9439e2642dac192b262f81076040f3d",
   "stageOrder": [
     {
       "id": "A00",
@@ -94,7 +94,8 @@
     "A00.1 distinguish observed workflows/checks from configured mandatory policy; public main protection remains off",
     "A00.1 observe completed general CI and exact-head governance audit; inventory independent F1 identity/lockfile prerequisites without promoting phase",
     "Independent F1 preparation: identify remaining visible legacy title, map protected legacy identity surfaces and verify N09.8 shortcut fixture evidence 11/11; no phase promotion.",
-    "Independent native prerequisite: verify exact Electron v45.5.0 upstream source includes historical Linux zygote title fix; reconcile current CI evidence and preserve strict refusal."
+    "Independent native prerequisite: verify exact Electron v45.5.0 upstream source includes historical Linux zygote title fix; reconcile current CI evidence and preserve strict refusal.",
+    "Independent native prerequisite: recover original F4.09A.16/A.17 official archive and inherited-runtime byte correspondence logs; reconcile identical ELF digest in Dec 2 CI; avoid repeating completed custody work."
   ],
   "blockedTasks": [
     {
@@ -111,7 +112,7 @@
     },
     {
       "id": "A01-A02-Linux-packaged",
-      "reason": "General workflow 46806754908 build failed PACKAGED_RENDERER_KERNEL_EVIDENCE_NOT_VERIFIED: single-argument proc command line, diagnostic Seccomp filter and NoNewPrivs enabled, identity/sandbox uncertified. Native Ubuntu24 and ELF dependent jobs skipped; no waiver. Exact-head run 46884868637/job 143477906430 repeats refusal with 8/8 complementary criteria, 12/12 sampled threads restricted and three metric controls refused. Upstream Electron v45.5.0 tag source includes #50509 original argv fix; observed discrepancy remains unexplained. Verify official archive custody and real launch path independently before any admission change."
+      "reason": "Linux strict renderer gate refuses single-argument cmdline. Historical focused runs 46330752029 and 46331917456 verified official archive and checksum manifest bytes, packaged ELF and 71/71 inherited runtime files; identical ELF digest and size observed in Dec 2 job 143477906430. Existing upstream Chromium review documents flattened process title mechanism; no actual causal attribution or independent attestation. Stock-versus-packaged strict launch comparison and independent reviewer disposition remain open. No waiver."
     }
   ],
   "rules": [
