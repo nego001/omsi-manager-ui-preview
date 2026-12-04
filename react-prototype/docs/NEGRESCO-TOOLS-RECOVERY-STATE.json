@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A01",
   "activeTask": "A01.3",
-  "nextAction": "A01.3 active: remediate cross-spawn 7.0.6 dependency advisory through verified upstream patch and controlled npm lock resolution; review actual graph delta and run audit, Linux/Windows clean installs and builds. Existing lock retained until verified correction; no release or security waiver.",
-  "baseline": "f57d3e6a1e90ca8ac50fe774c49b82f715006a22",
+  "nextAction": "A01.3 controlled candidate proposal: wait for exact push workflow Negresco A01 dependency remediation; review candidate artifact/digests, zero npm audit findings and Linux/Windows clean ignore-scripts installs. Only then integrate generated manifest/lock pair, run existing normal builds and strict packaging gates. Current tracked dependency remains 7.0.6; no release.",
+  "baseline": "24d054fade46bd3d7eeabb6f371f4e83a61d0c6c",
   "stageOrder": [
     {
       "id": "A00",
@@ -103,7 +103,8 @@
     "A01.1 implementation: change initial BrowserWindow display title to Negresco Tools · Prévia segura, add loaded native/document title checks to existing smoke scripts; CI pending, task not closed.",
     "A01.1 completed: 3/3 loaded document/native window title checks observed on revision 3d383ed, 1219 browser tests passed; original Linux strict refusal unchanged. No physical desktop qualification.",
     "A01.2 completed in bounded compatibility scope at f57d3e6: 1221 browser tests, manifest 3/3 both OS, XDG 11/11. No actual cross-profile migration or physical desktop evidence.",
-    "A01.3 evidence: committed lock blob d8610d05a24fec47733f09392816b7efd6fb96cd matches CI handoff Git blob; 145 dependency entries, clean ignore-scripts installs both OS, full npm ci/build passed both. Downloaded audit artifact 15839946236 SHA256 verified; cross-spawn 7.0.6 critical/high advisories, audit exit 1. Dependency remediation pending."
+    "A01.3 evidence: committed lock blob d8610d05a24fec47733f09392816b7efd6fb96cd matches CI handoff Git blob; 145 dependency entries, clean ignore-scripts installs both OS, full npm ci/build passed both. Downloaded audit artifact 15839946236 SHA256 verified; cross-spawn 7.0.6 critical/high advisories, audit exit 1. Dependency remediation pending.",
+    "A01.3 upstream research: official cross-spawn 7.1.2 release Nov 29, 2026, same runtime dependency ranges and Node engine as 7.0.6; includes 7.1.0 fixes, 7.1.1 follow-up and 7.1.2 compatibility fix. Isolated exact override proposal workflow implemented; no tracked manifest/lock changes yet."
   ],
   "blockedTasks": [
     {

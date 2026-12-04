@@ -1,0 +1,85 @@
+name: Negresco A01 dependency remediation
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - '.github/workflows/negresco-a01-dependency-remediation.yml'
+      - 'react-prototype/scripts/a01-dependency-candidate.mjs'
+permissions:
+  contents: read
+jobs:
+  propose:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    env:
+      NEGRESCO_A01_CANDIDATE: ${{ runner.temp }}/negresco-a01-lock
+    defaults:
+      run:
+        working-directory: react-prototype
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare isolated exact override
+        run: node scripts/a01-dependency-candidate.mjs prepare
+      - name: Resolve only the candidate dependency without lifecycle scripts
+        working-directory: ${{ runner.temp }}/negresco-a01-lock
+        run: npm update cross-spawn --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+      - name: Refuse unrelated lock changes and record candidate digests
+        run: node scripts/a01-dependency-candidate.mjs record
+      - name: Audit candidate graph
+        working-directory: ${{ runner.temp }}/negresco-a01-lock
+        shell: bash
+        run: |
+          set +e
+          npm audit --package-lock-only --ignore-scripts --json --registry=https://registry.npmjs.org/ > npm-audit.json
+          status=$?
+          set -e
+          node -e 'const r=require("./npm-audit.json");if(r.error||!r.metadata?.vulnerabilities||r.metadata.vulnerabilities.total!==0)throw Error("A01_AUDIT_NOT_CLEAN");console.log("A01_AUDIT_ZERO_FINDINGS",JSON.stringify(r.metadata.vulnerabilities))'
+          test "$status" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: negresco-a01-dependency-candidate
+          path: |
+            ${{ runner.temp }}/negresco-a01-lock/package.json
+            ${{ runner.temp }}/negresco-a01-lock/package-lock.json
+            ${{ runner.temp }}/negresco-a01-lock/proposal.json
+            ${{ runner.temp }}/negresco-a01-lock/npm-audit.json
+          if-no-files-found: error
+          retention-days: 7
+  verify:
+    needs: propose
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      NEGRESCO_A01_CANDIDATE: ${{ runner.temp }}/negresco-a01-lock
+    defaults:
+      run:
+        working-directory: react-prototype
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: negresco-a01-dependency-candidate
+          path: ${{ runner.temp }}/negresco-a01-lock
+      - run: node scripts/a01-dependency-candidate.mjs verify
+      - name: Clean candidate installation without lifecycle scripts
+        working-directory: ${{ runner.temp }}/negresco-a01-lock
+        run: npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+      - name: Verify exact installed version
+        working-directory: ${{ runner.temp }}/negresco-a01-lock
+        run: node -e 'const p=require("./node_modules/cross-spawn/package.json");if(p.version!=="7.1.2")throw Error("A01_INSTALLED_VERSION_REFUSED");console.log("A01_INSTALLED_VERSION",process.platform,p.version)'
+      - run: node scripts/a01-dependency-candidate.mjs verify
