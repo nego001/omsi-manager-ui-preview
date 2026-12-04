@@ -32,3 +32,26 @@ Disposition: original strict refusal remains. Next genuinely missing evidence is
 
 ## Actual comparative experiment — implementation checkpoint (2026-12-04)
 Baseline 62311d365bf4aaa6da165c75cb3b3e943c61c1c2. Extended existing focused workflow, no additional workflow. Reuse the already verified official ZIP, manifest and inherited runtime comparison; bounded private extraction, no privileged modes restored, verify extracted ELF against vendor reference. Run stock-before, packaged, stock-after against the same app.asar, same Xvfb runner, fresh per-run home/config/cache, explicit Chromium sandbox and no insecure switches. Stock receives app archive as a positional argument; packaged uses its default app. Compare fixed title categories, actual executable inodes, matching Tab metric and process birth continuity, role controls, sampled thread/kernel restrictions and preferences. The stock runtime retains official default_app.asar and has different launch semantics; this is comparison of launch paths, not a claim to isolate every variable or independently attest role. Existing strict smoke runs before comparison and its failure is preserved. No actual game files, no operational actions, no host security changes, no gate waiver. Current PR reviews zero. New CI pending, no local execution or syntax test in this environment. If unavailable or inconsistent stock controls, report incomplete. Do not promote A00/A02 or infer certification from same title shape.
+
+## A/B/A actual result — 2026-12-04
+Exact revision aab932a627ad2d5f3309be3250dfea015b30e2c1, [run 47262053378 / job 144803623939](https://github.com/nego001/omsi-manager-ui-preview/actions/runs/47262053378/job/144803623939). Original strict smoke failed with invalid-proc-command-line/single-argument; subsequent official archive comparison and actual launch experiment succeeded. Workflow overall failure, not green.
+
+| Observation | stock-before | packaged | stock-after |
+|---|---|---|---|
+| Launch and same app.asar path | observed | observed | observed |
+| app.isPackaged | false | true | false |
+| Version/inode/metric-and-birth continuity | matched | matched | matched |
+| Command-line title shape | single-argument | single-argument | single-argument |
+| Title role marker | renderer | renderer | renderer |
+| Seccomp / NoNewPrivs | filter / enabled | filter / enabled | filter / enabled |
+| Restricted sampled threads | 12/12 | 12/12 | 11/11 |
+| Browser/GPU/Utility metric substitution refusals | 3/3 | 3/3 | 3/3 |
+| Expected window preferences / restricted renderer Node surface | observed | observed | observed |
+| Effective/permitted/ambient capability categories | none | none | none |
+| Tracer / filter count category | not-traced / positive | not-traced / positive | not-traced / positive |
+
+Report category same-title-shape; sameAppArchiveUsed:true. All certification, waiver, hostPolicyChanged and operationsEnabled flags false. Three launch samples, not 35 independent security tests; negative controls are metric substitutions, not proof of network/FS denial. No original argv recovery. Because the same behavior was observed with the verified official executable and same app, it is not exclusive to the packager in this environment; cannot attribute definitive causal mechanism or extrapolate to all Electron applications or hosts. Xvfb and Playwright are shared factors; stock receives positional archive, packaged uses default entry.
+
+Current official release ZIP digest, checksum manifest digest, manifest entry and packaged ELF correspondence all true. 71/71 inherited files matched, no missing/changed/unsafe. Seven expected additions, zero unexpected/unsafe entries or unsafe mode observations, both helpers matched. 19/19 Electron modules and 9/9 dist files matched 2,419,883 bytes of same-build input/output, same-runner native launcher rebuild matched. Disposable launcher environment controls 4 positive and 18 negative passed. Not independent signature, source-to-binary reproducibility, full ASAR or hardware attestation.
+
+Decision: close comparative diagnostic prerequisite only; preserve strict gate failure. Do not add more equivalent synthetic/launch diagnostics. Independent review PRs #171 and #173 have zero submitted reviews at observation. Main metadata remains unprotected with classic checks off; inherited-inclusive ruleset list empty; full effective governance remains unverified. A00 active, A01–A14 not promoted. No local tests or runtime changes in this result-only record. Next meaningful action: independent reviewer disposition of this exact evidence and authorized Windows explicit-denial environment, not automatic approval or waiver.

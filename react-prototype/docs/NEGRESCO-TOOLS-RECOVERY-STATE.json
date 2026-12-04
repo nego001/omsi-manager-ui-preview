@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A00",
   "activeTask": "A00.1",
-  "nextAction": "A00.1 governance evidence still blocked; observe existing focused CI stock-before / packaged / stock-after comparison after verified official archive extraction. Interpret launch shape only as diagnostic; original strict refusal remains mandatory. Independent reviewer and actual native qualification required; no phase promotion.",
-  "baseline": "62311d365bf4aaa6da165c75cb3b3e943c61c1c2",
+  "nextAction": "A00.1 external governance evidence remains required. Linux comparative observation complete; no repeated equivalent tests or self-approved admission change. Obtain independent reviewer disposition of exact revision aab932a627ad2d5f3309be3250dfea015b30e2c1 and run 47262053378; authorized isolated Windows explicit-denial qualification remains pending. No phase promotion.",
+  "baseline": "aab932a627ad2d5f3309be3250dfea015b30e2c1",
   "stageOrder": [
     {
       "id": "A00",
@@ -96,7 +96,8 @@
     "Independent F1 preparation: identify remaining visible legacy title, map protected legacy identity surfaces and verify N09.8 shortcut fixture evidence 11/11; no phase promotion.",
     "Independent native prerequisite: verify exact Electron v45.5.0 upstream source includes historical Linux zygote title fix; reconcile current CI evidence and preserve strict refusal.",
     "Independent native prerequisite: recover original F4.09A.16/A.17 official archive and inherited-runtime byte correspondence logs; reconcile identical ELF digest in Dec 2 CI; avoid repeating completed custody work.",
-    "Independent prerequisite implementation: extend existing focused native CI with actual stock/packaged/stock launch comparison using the same verified app archive; results pending."
+    "Independent prerequisite implementation: extend existing focused native CI with actual stock/packaged/stock launch comparison using the same verified app archive; results pending.",
+    "Independent native prerequisite: actual stock/packaged/stock experiment completed 3/3 at run 47262053378, all same single-argument renderer title shape; current official archive custody and inherited files reconfirmed. Strict gate still refused."
   ],
   "blockedTasks": [
     {
@@ -113,7 +114,7 @@
     },
     {
       "id": "A01-A02-Linux-packaged",
-      "reason": "Linux strict renderer gate refuses single-argument cmdline. Historical focused runs 46330752029 and 46331917456 verified official archive and checksum manifest bytes, packaged ELF and 71/71 inherited runtime files; identical ELF digest and size observed in Dec 2 job 143477906430. Existing upstream Chromium review documents flattened process title mechanism; no actual causal attribution or independent attestation. Stock-versus-packaged strict launch comparison and independent reviewer disposition remain open. No waiver."
+      "reason": "Exact focused run 47262053378/job 144803623939 on aab932a reproduced single-argument title shape across stock-before, packaged, stock-after (3/3 observed) with same app archive, sampled restrictions and metric role controls. Official ZIP/manifest and inherited files 71/71 matched. Original strict smoke failed before comparison. This demonstrates behavior not exclusive to packaging under tested conditions, not proof of original argv, full isolation, independent signature or independent review. Reviewer disposition and strict qualification remain open; no waiver."
     }
   ],
   "rules": [
