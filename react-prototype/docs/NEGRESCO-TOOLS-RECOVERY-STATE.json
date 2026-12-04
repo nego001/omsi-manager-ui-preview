@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A01",
   "activeTask": "A01.3",
-  "nextAction": "A01.3 first proposal workflow rejected before jobs (47346216167); retry after moving runner temp resolution to execution-time RUNNER_TEMP. Review actual candidate audit and install results before integrating. No tracked dependency changes.",
-  "baseline": "1b3274eae695377c033a0d679721e963e1c4803b",
+  "nextAction": "A01.3 exact candidate manifest/lock integrated: cross-spawn 7.1.2 override, all 144 other entries retained, Electron 45.5.0 unchanged. Verify fresh integrated lock/audit workflow and normal npm ci/build/packaged smoke both OS; distinguish existing strict Linux failure from dependency remediation. Do not close until actual results, no merge/release.",
+  "baseline": "d3f5b337fbb281219e5847fbf07c28e873318f94",
   "stageOrder": [
     {
       "id": "A00",
@@ -104,7 +104,8 @@
     "A01.1 completed: 3/3 loaded document/native window title checks observed on revision 3d383ed, 1219 browser tests passed; original Linux strict refusal unchanged. No physical desktop qualification.",
     "A01.2 completed in bounded compatibility scope at f57d3e6: 1221 browser tests, manifest 3/3 both OS, XDG 11/11. No actual cross-profile migration or physical desktop evidence.",
     "A01.3 evidence: committed lock blob d8610d05a24fec47733f09392816b7efd6fb96cd matches CI handoff Git blob; 145 dependency entries, clean ignore-scripts installs both OS, full npm ci/build passed both. Downloaded audit artifact 15839946236 SHA256 verified; cross-spawn 7.0.6 critical/high advisories, audit exit 1. Dependency remediation pending.",
-    "A01.3 upstream research: official cross-spawn 7.1.2 release Nov 29, 2026, same runtime dependency ranges and Node engine as 7.0.6; includes 7.1.0 fixes, 7.1.1 follow-up and 7.1.2 compatibility fix. Isolated exact override proposal workflow implemented; no tracked manifest/lock changes yet."
+    "A01.3 upstream research: official cross-spawn 7.1.2 release Nov 29, 2026, same runtime dependency ranges and Node engine as 7.0.6; includes 7.1.0 fixes, 7.1.1 follow-up and 7.1.2 compatibility fix. Isolated exact override proposal workflow implemented; no tracked manifest/lock changes yet.",
+    "A01.3 isolated cross-spawn 7.1.2 proposal 47346340965 passed 3/3 jobs, one changed lock entry, zero npm audit findings, both OS exact clean ignore-scripts installs. Downloaded ZIP 15847762201 independently hashed and manifest/lock bytes verified; generated Git blobs match exact downloaded bytes. Integrate candidate pair, full integrated qualification pending."
   ],
   "blockedTasks": [
     {
@@ -125,7 +126,7 @@
     },
     {
       "id": "A01.3-dependency-advisory",
-      "reason": "Exact revision f57d3e6 lock CI run 47333359933/job 145042920548 reported critical:1 total:1, exit 1. Downloaded artifact 15839946236 digest matched 0b8d517ed6fb74679363e487318d463cf2974068e63e72bc25b5af1413ad90dc. cross-spawn 7.0.6 dev transitive via @malept/cross-spawn-promise 2.0.0 (^7.0.1), GHSA-ghv9-86vm-4v8m and GHSA-m6qr-m48x-3xhh. Audit fixAvailable:true is not proof of compatible remediation. Verify trusted patched version and regenerate lock via npm in isolated CI, review minimal graph diff, repeat audit and installs/builds/packaging. No force fix or manual integrity fabrication."
+      "reason": "Isolated remediation 47346340965 passed audit total zero and both OS clean ignore-scripts installations. Exact verified artifact 15847762201 manifest/lock pair integrated; pending actual normal npm ci/build and packaging on new revision plus fresh integrated advisory report. Original advisory not waived."
     }
   ],
   "rules": [
