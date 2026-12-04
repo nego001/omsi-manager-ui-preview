@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A00",
   "activeTask": "A00.1",
-  "nextAction": "A00.1 remains blocked on owner read-only governance evidence. Native preparation: historical official archive custody recovered and matched to later reported ELF digest, not independent signature/full current package proof. No duplicate custody workflow or synthetic wrapper. Next meaningful native work is independent reviewer disposition and authorized isolated stock-versus-packaged strict launch comparison; Windows explicit denial evidence remains separate. No phase promotion.",
-  "baseline": "71f42fdaf9439e2642dac192b262f81076040f3d",
+  "nextAction": "A00.1 governance evidence still blocked; observe existing focused CI stock-before / packaged / stock-after comparison after verified official archive extraction. Interpret launch shape only as diagnostic; original strict refusal remains mandatory. Independent reviewer and actual native qualification required; no phase promotion.",
+  "baseline": "62311d365bf4aaa6da165c75cb3b3e943c61c1c2",
   "stageOrder": [
     {
       "id": "A00",
@@ -95,7 +95,8 @@
     "A00.1 observe completed general CI and exact-head governance audit; inventory independent F1 identity/lockfile prerequisites without promoting phase",
     "Independent F1 preparation: identify remaining visible legacy title, map protected legacy identity surfaces and verify N09.8 shortcut fixture evidence 11/11; no phase promotion.",
     "Independent native prerequisite: verify exact Electron v45.5.0 upstream source includes historical Linux zygote title fix; reconcile current CI evidence and preserve strict refusal.",
-    "Independent native prerequisite: recover original F4.09A.16/A.17 official archive and inherited-runtime byte correspondence logs; reconcile identical ELF digest in Dec 2 CI; avoid repeating completed custody work."
+    "Independent native prerequisite: recover original F4.09A.16/A.17 official archive and inherited-runtime byte correspondence logs; reconcile identical ELF digest in Dec 2 CI; avoid repeating completed custody work.",
+    "Independent prerequisite implementation: extend existing focused native CI with actual stock/packaged/stock launch comparison using the same verified app archive; results pending."
   ],
   "blockedTasks": [
     {

@@ -21,7 +21,7 @@ jobs:
   packaged-native:
     if: github.ref == 'refs/heads/feat/f4-negresco-runtime-integration'
     runs-on: ubuntu-22.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: react-prototype
@@ -52,9 +52,9 @@ jobs:
       - name: Run original strict packaged smoke (no waiver)
         timeout-minutes: 5
         run: xvfb-run -a npm run test:portable:linux
-      - name: Compare packaged ELF to pinned official Electron release asset
+      - name: Compare packaged ELF to pinned official Electron release asset and compare launch paths
         if: ${{ always() && steps.package_identity.outcome == 'success' }}
-        timeout-minutes: 5
+        timeout-minutes: 8
         run: |
           set -euo pipefail
           temp=$(mktemp -d)
@@ -277,7 +277,34 @@ jobs:
               "originalGateWaived":False, "operationsEnabled":False
           }, separators=(",", ":")))
           require(inventory_ok and permission_checks_ok and helper_matches == 2)
+          # Reuse the verified archive in the same disposable step; no second download.
+          stock = root / "stock"
+          stock.mkdir(mode=0o700)
+          with zipfile.ZipFile(archive) as z:
+              for info in z.infolist():
+                  # All names, unique entries, types and expanded byte bounds
+                  # were checked above against this exact verified archive.
+                  target = stock.joinpath(*info.filename.rstrip("/").split("/"))
+                  if info.is_dir():
+                      target.mkdir(mode=0o700, parents=True, exist_ok=True)
+                      continue
+                  target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                  with z.open(info) as source, target.open("xb") as output:
+                      count = 0
+                      while True:
+                          block = source.read(1024 * 1024)
+                          if not block:
+                              break
+                          count += len(block)
+                          require(count <= info.file_size)
+                          output.write(block)
+                      require(count == info.file_size)
+                  # No privileged mode restoration; private runner files only.
+                  target.chmod(0o700 if (info.external_attr >> 16) & 0o111 or info.filename == "electron" else 0o600)
+          with (stock / "electron").open("rb") as stream:
+              require(digest(stream, official[1]) == official)
           PY
+          xvfb-run -a node scripts/electron-renderer-launch-comparison.mjs "$temp/stock/electron"
       - name: Compare custom app bytes and rebuild native launcher
         if: ${{ !cancelled() && steps.package_identity.outcome == 'success' }}
         timeout-minutes: 3
