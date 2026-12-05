@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A01",
   "activeTask": "A01.4",
-  "nextAction": "A01.4: verify new standalone Windows archive CI job and synthetic refusal contracts; actual prior Windows archive independently inspected. Pair gate preserved. Linux archive and pair blocked by strict native refusal; no release or waiver.",
-  "baseline": "027192e2d44b1a6b4adca50e9ff2760ce9cdc3f3",
+  "nextAction": "A01.4 blocked for full package parity: observe relocated existing Linux archive checksum refusal contracts before strict GUI gate, no new archive upload or execution waiver. Windows standalone archive qualification complete. Remaining Linux strict renderer identity and package/pair evidence require approved external native review/strict acceptance; do not repeat equivalent hosted experiments or advance stage. Consult existing A00 native handoff and review requirements.",
+  "baseline": "0099565636b3bc09a3793fcfe5cea54312e551de",
   "stageOrder": [
     {
       "id": "A00",
@@ -107,7 +107,8 @@
     "A01.3 upstream research: official cross-spawn 7.1.2 release Nov 29, 2026, same runtime dependency ranges and Node engine as 7.0.6; includes 7.1.0 fixes, 7.1.1 follow-up and 7.1.2 compatibility fix. Isolated exact override proposal workflow implemented; no tracked manifest/lock changes yet.",
     "A01.3 isolated cross-spawn 7.1.2 proposal 47346340965 passed 3/3 jobs, one changed lock entry, zero npm audit findings, both OS exact clean ignore-scripts installs. Downloaded ZIP 15847762201 independently hashed and manifest/lock bytes verified; generated Git blobs match exact downloaded bytes. Integrate candidate pair, full integrated qualification pending.",
     "A01.3 closed dependency/compile scope at 09b7c1e: integrated lock CI 4/4, audit total 0, full npm ci/build both OS, 1221 browser tests, unpackaged desktop success and Windows portable GUI success. Existing Linux strict refusal unchanged; packaging qualification remains A01.4.",
-    "A01.4 independent actual Windows artifact inspection: run 47364901228/job 145151927537, artifact 15856737854 outer/inner SHA256 verified, 74 members, manifest exact merge revision with previously verified matching candidate tree, PE x64 header verified, bounded central-directory/path/member checks. No extraction or execution of package payloads, no full safety/signing/physical review."
+    "A01.4 independent actual Windows artifact inspection: run 47364901228/job 145151927537, artifact 15856737854 outer/inner SHA256 verified, 74 members, manifest exact merge revision with previously verified matching candidate tree, PE x64 header verified, bounded central-directory/path/member checks. No extraction or execution of package payloads, no full safety/signing/physical review.",
+    "A01.4 standalone Windows archive qualification passed on 0099565: run 47475577335/job 145536572396, all 9 synthetic contracts and actual same-run inner ZIP checksum/manifest verification passed, checkout tree matched candidate. Linux strict refusal unchanged and original pair gate skipped."
   ],
   "blockedTasks": [
     {
