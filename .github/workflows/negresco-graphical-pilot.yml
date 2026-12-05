@@ -1,0 +1,25 @@
+name: Negresco graphical pilot contracts
+on:
+  push:
+    branches: [lab/a01-graphical-qualification]
+    paths:
+      - 'react-prototype/scripts/manual-graphical-*'
+      - '.github/workflows/negresco-graphical-pilot.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: react-prototype
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/manual-graphical-pilot.mjs
+      - run: node --test scripts/manual-graphical-contract.test.mjs scripts/manual-wayland-portal-contract.test.mjs
