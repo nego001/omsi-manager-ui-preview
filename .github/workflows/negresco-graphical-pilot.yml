@@ -4,6 +4,7 @@ on:
     branches: [lab/a01-graphical-qualification]
     paths:
       - 'react-prototype/scripts/manual-graphical-*'
+      - 'react-prototype/scripts/manual-graphical-auto-panel/**'
       - '.github/workflows/negresco-graphical-pilot.yml'
 permissions:
   contents: read
