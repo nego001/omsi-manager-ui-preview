@@ -1,0 +1,12 @@
+import type {AssistantContext} from './local-sound-assistant.mjs';
+import type {AudioSpecialistId,SpecialistState,SpecialistBrief,SpecialistReview,SpecialistEvidenceRef} from './local-audio-specialists.mjs';
+export type SpecialistWorkflow='audio-review'|'comparison-review'|'integration-review';
+export type SpecialistNode=Readonly<{id:AudioSpecialistId;dependsOn:readonly AudioSpecialistId[]}>;
+export type SpecialistWorkflowSpec=Readonly<{schemaVersion:1;workflow:SpecialistWorkflow;nodes:readonly SpecialistNode[];scope:Readonly<{route:AssistantContext['route'];desktop:boolean;wavLoaded:boolean;team:readonly SpecialistState[]}>;maxTasks:number;automaticAction:false;canExecute:false}>;
+export type SpecialistWorkflowRow=Readonly<{id:AudioSpecialistId;status:'reviewed'|'blocked-dependency'|'missing-evidence';dependsOn:readonly AudioSpecialistId[];blockedBy:readonly AudioSpecialistId[];review:SpecialistReview|null}>;
+export type SpecialistWorkflowReport=Readonly<{schemaVersion:1;workflow:SpecialistWorkflow;rows:readonly SpecialistWorkflowRow[];sharedEvidenceRefs:readonly Readonly<SpecialistEvidenceRef&{revisionId:string|null}>[];reviewedCount:number;blockedCount:number;origin:'advisory-workflow'|'deterministic-readiness-review';claimsVerified:false;modelExecuted:false;automaticAction:false;canExecute:false}>;
+export const MAX_SPECIALIST_TASKS:9;
+export const SPECIALIST_WORKFLOWS:readonly SpecialistWorkflow[];
+export function defineSpecialistWorkflow(id:SpecialistWorkflow,context:AssistantContext,options?:{maxTasks?:number}):SpecialistWorkflowSpec;
+export function createSpecialistOrchestration(id:SpecialistWorkflow,context:AssistantContext,options?:{approved?:boolean;maxTasks?:number}):Readonly<{spec:SpecialistWorkflowSpec;next(context:AssistantContext):SpecialistBrief|null;submit(raw:string,context:AssistantContext):SpecialistReview;finish(context:AssistantContext):SpecialistWorkflowReport;cancel():void}>;
+export function runLocalSpecialistWorkflow(id:SpecialistWorkflow,context:AssistantContext,options?:{approved?:boolean;maxTasks?:number}):SpecialistWorkflowReport;

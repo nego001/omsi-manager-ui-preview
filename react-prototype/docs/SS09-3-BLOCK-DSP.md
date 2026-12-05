@@ -1,0 +1,3 @@
+# SS09.3 — Block DSP
+
+Adds an opt-in bounded block processor alongside the original offline implementation. Frame-aligned blocks preserve per-channel biquad delay state and linked compressor gain across boundaries; gain, filter and compressor arithmetic and ordering match the original. The final ceiling is global, not per-block. Five synthetic contracts compare exact samples and metrics, impulse response, linked compressor history, global peak protection and refusal cases. The processor still holds the full signal and output in memory, up to 32768 frames; no streaming I/O, realtime scheduling, memory reduction or measured acceleration is claimed. Original DSP and UI behavior remain unchanged.

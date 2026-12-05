@@ -1,0 +1,29 @@
+name: Negresco audio save consent laboratory
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/scripts/local-audio-save-consent-lab.mjs'
+      - 'react-prototype/scripts/local-audio-native-dialog-manual.cjs'
+      - 'react-prototype/scripts/negresco-core/local-audio-save-consent-lab.test.mjs'
+      - '.github/workflows/negresco-audio-save-consent.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  consent:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check react-prototype/scripts/local-audio-native-dialog-manual.cjs
+      - run: node --test react-prototype/scripts/negresco-core/local-audio-save-consent-lab.test.mjs

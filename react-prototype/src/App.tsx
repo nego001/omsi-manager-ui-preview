@@ -36,6 +36,7 @@ import {collectIncomingDeclaredRelations,indexIncomingDeclaredRelations,summariz
 import {consolidateDiagnostic} from './diagnostic-report';
 import SyntheticDiagnosticPreview from './SyntheticDiagnosticPreview';
 import SyntheticGateLab from './SyntheticGateLab';
+import SyntheticRuntimeEvidencePreview from './SyntheticRuntimeEvidencePreview';
 import FixtureCrossPackageLab from './FixtureCrossPackageLab';
 import {summarizeDeclaredStatus,type DeclaredStatusKind} from './library-declared-status';
 import type {FolderInspection} from './inspection-types';
@@ -47,12 +48,18 @@ import {appendLocalActivity,type LocalActivity,type LocalActivityAction} from '.
 import {LocalSessionActivity} from './LocalSessionActivity';
 import {LocalDiagnosticCenter} from './LocalDiagnosticCenter';
 import {LocalInventoryLibrary} from './LocalInventoryLibrary';
+import LocalSoundWorkspace from './LocalSoundWorkspace';
+import FixtureLibraryPreview,{type FixtureLibraryContext} from './FixtureLibraryPreview';
+import FixtureOmsiCorpusPreview from './FixtureOmsiCorpusPreview';
+import FixtureStudioPreview from './FixtureStudioPreview';
+import FixtureScsCorpusPreview from './FixtureScsCorpusPreview';
+import SharedFixtureDiagnostic from './SharedFixtureDiagnostic';
 import {OmsiDependencyPreview} from './OmsiDependencyPreview';
 import {approvedArt,approvedArtComplete} from './negresco-art';
 import {House,Gamepad2,Grid2X2,Library,FileText,Clock3,History,Settings2,ShieldCheck,Search,ChevronRight,ArrowLeft,LockKeyhole,Download,Trash2,CheckCircle2,AlertTriangle,Menu,Bus,Truck,Map as MapIcon,AudioLines,Sparkles} from 'lucide-react';
 
 type GameId='omsi'|'ets2'|'ats';
-type Screen='home'|'games'|'catalog'|'library'|'details'|'queue'|'history'|'settings'|'security';
+type Screen='home'|'games'|'catalog'|'library'|'sound'|'details'|'queue'|'history'|'settings'|'security';
 type Category='Todos'|'Ônibus'|'Mapas'|'Caminhões'|'Sons'|'Gráficos';
 type Mod=CatalogMod;
 const favoriteInventoryFieldNames={
@@ -113,7 +120,7 @@ function ModArtwork({mod}:{mod:Mod}){
 }
 const nav:{id:Screen;label:string;icon:typeof House}[]=[
  {id:'home',label:'Início',icon:House},{id:'games',label:'Jogos',icon:Gamepad2},
- {id:'catalog',label:'Catálogo de mods',icon:Grid2X2},{id:'library',label:'Minha biblioteca',icon:Library},
+ {id:'catalog',label:'Catálogo de mods',icon:Grid2X2},{id:'library',label:'Minha biblioteca',icon:Library},{id:'sound',label:'Sound Studio',icon:AudioLines},
  {id:'details',label:'Detalhes',icon:FileText},{id:'queue',label:'Fila de tarefas',icon:Clock3},
  {id:'history',label:'Histórico',icon:History},{id:'settings',label:'Configurações',icon:Settings2},
  {id:'security',label:'Segurança',icon:ShieldCheck}
@@ -159,6 +166,10 @@ function DeclaredSearchEvidence({mod,query}:{mod:Mod;query:string}){
 }
 export default function App(){
  const [screen,setScreen]=useState<Screen>('home');
+ const [sharedFixtureSnapshot,setSharedFixtureSnapshot]=useState<string|null>(null);
+ const [fixtureLibraryContext,setFixtureLibraryContext]=useState<FixtureLibraryContext|null>(null);
+ const [fixtureCorpusVariant,setFixtureCorpusVariant]=useState<string|null>(null);
+ const [fixtureScsRoot,setFixtureScsRoot]=useState<string|null>(null);
  const [selectedGame,setSelectedGame]=useState<GameId|'all'>('all');
  const [catalogSort,setCatalogSort]=useState<'catalog'|'title'|'game'>('catalog');
  const [featuredGame,setFeaturedGame]=useState<GameId>('omsi');
@@ -1784,6 +1795,11 @@ export default function App(){
  <LocalDiagnosticCenter inspections={inspections} available={!!inspectorAvailable} busy={inspecting!==null||discovering} onGames={()=>goto('games')}/>
  {inspectorAvailable&&<LocalInventoryLibrary inspections={inspections} busy={inspecting!==null||discovering} onOpenGames={()=>goto('games')} reference={localReference} onReference={changeLocalReference} onClear={()=>{setInspections({});setLocalReference(null);setLocalActivity([]);}}/>}
  <OmsiDependencyPreview hasLocalInventory={!!inspectorAvailable}/>
+ <section className="premium-panel" aria-label="Acesso ao Sound Studio"><h2>Negresco Sound Studio Pro</h2><p>Edite arquivos de áudio locais no espaço de trabalho dedicado.</p><button className="btn secondary" onClick={()=>goto('sound')}>Abrir Sound Studio</button></section>
+ <FixtureLibraryPreview initialContext={fixtureLibraryContext} onDiagnostic={(id,context)=>{setFixtureScsRoot(null);setFixtureCorpusVariant(null);setFixtureLibraryContext(context);setSharedFixtureSnapshot(id);goto('history');}}/>
+ <FixtureOmsiCorpusPreview initialVariant={fixtureCorpusVariant} onDiagnostic={(id,variant)=>{setFixtureScsRoot(null);setFixtureCorpusVariant(variant);setFixtureLibraryContext(null);setSharedFixtureSnapshot(id);goto('history');}}/>
+ <FixtureStudioPreview/>
+ <FixtureScsCorpusPreview initialRoot={fixtureScsRoot} onDiagnostic={(id,root)=>{setFixtureScsRoot(root);setFixtureCorpusVariant(null);setFixtureLibraryContext(null);setSharedFixtureSnapshot(id);goto('history');}}/>
  
  {favoriteMods.length>0&&<section className="library-by-game" aria-label="Resumo de favoritos por simulador">
    <div className="library-by-game-heading">
@@ -1939,6 +1955,7 @@ export default function App(){
  </section>}
  {favoriteMods.length===0?<div className="empty library-empty"><Library size={32}/><h3>Biblioteca vazia</h3><p>Adicione mods aos favoritos no catálogo. Eles aparecerão aqui, separados por jogo e categoria.</p><button className="btn secondary" onClick={()=>goto('catalog')}>Explorar catálogo</button></div>:libraryMods.length?modCards(libraryMods):<div className="empty library-empty-filter"><Library size={28}/><h3>Nenhum favorito nesses filtros</h3><p>Seus favoritos continuam salvos. Ajuste os filtros ou mostre a coleção completa.</p><button type="button" className="btn secondary" onClick={resetLibraryFiltersWithFocus}>Mostrar todos os favoritos</button></div>}
  <SyntheticGateLab/>
+ <SyntheticRuntimeEvidencePreview/>
  <FixtureCrossPackageLab/>
  </>}
     {screen==='details'&&<><button className="back" onClick={returnFromDetails}><ArrowLeft size={17}/> {detailOrigin==='library'?'Voltar à biblioteca':detailOrigin==='home'?'Voltar ao início':'Voltar ao catálogo'}</button><div className="detail-layout premium-detail-layout"><div className="detail-art"><ModArtwork mod={selected}/><p className="detail-image-note">Arte ilustrativa do catálogo, não é uma imagem extraída deste mod.</p></div><div className="detail-copy"><span className="eyebrow premium-detail-kicker">{games[selected.game].title} / {selected.category}</span><h1 id="detail-mod-title" tabIndex={-1}>{selected.title}</h1><p>{selected.description}</p><nav className="detail-neighbors" aria-label="Navegar pelos mods da lista atual">
@@ -2183,6 +2200,7 @@ export default function App(){
  </section></>}
     {screen==='queue'&&<><div className="page-heading premium-admin-heading"><span className="eyebrow">CONTROLE DE OPERAÇÕES</span><h1>Fila de tarefas</h1><p>Execução de tarefas permanentemente desabilitada neste protótipo.</p></div><div className="empty premium-queue-empty"><span className="premium-admin-emblem"><Clock3 size={38} aria-hidden="true"/></span><h3>Nenhuma tarefa em execução</h3><p>Não há processos em andamento ou tarefas pendentes.</p><span className="pill">Fila bloqueada por segurança</span><button type="button" className="btn secondary" onClick={()=>goto('security')}><ShieldCheck size={16} aria-hidden="true"/> Consultar proteções da fila</button></div></>}
     {screen==='history'&&<><div className="page-heading premium-admin-heading"><span className="eyebrow">ATIVIDADES</span><h1 id="history-heading" tabIndex={-1}>Histórico</h1><p>A interface não gera registros de instalação nem simula operações como concluídas.</p></div>
+ <SharedFixtureDiagnostic snapshotId={sharedFixtureSnapshot} onReturn={()=>goto('library')}/>
  <section className="premium-history-summary" aria-label="Indicadores do histórico"><div><History size={23} aria-hidden="true"/><small>Atividades locais da sessão</small><strong>{localActivity.length}</strong></div><div><FileText size={23} aria-hidden="true"/><small>Resumos declarados da sessão</small><strong>{batchHistory.length}</strong></div><p><LockKeyhole size={18} aria-hidden="true"/> Registros temporários, separados de consultas externas. Não são operações de instalação.</p></section>
  <LocalSessionActivity events={localActivity} onClear={()=>{setLocalActivity([]);document.getElementById('history-heading')?.focus({preventScroll:true});}} onLibrary={()=>goto('library')}/>
  <section className="session-import-review" aria-label="Consulta de arquivos exportados">
@@ -2309,6 +2327,8 @@ export default function App(){
      </div>
     </>}
     {screen==='security'&&<><div className="page-heading premium-admin-heading premium-security-heading"><span className="eyebrow">PROTEÇÃO DO AMBIENTE</span><h1>Central de segurança</h1><p>As ações destrutivas estão inacessíveis por projeto.</p></div><div className="security-grid"><div className="security-card"><CheckCircle2 size={25}/><h3>Modo somente leitura</h3><p>A inspeção local é manual e só conta entradas diretas de pastas conhecidas, sem ler conteúdo de arquivos.</p></div><div className="security-card"><LockKeyhole size={25}/><h3>Instalação bloqueada</h3><p>Não existe comando de instalação nem execução em segundo plano.</p></div><div className="security-card"><ShieldCheck size={25}/><h3>Desinstalação bloqueada</h3><p>Não há mecanismo capaz de apagar arquivos de jogos.</p></div><div className="security-card warning"><AlertTriangle size={25}/><h3>Testes pendentes</h3><p>Restam validações de integridade, backup, rollback, limites de caminho e permissões.</p></div></div><button className="btn secondary" onClick={notice}>Verificar disponibilidade das operações</button></>}
+    {screen==='sound'&&<div className="page-heading"><span className="eyebrow">NEGRESCO AUDIO WORKSTATION</span><h1>Sound Studio Pro</h1><p>Edição de áudio local, efeitos, análise espectral e mixagem.</p></div>}
+    <div hidden={screen!=='sound'&&screen!=='library'} style={screen!=='sound'&&screen!=='library'?{display:'none'}:undefined}><LocalSoundWorkspace active={screen==='sound'||screen==='library'} dedicated={screen==='sound'}/></div>
    </main><footer className="footer"><span>Negresco Tools · Prévia de simuladores</span><div className="negresco-footer-facts" aria-label="Resumo da sessão"><span>{localSummary.rows.length} simuladores suportados</span><span>{localSummary.observedGames} observados</span><span>{localSummary.rows.reduce((total,row)=>total+row.names,0)} nomes locais</span></div><span><ShieldCheck size={13}/> Modo demonstração seguro</span></footer>
   </div>{toast&&<div className="toast" role="status"><LockKeyhole size={16}/>{toast}<button aria-label="Fechar aviso" onClick={()=>setToast('')}>×</button></div>}
  </div></>;

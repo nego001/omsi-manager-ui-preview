@@ -1,0 +1,20 @@
+import type {EngineeringGoal,EngineeringParameters} from './local-audio-engineering.mjs';
+import type {ExperimentTrial,ExperimentReport,ExperimentResult} from './local-audio-experiments.mjs';
+export const HYPOTHESIS_MAX_ROUNDS:2;
+export const HYPOTHESIS_MAX_TRIALS:5;
+export type HypothesisCriterion='min-peak'|'preserve-rms';
+export type HypothesisRequest={goal:EngineeringGoal;parameters:EngineeringParameters;criterion:HypothesisCriterion;maxRackVisits:number;maxElapsedMs:number};
+export type HypothesisSpec=Readonly<HypothesisRequest&{schemaVersion:1;algorithm:'two-round-coordinate-v1';frames:number;channels:number;rate:number;initialTrials:readonly ExperimentTrial[];initialRackVisits:number}>;
+export type HypothesisResult=Readonly<ExperimentResult&{round:number}>;
+export type HypothesisReport=Readonly<{schemaVersion:1;state:'complete'|'interrupted';stopReason:string;spec:HypothesisSpec;inputSha256:string|null;investigationSha256:string|null;rounds:readonly Readonly<{round:number;reason:string;report:ExperimentReport}>[];results:readonly HypothesisResult[];leaders:readonly Readonly<{round:number;trial:number}>[];estimatedRackVisitsUsed:number;elapsedMs:number;approvalGranted:false;automaticSelection:false;perceptualQualityVerified:false;hardResourceLimitsEnforced:false}>;
+export function defineAudioHypothesis(source:ArrayBuffer,request:HypothesisRequest):HypothesisSpec;
+export function runAudioHypothesis(source:ArrayBuffer,request:HypothesisRequest,options?:{signal?:AbortSignal;isCurrent?:()=>boolean}):Promise<HypothesisReport>;
+
+export const HYPOTHESIS_REPORT_MAX_BYTES:number;
+export type HypothesisAuditRow=Readonly<{round:number;trial:number;settingsMatch:boolean;hashMatch:boolean;metricsMatch:boolean;matched:boolean}>;
+export type HypothesisEvidence=Readonly<{schemaVersion:1;kind:'same-engine-reproduced-investigation';inputSha256:string;investigationSha256:string;criterion:HypothesisCriterion;stopReason:string;results:readonly HypothesisResult[];leaders:HypothesisReport['leaders'];automaticAction:false;perceptualQualityVerified:false}>;
+export type HypothesisAudit=Readonly<{state:'reproduced'|'diverged'|'interrupted';reason:string;investigationSha256:string;rows:readonly HypothesisAuditRow[];matchedCount:number;decisionPathMatches:boolean;evidence:HypothesisEvidence|null;approvalGranted:false;sourceModified:false;referenceOriginAuthenticated:false;independentImplementationVerified:false;physicalListeningVerified:false;perceptualQualityVerified:false;persistentMemoryWritten:false}>;
+export type PromotedHypothesisEvidence=Readonly<{origin:'explicit-review-of-reproduced-evidence';evidence:HypothesisEvidence;automaticAction:false;persistentMemoryWritten:false;approvalGranted:false}>;
+export function parseAudioHypothesisReport(raw:string,source:ArrayBuffer):HypothesisReport;
+export function auditAudioHypothesis(source:ArrayBuffer,raw:string,options?:{signal?:AbortSignal;isCurrent?:()=>boolean}):Promise<HypothesisAudit>;
+export function promoteHypothesisEvidence(audit:HypothesisAudit,options?:{approved?:boolean}):PromotedHypothesisEvidence;

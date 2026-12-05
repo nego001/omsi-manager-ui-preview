@@ -1,0 +1,433 @@
+name: Negresco focused packaged Linux qualification
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - '.github/workflows/negresco-linux-native-review.yml'
+      - 'react-prototype/scripts/electron-renderer-*.mjs'
+      - 'react-prototype/scripts/portable-linux-smoke.mjs'
+      - 'react-prototype/scripts/electron-build-identity*.mjs'
+      - 'react-prototype/scripts/package-linux.mjs'
+      - 'react-prototype/electron/**'
+      - 'react-prototype/package.json'
+      - 'react-prototype/package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: negresco-native-review-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  packaged-native:
+    if: github.ref == 'refs/heads/feat/f4-negresco-runtime-integration'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: react-prototype
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build existing read-only preview
+        run: npm run build
+      - name: Generate disposable fixture evidence
+        run: |
+          set -euo pipefail
+          python3 -I -S -B scripts/emit_controlled_ci_fd_evidence.py > scripts/ci-disposable-fd-evidence.json
+          test -s scripts/ci-disposable-fd-evidence.json
+      - name: Install existing GUI test dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Build exact Linux x64 unsigned package
+        run: npm run package:linux
+      - name: Verify existing package identity
+        id: package_identity
+        run: node scripts/electron-build-identity-ci.mjs
+      - name: Run original strict packaged smoke (no waiver)
+        timeout-minutes: 5
+        run: xvfb-run -a npm run test:portable:linux
+      - name: Compare packaged ELF to pinned official Electron release asset and compare launch paths
+        if: ${{ always() && steps.package_identity.outcome == 'success' }}
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          temp=$(mktemp -d)
+          trap 'rm -rf "$temp"' EXIT
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 150 --max-filesize 123890853 \
+            'https://github.com/electron/electron/releases/download/v45.5.0/electron-v45.5.0-linux-x64.zip' -o "$temp/electron.zip"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 30 --max-filesize 6740 \
+            'https://github.com/electron/electron/releases/download/v45.5.0/SHASUMS256.txt' -o "$temp/SHASUMS256.txt"
+          python3 -I -S -B - "$temp" <<'PY'
+          import hashlib, json, pathlib, sys, zipfile
+          root = pathlib.Path(sys.argv[1])
+          expected = "36b44cd0c3d355ee74557bea2353e4539f96e1a09733a52a052bd093134a6142"
+          manifest_expected = "054c448bc59cbb549fdec34b866e62828ca74a124d195d47ce0423423e9ff2b7"
+          def require(condition):
+              if not condition:
+                  raise SystemExit("NEGRESCO_OFFICIAL_RELEASE_CORRESPONDENCE_REFUSED")
+          def digest(stream, limit):
+              h, count = hashlib.sha256(), 0
+              while True:
+                  block = stream.read(1024 * 1024)
+                  if not block:
+                      break
+                  count += len(block)
+                  require(count <= limit)
+                  h.update(block)
+              return h.hexdigest(), count
+          archive = root / "electron.zip"
+          manifest = root / "SHASUMS256.txt"
+          require(archive.stat().st_size == 123890853 and manifest.stat().st_size == 6740)
+          with archive.open("rb") as stream:
+              require(digest(stream, 123890853) == (expected, 123890853))
+          data = manifest.read_bytes()
+          require(len(data) == 6740 and hashlib.sha256(data).hexdigest() == manifest_expected)
+          rows = [line.split() for line in data.decode("ascii").splitlines()]
+          matches = [row for row in rows if len(row) == 2 and row[1] in ("electron-v45.5.0-linux-x64.zip", "*electron-v45.5.0-linux-x64.zip")]
+          require(len(matches) == 1 and matches[0][0] == expected)
+          with zipfile.ZipFile(archive) as z:
+              members = [m for m in z.infolist() if m.filename == "electron"]
+              require(len(members) == 1)
+              member = members[0]
+              require(not member.is_dir() and not member.flag_bits & 1 and 4 <= member.file_size <= 1073741824)
+              with z.open(member) as stream:
+                  magic = stream.read(4)
+                  require(magic == b"\x7fELF")
+              with z.open(member) as stream:
+                  official = digest(stream, member.file_size)
+              require(official[1] == member.file_size)
+          packaged = pathlib.Path("release/OMSI-Manager-Preview-linux-x64/OMSI-Manager-Preview")
+          require(packaged.is_file() and not packaged.is_symlink() and packaged.stat().st_size == official[1])
+          with packaged.open("rb") as stream:
+              require(digest(stream, official[1]) == official)
+          print("NEGRESCO_OFFICIAL_RELEASE_CORRESPONDENCE", json.dumps({
+              "schema":"NEGRESCO_OFFICIAL_RELEASE_CORRESPONDENCE_V1",
+              "electronVersion":"45.5.0", "platform":"linux-x64",
+              "releaseAssetDigestMatched":True, "releaseChecksumManifestDigestMatched":True,
+              "releaseManifestEntryMatched":True, "packagedELFBytesMatched":True,
+              "sourceToBinaryReproducibilityVerified":False, "independentSignatureVerified":False,
+              "fullPackageVerified":False, "rendererIdentityCertified":False,
+              "fullElectronSandboxCertified":False, "originalGateWaived":False,
+              "operationsEnabled":False
+          }, separators=(",", ":")))
+          # F4.09A.11: reuse the already hash-verified archive; compare all
+          # inherited regular release files, not just selected libraries.
+          import stat
+          package_root = packaged.parent
+          require(package_root.is_dir() and not package_root.is_symlink())
+          inherited, matches, missing, changed, unsafe = 0, 0, [], [], []
+          replaced_default = False
+          total = 0
+          seen = set()
+          with zipfile.ZipFile(archive) as z:
+              require(len(z.infolist()) <= 2048)
+              for info in z.infolist():
+                  name = info.filename
+                  parts = name.rstrip("/").split("/")
+                  require(0 < len(name) <= 256 and len(parts) <= 12 and
+                          all(part not in ("", ".", "..") and "\\" not in part and
+                              all(32 <= ord(ch) < 127 for ch in part) for part in parts))
+                  require(name not in seen)
+                  seen.add(name)
+                  kind = stat.S_IFMT(info.external_attr >> 16)
+                  if info.is_dir():
+                      require(kind in (0, stat.S_IFDIR))
+                      continue
+                  require(kind in (0, stat.S_IFREG) and not info.flag_bits & 1)
+                  require(0 <= info.file_size <= 1073741824)
+                  total += info.file_size
+                  require(total <= 2147483648)
+                  if name == "resources/default_app.asar":
+                      replaced_default = True
+                      continue
+                  inherited += 1
+                  relative = "OMSI-Manager-Preview" if name == "electron" else name
+                  target = package_root
+                  try:
+                      for i, part in enumerate(relative.split("/")):
+                          target = target / part
+                          st = target.lstat()
+                          if i < len(relative.split("/")) - 1:
+                              if not stat.S_ISDIR(st.st_mode):
+                                  raise ValueError()
+                          elif not stat.S_ISREG(st.st_mode):
+                              raise ValueError()
+                  except FileNotFoundError:
+                      missing.append(name)
+                      continue
+                  except (OSError, ValueError):
+                      unsafe.append(name)
+                      continue
+                  if st.st_size != info.file_size:
+                      changed.append(name)
+                      continue
+                  with z.open(info) as source, target.open("rb") as actual:
+                      if digest(source, info.file_size) != digest(actual, info.file_size):
+                          changed.append(name)
+                          continue
+                  matches += 1
+          require(inherited > 1 and inherited == matches + len(missing) + len(changed) + len(unsafe))
+          default_absent = not (package_root / "resources/default_app.asar").exists() and not (package_root / "resources/default_app.asar").is_symlink()
+          app = package_root / "resources/app.asar"
+          app_present = (package_root / "resources").is_dir() and not (package_root / "resources").is_symlink() and app.is_file() and not app.is_symlink()
+          complete = inherited == matches and default_absent and app_present
+          print("NEGRESCO_INHERITED_RUNTIME_CORRESPONDENCE", json.dumps({
+              "schema":"NEGRESCO_INHERITED_RUNTIME_CORRESPONDENCE_V1",
+              "releaseFilesCompared":inherited, "matched":matches,
+              "missing":len(missing), "changed":len(changed), "unsafe":len(unsafe),
+              "missingOfficialMembers":missing[:20], "changedOfficialMembers":changed[:20],
+              "unsafeOfficialMembers":unsafe[:20], "defaultAppExcluded":replaced_default,
+              "defaultAppAbsent":default_absent, "customAppArchivePresent":app_present,
+              "allInheritedRegularFilesMatched":complete,
+              "addedFileInventoryVerified":False, "filePermissionsVerified":False,
+              "fullPackageVerified":False, "independentSignatureVerified":False,
+              "originalGateWaived":False, "operationsEnabled":False
+          }, separators=(",", ":")))
+          require(complete)
+          # F4.09A.12: distinguish inherited bytes from Negresco additions.
+          # Report exact known names only; never enumerate arbitrary host paths.
+          expected_added = {
+              "resources/app.asar",
+              "OMSI-Manager-Preview.sh",
+              "OMSI-Manager-Auto",
+              "OMSI-Manager-Preview-build.json",
+              "OMSI-Manager-Preview-electron-evidence.json",
+              "OMSI-Manager-Desktop-Integration.cjs",
+              "OMSI-Manager-Linux-Diagnostics.cjs",
+          }
+          with zipfile.ZipFile(archive) as z:
+              inherited_paths = {
+                  "OMSI-Manager-Preview" if info.filename == "electron" else info.filename
+                  for info in z.infolist()
+                  if not info.is_dir() and info.filename != "resources/default_app.asar"
+              }
+          actual_paths = set()
+          unsafe_entries = 0
+          unsafe_modes = 0
+          sandbox_special_mode_observed = False
+          stack = [(package_root, "")]
+          visited = 0
+          while stack:
+              directory, prefix = stack.pop()
+              for child in directory.iterdir():
+                  visited += 1
+                  require(visited <= 4096)
+                  rel = prefix + child.name
+                  st = child.lstat()
+                  mode = stat.S_IMODE(st.st_mode)
+                  if mode & 0o022:
+                      unsafe_modes += 1
+                  if mode & 0o7000:
+                      if rel == "chrome-sandbox" and stat.S_ISREG(st.st_mode) and mode & 0o7000 == 0o4000:
+                          sandbox_special_mode_observed = True
+                      else:
+                          unsafe_modes += 1
+                  if stat.S_ISDIR(st.st_mode):
+                      stack.append((child, rel + "/"))
+                  elif stat.S_ISREG(st.st_mode):
+                      actual_paths.add(rel)
+                  else:
+                      unsafe_entries += 1
+          expected = inherited_paths | expected_added
+          missing_added = len(expected_added - actual_paths)
+          unexpected = len(actual_paths - expected)
+          helper_matches = 0
+          for name, source_name in (
+              ("OMSI-Manager-Desktop-Integration.cjs", "linux-desktop-integration.cjs"),
+              ("OMSI-Manager-Linux-Diagnostics.cjs", "linux-session-diagnostics.cjs"),
+          ):
+              if name not in actual_paths:
+                  continue
+              src = pathlib.Path("scripts") / source_name
+              dst = package_root / name
+              if src.is_symlink() or not src.is_file() or src.stat().st_size > 1048576:
+                  continue
+              if dst.stat().st_size != src.stat().st_size:
+                  continue
+              with src.open("rb") as a, dst.open("rb") as b:
+                  if digest(a, 1048576) == digest(b, 1048576):
+                      helper_matches += 1
+          launcher_permissions = all(
+              name in actual_paths and (package_root / name).stat().st_mode & 0o111 == 0o111
+              for name in ("OMSI-Manager-Preview", "OMSI-Manager-Preview.sh", "OMSI-Manager-Auto")
+          )
+          inventory_ok = actual_paths == expected and unsafe_entries == 0
+          permission_checks_ok = unsafe_modes == 0 and launcher_permissions
+          print("NEGRESCO_ADDED_PACKAGE_BOUNDARY", json.dumps({
+              "schema":"NEGRESCO_ADDED_PACKAGE_BOUNDARY_V1",
+              "inheritedRegularFiles":len(inherited_paths),
+              "expectedAddedFiles":len(expected_added), "missingExpectedAdded":missing_added,
+              "unexpectedRegularFiles":unexpected, "unsafeEntries":unsafe_entries,
+              "unsafeModeObservations":unsafe_modes,
+              "chromeSandboxSetuidBitObserved":sandbox_special_mode_observed,
+              "chromeSandboxOwnershipVerified":False,
+              "launcherExecuteBitsPresent":launcher_permissions,
+              "copiedHelpersMatched":helper_matches,
+              "regularFileInventoryMatched":inventory_ok,
+              "boundedModeChecksPassed":permission_checks_ok,
+              "customAppArchiveContentsIndependentlyVerified":False,
+              "nativeLauncherReproducibleBuildVerified":False,
+              "fullPackageVerified":False, "independentSignatureVerified":False,
+              "originalGateWaived":False, "operationsEnabled":False
+          }, separators=(",", ":")))
+          require(inventory_ok and permission_checks_ok and helper_matches == 2)
+          # Reuse the verified archive in the same disposable step; no second download.
+          stock = root / "stock"
+          stock.mkdir(mode=0o700)
+          with zipfile.ZipFile(archive) as z:
+              for info in z.infolist():
+                  # All names, unique entries, types and expanded byte bounds
+                  # were checked above against this exact verified archive.
+                  target = stock.joinpath(*info.filename.rstrip("/").split("/"))
+                  if info.is_dir():
+                      target.mkdir(mode=0o700, parents=True, exist_ok=True)
+                      continue
+                  target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                  with z.open(info) as source, target.open("xb") as output:
+                      count = 0
+                      while True:
+                          block = source.read(1024 * 1024)
+                          if not block:
+                              break
+                          count += len(block)
+                          require(count <= info.file_size)
+                          output.write(block)
+                      require(count == info.file_size)
+                  # No privileged mode restoration; private runner files only.
+                  target.chmod(0o700 if (info.external_attr >> 16) & 0o111 or info.filename == "electron" else 0o600)
+          with (stock / "electron").open("rb") as stream:
+              require(digest(stream, official[1]) == official)
+          PY
+          xvfb-run -a node scripts/electron-renderer-launch-comparison.mjs "$temp/stock/electron"
+      - name: Compare custom app bytes and rebuild native launcher
+        if: ${{ !cancelled() && steps.package_identity.outcome == 'success' }}
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {lstat, readdir, readFile} from 'node:fs/promises';
+          import {join} from 'node:path';
+          import {createHash} from 'node:crypto';
+          import {listPackage, statFile, extractFile} from '@electron/asar';
+          import boundary from './scripts/m101-runtime-boundary.cjs';
+          const fail = () => { throw Error('NEGRESCO_CUSTOM_APP_CORRESPONDENCE_REFUSED'); };
+          const requireCondition = value => { if (!value) fail(); };
+          const archive = 'release/OMSI-Manager-Preview-linux-x64/resources/app.asar';
+          const st = await lstat(archive);
+          requireCondition(st.isFile() && st.size > 0 && st.size <= 536870912);
+          const previous = boundary.auditPackagedRuntime(archive);
+          const names = listPackage(archive).map(s => s.replace(/^\//, ''));
+          requireCondition(names.length <= 100000 && new Set(names).size === names.length);
+          const members = new Set(names);
+          const digest = data => createHash('sha256').update(data).digest('hex');
+          let bytes = 0;
+          async function compare(relative) {
+            requireCondition(members.has(relative));
+            const source = await lstat(relative);
+            const entry = statFile(archive, relative, false);
+            requireCondition(source.isFile() && source.size <= 67108864 &&
+              entry && !entry.link && !entry.unpacked && !entry.files &&
+              Number.isSafeInteger(entry.size) && entry.size === source.size);
+            bytes += source.size;
+            requireCondition(bytes <= 268435456);
+            const expected = await readFile(relative);
+            const packed = extractFile(archive, relative);
+            requireCondition(expected.length === source.size && packed.length === source.size &&
+              digest(expected) === digest(packed));
+          }
+          for (const name of boundary.runtime) await compare('electron/' + name);
+          const distFiles = new Set(), distDirs = new Set(['dist']);
+          const queue = ['dist'];
+          requireCondition((await lstat('dist')).isDirectory());
+          while (queue.length) {
+            const dir = queue.pop();
+            for (const name of await readdir(dir)) {
+              requireCondition(name.length > 0 && name.length <= 255 &&
+                name !== '.' && name !== '..' && !/[\x00-\x1f\x7f\\]/.test(name));
+              const relative = join(dir, name);
+              const info = await lstat(relative);
+              requireCondition(distFiles.size + distDirs.size < 4096 && relative.length <= 1024);
+              if (info.isDirectory()) { distDirs.add(relative); queue.push(relative); }
+              else if (info.isFile()) { distFiles.add(relative); await compare(relative); }
+              else fail();
+            }
+          }
+          requireCondition(distFiles.has('dist/index.html'));
+          const expectedDist = new Set([...distDirs, ...distFiles]);
+          const actualDist = names.filter(s => s === 'dist' || s.startsWith('dist/'));
+          requireCondition(actualDist.length === expectedDist.size &&
+            actualDist.every(s => expectedDist.has(s)));
+          for (const dir of distDirs) {
+            const entry = statFile(archive, dir, false);
+            requireCondition(entry && entry.files && !entry.link && !entry.unpacked);
+          }
+          assert.equal(previous.electronModulesChecked, boundary.runtime.length);
+          console.log('NEGRESCO_CUSTOM_APP_CORRESPONDENCE', JSON.stringify({
+            schema:'NEGRESCO_CUSTOM_APP_CORRESPONDENCE_V1',
+            electronModulesCompared:boundary.runtime.length,
+            electronModulesMatched:boundary.runtime.length,
+            distFilesCompared:distFiles.size, distFilesMatched:distFiles.size,
+            distInventoryMatched:true, comparedBytes:bytes,
+            existingStaticBoundaryPassed:true, sameBuildSourceComparison:true,
+            entireAsarContentsVerified:false, independentBuildVerified:false,
+            independentSignatureVerified:false, fullPackageVerified:false,
+            fullElectronSandboxCertified:false, originalGateWaived:false, operationsEnabled:false
+          }));
+          JS
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          cc -std=c11 -O2 -Wall -Wextra -Werror -fPIE -pie \
+            "$PWD/native-launcher/omsi-manager-auto.c" -o "$tmp/OMSI-Manager-Auto"
+          cmp --silent "$tmp/OMSI-Manager-Auto" release/OMSI-Manager-Preview-linux-x64/OMSI-Manager-Auto
+          printf '%s\n' 'NEGRESCO_NATIVE_LAUNCHER_REBUILD {"schema":"NEGRESCO_NATIVE_LAUNCHER_REBUILD_V1","sameRunnerCompilerRebuildMatched":true,"independentToolchainVerified":false,"independentSignatureVerified":false,"fullPackageVerified":false,"originalGateWaived":false,"operationsEnabled":false}'
+      - name: Verify launcher environment refusals with disposable target
+        if: ${{ !cancelled() && steps.package_identity.outcome == 'success' }}
+        timeout-minutes: 2
+        run: |
+          python3 -I -S -B - <<'PY'
+          import os, pathlib, shutil, subprocess, tempfile, json
+          package = pathlib.Path("release/OMSI-Manager-Preview-linux-x64")
+          launchers = ("OMSI-Manager-Preview.sh", "OMSI-Manager-Auto")
+          forbidden = ("ELECTRON_DISABLE_SANDBOX", "ELECTRON_RUN_AS_NODE", "NODE_OPTIONS")
+          env = {k: v for k, v in os.environ.items() if k not in forbidden}
+          env.pop("OMSI_MANAGER_NATIVE_WAYLAND", None)
+          with tempfile.TemporaryDirectory() as directory:
+              root = pathlib.Path(directory)
+              target = root / "OMSI-Manager-Preview"
+              target.write_text("#!/bin/sh\nprintf 'SYNTHETIC_TARGET_REACHED\\n'\n", encoding="ascii")
+              target.chmod(0o700)
+              positives, negatives = 0, 0
+              for name in launchers:
+                  executable = root / name
+                  shutil.copyfile(package / name, executable)
+                  executable.chmod(0o700)
+                  def run(sample):
+                      return subprocess.run([str(executable)], env=sample, cwd=root,
+                          capture_output=True, text=True, timeout=5)
+                  control = run(env)
+                  if control.returncode != 0 or control.stdout != "SYNTHETIC_TARGET_REACHED\n":
+                      raise SystemExit("NEGRESCO_LAUNCHER_POSITIVE_CONTROL_REFUSED")
+                  positives += 1
+                  for key in forbidden:
+                      for value in ("", "0", "1"):
+                          result = run({**env, key: value})
+                          if result.returncode != 3 or result.stdout or "inherited runtime options are not permitted" not in result.stderr:
+                              raise SystemExit("NEGRESCO_LAUNCHER_ENVIRONMENT_REFUSAL_FAILED")
+                          negatives += 1
+                  control = run(env)
+                  if control.returncode != 0 or control.stdout != "SYNTHETIC_TARGET_REACHED\n":
+                      raise SystemExit("NEGRESCO_LAUNCHER_POSITIVE_CONTROL_REFUSED")
+                  positives += 1
+              print("NEGRESCO_LAUNCHER_ENVIRONMENT_REFUSALS", json.dumps({
+                  "positiveControls":positives, "negativeControls":negatives,
+                  "disposableTargetOnly":True, "originalGateWaived":False,
+                  "sandboxCertified":False, "operationsEnabled":False
+              }))
+          PY

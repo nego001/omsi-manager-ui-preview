@@ -1,0 +1,40 @@
+name: Negresco OMSI strategy benchmark
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/scripts/negresco-mod-lab/**'
+      - 'react-prototype/scripts/negresco-reader/**'
+      - '.github/workflows/negresco-mod-strategy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare cold-batch strategies under identical sequences
+        shell: bash
+        run: node react-prototype/scripts/negresco-mod-lab/omsi-strategy-cli.mjs > strategy-benchmark.json
+      - name: Summarize observed results
+        shell: bash
+        run: |
+          node -e 'const r=JSON.parse(require("node:fs").readFileSync("strategy-benchmark.json"));for(const c of r.cases)console.log("NEGRESCO_STRATEGY_OBSERVATION "+JSON.stringify({revision:r.revision,environment:r.environment,size:c.size,pattern:c.pattern,uniqueReports:c.uniqueReports,observations:c.observations.map(o=>({mode:o.mode,elapsedNs:o.elapsedNs,maxRetainedBytes:o.maxRetainedBytes,samples:o.samples})),recommendation:c.recommendation,expectedWireHashes:c.expectedWireHashes}));console.log("NEGRESCO_STRATEGY_DIGEST "+r.benchmarkDigest);'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: negresco-strategy-${{ matrix.os }}
+          path: strategy-benchmark.json
+          if-no-files-found: error
+          retention-days: 14

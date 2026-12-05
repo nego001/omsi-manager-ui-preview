@@ -45,7 +45,7 @@ const launcher=[
  'fi',
  // Electron can change execution mode via inherited environment variables.
  // Reject rather than silently accept unsafe runtime customization.
- 'if [ "${ELECTRON_RUN_AS_NODE+x}" = "x" ] || [ "${NODE_OPTIONS+x}" = "x" ]; then',
+ 'if [ "${ELECTRON_RUN_AS_NODE+x}" = "x" ] || [ "${NODE_OPTIONS+x}" = "x" ] || [ "${ELECTRON_DISABLE_SANDBOX+x}" = "x" ]; then',
  '  printf "%s\\n" "OMSI Manager Preview: inherited runtime options are not permitted." >&2',
  '  exit 3',
  'fi',

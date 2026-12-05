@@ -1,0 +1,38 @@
+name: Negresco Sound adaptive browser gate
+on:
+  pull_request:
+    paths:
+      - 'react-prototype/src/**'
+      - 'react-prototype/tests/sound-adaptive-integration.spec.ts'
+      - 'react-prototype/tests/fixture-library-preview.spec.ts'
+      - '.github/workflows/negresco-sound-adaptive.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: react-prototype
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/sound-adaptive-integration.spec.ts --workers=1 --retries=0 --reporter=list
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: negresco-sound-adaptive-${{ matrix.os }}
+          path: react-prototype/test-results/
+          if-no-files-found: warn
+          retention-days: 7

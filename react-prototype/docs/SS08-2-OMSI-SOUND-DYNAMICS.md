@@ -1,0 +1,3 @@
+# SS08.2 — Dynamic Curve & Pitch Engine
+
+Synthetic-only parameter evaluation from the SS08.1 parser. Volume curves use piecewise linear interpolation, held endpoints and multiplicative preview gain. Loop frequency uses absolute variable / reference * configured sample rate. Rates below 100 Hz are marked; rates above 384000 Hz and gain above 256 are outside local preview policy, not universal simulator limits. Missing variables remain unresolved. No trigger, conditions, spatial routing, playback or real files are enabled. Six new synthetic contracts cover numeric behavior, missing data, limits, determinism and non-execution. Community reference: https://openomsi.org/docs/formats/sounds/ . Exact OMSI 2 equivalence is not established.

@@ -5,7 +5,7 @@ on:
   pull_request:
 concurrency:
   group: react-prototype-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.head_ref != 'feat/f4-negresco-runtime-integration' && github.ref_name != 'feat/f4-negresco-runtime-integration' }}
 
 jobs:
   build:
@@ -102,6 +102,8 @@ jobs:
         run: node --test scripts/linux-shell-wrapper.test.cjs
       - name: Packaged renderer kernel evidence parser contracts (synthetic only)
         run: node --test scripts/electron-renderer-kernel-evidence.test.mjs
+      - name: Archive SHA256 fingerprint and strict sidecar contracts (synthetic only)
+        run: node --test scripts/auto-x11-archive-provenance.test.mjs
       - name: Test packaged Linux ELF GUI using synthetic game folder
         timeout-minutes: 5
         run: xvfb-run -a npm run test:portable:linux
@@ -141,8 +143,6 @@ jobs:
         run: node --test scripts/auto-x11-early-native-kernel.test.mjs
       - name: Native startup-edge cmdline witness refusal tests
         run: node --test scripts/auto-x11-spawn-witness.test.mjs
-      - name: Archive SHA256 fingerprint and strict sidecar contracts (synthetic only)
-        run: node --test scripts/auto-x11-archive-provenance.test.mjs
       - name: Sanitized X11 evidence format and privacy refusal contracts
         run: node --test scripts/auto-x11-sanitized-evidence.test.mjs
       - name: Cross-runner X11 evidence comparison refusal contracts
@@ -453,6 +453,28 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+
+  windows_archive_audit:
+    name: Windows archive / same-run checksum and manifest (unsigned, read-only)
+    needs: windows_portable
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test archive verification and independent Windows refusal contracts
+        run: python3 -m unittest discover -s react-prototype/scripts -p test_portable_pair_audit.py -v
+      - uses: actions/download-artifact@v4
+        with:
+          name: OMSI-Manager-Preview-Windows-x64-UNSIGNED
+          path: windows-archive-evidence
+      - name: Verify Windows SHA256 sidecar and source manifest without extracting inner ZIP
+        env:
+          OMSI_PAIR_AUDIT_SCOPE: CI_UNSIGNED_WINDOWS_ONLY
+        run: python3 react-prototype/scripts/portable_pair_audit.py windows-archive-evidence
+      # This does not approve Linux, replace pair audit, or certify signatures.
 
   portable_pair_audit:
     name: Windows + Linux archives / same-commit read-only provenance

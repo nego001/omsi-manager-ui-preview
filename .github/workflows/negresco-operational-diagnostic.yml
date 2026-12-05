@@ -1,0 +1,124 @@
+name: Negresco operational refusal diagnostics
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/scripts/electron-renderer-*.mjs'
+      - 'react-prototype/scripts/windows-blocking-diagnostic*.mjs'
+      - 'react-prototype/scripts/windows-staged-network*.mjs'
+      - 'react-prototype/scripts/windows-network-progress*.mjs'
+      - 'react-prototype/scripts/windows-pipe-progress*.mjs'
+      - 'react-prototype/scripts/windows-winsock-progress*.mjs'
+      - 'react-prototype/scripts/windows-wfp-observation*.mjs'
+      - 'react-prototype/scripts/windows-wfp-audit-availability*.mjs'
+      - 'react-prototype/native-lab/negresco-windows-wfp-audit-availability.ps1'
+      - 'react-prototype/native-lab/negresco-windows-wfp-observation.ps1'
+      - 'react-prototype/native-lab/negresco-windows-winsock-progress.ps1'
+      - 'react-prototype/native-lab/negresco-windows-pipe-progress.ps1'
+      - 'react-prototype/native-lab/negresco-windows-network-progress.ps1'
+      - 'react-prototype/native-lab/negresco-windows-staged-network.ps1'
+      - 'react-prototype/scripts/native-refusal-reconciliation*.mjs'
+      - 'react-prototype/scripts/native-qualification-review*.mjs'
+      - 'react-prototype/docs/evidence/F408A10-native-review-snapshot.json'
+      - 'react-prototype/scripts/operational-admission*.mjs'
+      - 'react-prototype/scripts/controlled-ipc*.mjs'
+      - 'react-prototype/scripts/controlled-read*.mjs'
+      - 'react-prototype/scripts/controlled-analysis*.mjs'
+      - 'react-prototype/scripts/controlled-adversarial*.mjs'
+      - 'react-prototype/scripts/controlled-security-audit*.mjs'
+      - 'react-prototype/scripts/controlled-integration-closure*.mjs'
+      - 'react-prototype/scripts/negresco-mod-lab/**'
+      - 'react-prototype/scripts/negresco-reader/**'
+      - 'react-prototype/scripts/negresco-core/runtime-read-policy.mjs'
+      - 'react-prototype/scripts/negresco-reader/index.mjs'
+      - 'react-prototype/scripts/negresco-ipc-lab/**'
+      - 'react-prototype/docs/evidence/F407A3-native-refusal-snapshot.json'
+      - 'react-prototype/native-lab/negresco-windows-blocking-diagnostic.ps1'
+      - 'react-prototype/scripts/portable-linux-smoke.mjs'
+      - '.github/workflows/negresco-operational-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic-contract:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preserve strict renderer gate and supplemental diagnostic contracts
+        run: node --test react-prototype/scripts/electron-renderer-kernel-evidence.test.mjs react-prototype/scripts/electron-renderer-refusal-diagnostic.test.mjs react-prototype/scripts/electron-renderer-native-linkage.test.mjs react-prototype/scripts/electron-renderer-thread-observation.test.mjs react-prototype/scripts/electron-renderer-thread-group.test.mjs react-prototype/scripts/electron-renderer-activity-correlation.test.mjs react-prototype/scripts/electron-renderer-workload.test.mjs react-prototype/scripts/electron-renderer-identity-review.test.mjs react-prototype/scripts/electron-renderer-runtime-version.test.mjs react-prototype/scripts/electron-renderer-role-controls.test.mjs react-prototype/scripts/windows-blocking-diagnostic.test.mjs react-prototype/scripts/windows-staged-network.test.mjs react-prototype/scripts/windows-network-progress.test.mjs react-prototype/scripts/windows-pipe-progress.test.mjs react-prototype/scripts/windows-winsock-progress.test.mjs react-prototype/scripts/windows-wfp-observation.test.mjs react-prototype/scripts/windows-wfp-audit-availability.test.mjs react-prototype/scripts/native-refusal-reconciliation.test.mjs react-prototype/scripts/native-qualification-review.test.mjs react-prototype/scripts/operational-admission.test.mjs react-prototype/scripts/controlled-ipc.test.mjs react-prototype/scripts/controlled-read.test.mjs react-prototype/scripts/controlled-analysis.test.mjs react-prototype/scripts/controlled-adversarial.test.mjs react-prototype/scripts/controlled-security-audit.test.mjs react-prototype/scripts/controlled-integration-closure.test.mjs
+      - name: Observe disposable Windows blocking connect
+        if: runner.os == 'Windows'
+        run: node react-prototype/scripts/windows-blocking-diagnostic-cli.mjs
+      - name: Observe independent Windows startup socket and connect trials
+        if: runner.os == 'Windows'
+        run: node react-prototype/scripts/windows-staged-network-cli.mjs
+      - name: Observe same-process Windows network progress
+        if: runner.os == 'Windows'
+        run: node react-prototype/scripts/windows-network-progress-cli.mjs
+      - name: Observe bounded inherited Windows progress pipe
+        if: runner.os == 'Windows'
+        run: node react-prototype/scripts/windows-pipe-progress-cli.mjs
+      - name: Observe direct Winsock AppContainer connection
+        if: runner.os == 'Windows'
+        run: node react-prototype/scripts/windows-winsock-progress-cli.mjs
+      - name: Correlate WFP records with read-only audit availability
+        if: runner.os == 'Windows'
+        run: node react-prototype/scripts/windows-wfp-audit-availability-cli.mjs
+      - name: Reconcile historical native diagnostic snapshot (not qualification)
+        run: node react-prototype/scripts/native-refusal-reconciliation-cli.mjs
+      - name: Reconcile F4.08 historical native review (not qualification)
+        run: node react-prototype/scripts/native-qualification-review-cli.mjs
+      - name: Verify deny-only operational admission
+        run: node react-prototype/scripts/operational-admission-cli.mjs
+      - name: Exercise disconnected controlled IPC adapter
+        run: node react-prototype/scripts/controlled-ipc-cli.mjs
+      - name: Exercise synthetic snapshot reading and mutation refusal
+        run: node react-prototype/scripts/controlled-read-cli.mjs
+      - name: Verify controlled read to unified analysis on three workloads
+        run: node react-prototype/scripts/controlled-analysis-cli.mjs
+      - name: Exercise fixed adversarial integration cases
+        run: node react-prototype/scripts/controlled-adversarial-cli.mjs
+      - name: Derive and reverify integrated synthetic security audit
+        run: node react-prototype/scripts/controlled-security-audit-cli.mjs
+      - name: Collect synthetic closure bundle
+        shell: bash
+        run: node react-prototype/scripts/controlled-integration-closure-cli.mjs collect > integration-evidence.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integration-closure-${{ runner.os }}
+          path: integration-evidence.json
+          if-no-files-found: error
+          retention-days: 14
+  reconcile-closure:
+    needs: diagnostic-contract
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: integration-closure-Linux
+          path: closure-evidence/linux
+      - uses: actions/download-artifact@v4
+        with:
+          name: integration-closure-Windows
+          path: closure-evidence/windows
+      - name: Recompute and reconcile both synthetic platform bundles
+        run: node react-prototype/scripts/controlled-integration-closure-cli.mjs reconcile

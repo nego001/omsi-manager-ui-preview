@@ -1,0 +1,38 @@
+name: Negresco local audio performance qualification
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/src/local-*.mjs'
+      - 'react-prototype/src/sound-*.mjs'
+      - 'react-prototype/scripts/local-audio-benchmark.mjs'
+      - '.github/workflows/negresco-local-audio-benchmark.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Measure isolated production audio kernels
+        shell: bash
+        run: |
+          set -o pipefail
+          node react-prototype/scripts/local-audio-benchmark.mjs | tee local-audio-performance.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-audio-performance-${{ matrix.os }}
+          path: local-audio-performance.json
+          if-no-files-found: error

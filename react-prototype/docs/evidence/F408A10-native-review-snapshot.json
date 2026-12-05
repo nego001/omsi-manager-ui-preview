@@ -1,0 +1,340 @@
+{
+  "schema": "NEGRESCO_F408_NATIVE_REVIEW_SNAPSHOT_V1",
+  "revision": "093e4bbd87f20eb7040900d6a600488bc4e0608a",
+  "diagnostics": {
+    "linux": {
+      "runId": 46323719916,
+      "jobId": 141537556024,
+      "counts": {
+        "tests": 287,
+        "pass": 287,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      }
+    },
+    "windows": {
+      "runId": 46323719916,
+      "jobId": 141537556346,
+      "counts": {
+        "tests": 287,
+        "pass": 287,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "windows": {
+    "runId": 46323719916,
+    "jobId": 141537556346,
+    "blocking": {
+      "schema": "NEGRESCO_WINDOWS_BLOCKING_CONNECT_DIAGNOSTIC_V1",
+      "scope": "disposable-windows-appcontainer-network",
+      "mode": "blocking-connect",
+      "outcome": "watchdog-timeout",
+      "explicitDenialObserved": false,
+      "positiveBefore": true,
+      "positiveAfter": true,
+      "appContainerTokenVerified": true,
+      "zeroCapabilitiesVerified": true,
+      "profileSidVerified": true,
+      "loopbackListenerUnreached": true,
+      "profileDeleteSucceeded": true,
+      "temporaryFilesRemoved": true,
+      "firewallChanged": false,
+      "auditPolicyChanged": false,
+      "originalGateWaived": false,
+      "allNetworkDeniedVerified": false,
+      "readerIntegrated": false,
+      "operationsEnabled": false,
+      "realReadsPerformed": false,
+      "diagnosticOnly": true,
+      "originalGatePassed": false,
+      "sourceAuthenticityVerified": false
+    },
+    "staged": {
+      "schema": "NEGRESCO_WINDOWS_STAGED_NETWORK_V1",
+      "scope": "disposable-windows-appcontainer-network",
+      "startup": "completed",
+      "socket": "completed",
+      "connect": "watchdog-timeout",
+      "positiveControls": 6,
+      "restrictedTrials": 3,
+      "appContainerTokenVerified": true,
+      "zeroCapabilitiesVerified": true,
+      "profileSidVerified": true,
+      "restrictedListenerUnreached": true,
+      "profileDeleteSucceeded": true,
+      "temporaryFilesRemoved": true,
+      "firewallChanged": false,
+      "auditPolicyChanged": false,
+      "originalGateWaived": false,
+      "allNetworkDeniedVerified": false,
+      "operationsEnabled": false,
+      "realReadsPerformed": false,
+      "category": "separate-startup-and-socket-controls-completed-connect-inconclusive",
+      "explicitConnectDenialObserved": false,
+      "separateProcesses": true,
+      "connectPhaseReachedVerified": false,
+      "originalGatePassed": false,
+      "sourceAuthenticityVerified": false,
+      "nativeIsolationVerified": false,
+      "productionAdmissionAvailable": false
+    },
+    "fileProgress": {
+      "schema": "NEGRESCO_WINDOWS_NETWORK_PROGRESS_V1",
+      "scope": "disposable-windows-appcontainer-network",
+      "outcome": "marker-write-incomplete",
+      "progress": "none",
+      "positiveBefore": true,
+      "positiveAfter": true,
+      "appContainerTokenVerified": true,
+      "zeroCapabilitiesVerified": true,
+      "profileSidVerified": true,
+      "restrictedListenerUnreached": true,
+      "profileDeleteSucceeded": true,
+      "temporaryFilesRemoved": true,
+      "disposableMarkerFileAclConfigured": true,
+      "disposableMarkerLowIntegrityConfigured": true,
+      "firewallChanged": false,
+      "auditPolicyChanged": false,
+      "originalGateWaived": false,
+      "allNetworkDeniedVerified": false,
+      "operationsEnabled": false,
+      "realReadsPerformed": false,
+      "category": "instrumentation-incomplete",
+      "explicitConnectDenialObserved": false,
+      "sameProcessSocketCreationReported": false,
+      "preconnectMarkerReported": false,
+      "connectReturnCorroboratedByExit": false,
+      "markerAuthenticityIndependentlyVerified": false,
+      "originalGatePassed": false,
+      "nativeIsolationVerified": false,
+      "productionAdmissionAvailable": false
+    },
+    "pipeProgress": {
+      "schema": "NEGRESCO_WINDOWS_PIPE_PROGRESS_V1",
+      "scope": "disposable-windows-appcontainer-network",
+      "outcome": "watchdog-timeout",
+      "progress": "before-connect",
+      "positiveBefore": true,
+      "positiveAfter": true,
+      "appContainerTokenVerified": true,
+      "zeroCapabilitiesVerified": true,
+      "profileSidVerified": true,
+      "restrictedListenerUnreached": true,
+      "profileDeleteSucceeded": true,
+      "temporaryFilesRemoved": true,
+      "explicitWriteHandleListConfigured": true,
+      "readHandleNotInheritable": true,
+      "pipeWriterClosedBeforeResume": true,
+      "firewallChanged": false,
+      "auditPolicyChanged": false,
+      "originalGateWaived": false,
+      "allNetworkDeniedVerified": false,
+      "operationsEnabled": false,
+      "realReadsPerformed": false,
+      "category": "watchdog-after-preconnect-marker",
+      "explicitConnectDenialObserved": false,
+      "sameProcessSocketCreationReported": true,
+      "preconnectMarkerReported": true,
+      "connectReturnCorroboratedByExit": false,
+      "markerAuthenticityIndependentlyVerified": false,
+      "operationalTransportConnected": false,
+      "originalGatePassed": false,
+      "nativeIsolationVerified": false,
+      "productionAdmissionAvailable": false
+    }
+  },
+  "linux": {
+    "runId": 46323725196,
+    "jobId": 141537574646,
+    "linkage": {
+      "scenario": "linux-packaged-main",
+      "observation": {
+        "schema": "NEGRESCO_RENDERER_NATIVE_LINKAGE_V1",
+        "ancestorChainObserved": true,
+        "chainLength": 4,
+        "sampledProcessContinuity": true,
+        "packageExecutableIdentityMatched": true,
+        "mainCommandLineCategory": "no-known-bypass-switch-observed",
+        "rendererCommandLineCategory": "single-argument",
+        "restrictedPrivilegeSample": true,
+        "category": "consistent-supplemental-linkage",
+        "originalGateWaived": false,
+        "rendererIdentityCertified": false,
+        "fullElectronSandboxCertified": false,
+        "packageAuthenticityVerified": false,
+        "rawProcessDataExposed": false,
+        "hostPolicyChanged": false,
+        "operationsEnabled": false
+      },
+      "electronMetricSampleMatched": true,
+      "originalGateWaived": false,
+      "operationsEnabled": false
+    },
+    "threadObservation": {
+      "scenario": "linux-packaged-main",
+      "observation": {
+        "schema": "NEGRESCO_RENDERER_THREAD_OBSERVATION_V1",
+        "main": {
+          "nameCategory": "other",
+          "leaderFieldsMatched": true,
+          "seccomp": "off",
+          "noNewPrivs": "disabled",
+          "title": {
+            "shape": "multiple-arguments",
+            "roleMarker": "none",
+            "knownBypassMarkerObserved": false
+          },
+          "birthMatched": true
+        },
+        "renderer": {
+          "nameCategory": "other",
+          "leaderFieldsMatched": true,
+          "seccomp": "filter",
+          "noNewPrivs": "enabled",
+          "title": {
+            "shape": "single-argument",
+            "roleMarker": "renderer",
+            "knownBypassMarkerObserved": false
+          },
+          "birthMatched": true
+        },
+        "category": "thread-role-inconclusive",
+        "threadLabelsMutable": true,
+        "titleMarkersAreNotArgv": true,
+        "rendererIdentityCertified": false,
+        "fullElectronSandboxCertified": false,
+        "rawProcessDataExposed": false,
+        "hostPolicyChanged": false,
+        "originalGateWaived": false,
+        "operationsEnabled": false
+      },
+      "electronMetricSampleMatched": true,
+      "originalGateWaived": false,
+      "operationsEnabled": false
+    },
+    "threadGroup": {
+      "scenario": "linux-packaged-main",
+      "observation": {
+        "schema": "NEGRESCO_RENDERER_THREAD_GROUP_V1",
+        "sampledThreads": 12,
+        "restrictedThreads": 12,
+        "kernelFlagsIncomplete": 0,
+        "privilegeOrFilterIncomplete": 0,
+        "unavailableThreads": 0,
+        "stableSampledMembership": true,
+        "category": "all-sampled-threads-restricted",
+        "fullElectronSandboxCertified": false,
+        "rendererIdentityCertified": false,
+        "originalGateWaived": false,
+        "rawProcessDataExposed": false,
+        "operationsEnabled": false
+      },
+      "windowSecurity": {
+        "preferencesMatched": true,
+        "knownMainBypassSwitchPresent": false,
+        "category": "expected-main-configuration-observed",
+        "nativeSandboxCertified": false,
+        "originalGateWaived": false,
+        "operationsEnabled": false
+      },
+      "electronMetricSampleMatched": true,
+      "originalGateWaived": false,
+      "operationsEnabled": false
+    },
+    "workloads": [
+      {
+        "trial": 1,
+        "category": "duration-completed",
+        "operationsEnabled": false
+      },
+      {
+        "trial": 2,
+        "category": "duration-completed",
+        "operationsEnabled": false
+      }
+    ],
+    "activity": {
+      "scenario": "linux-packaged-main",
+      "observation": {
+        "schema": "NEGRESCO_RENDERER_ACTIVITY_CORRELATION_V1",
+        "trials": 2,
+        "trialCategories": [
+          "targeted-renderer-activity-correlated",
+          "targeted-renderer-activity-correlated"
+        ],
+        "electronMetricSampleMatched": true,
+        "category": "repeated-targeted-activity-correlated",
+        "sampledCpuAccountingOnly": true,
+        "exclusiveProcessExecutionProven": false,
+        "rendererIdentityCertified": false,
+        "fullElectronSandboxCertified": false,
+        "originalGateWaived": false,
+        "rawProcessDataExposed": false,
+        "hostPolicyChanged": false,
+        "operationsEnabled": false
+      },
+      "originalGateWaived": false,
+      "operationsEnabled": false
+    },
+    "review": {
+      "schema": "NEGRESCO_RENDERER_IDENTITY_REVIEW_V1",
+      "checks": {
+        "tabMetricPair": true,
+        "wholeObservationContinuity": true,
+        "executableAndAncestry": true,
+        "rendererTitleMarker": true,
+        "sampledThreadRestrictions": true,
+        "windowSecurityConfiguration": true,
+        "targetedActivityCorrelation": true,
+        "restrictedRendererSurface": true
+      },
+      "missing": [],
+      "category": "candidate-ready-for-independent-review",
+      "identityQualificationPolicyChanged": false,
+      "rendererIdentityCertified": false,
+      "fullElectronSandboxCertified": false,
+      "originalGateWaived": false,
+      "productionAdmissionAvailable": false,
+      "rawProcessDataExposed": false,
+      "operationsEnabled": false
+    },
+    "originalRefusal": {
+      "scenario": "linux-packaged-main",
+      "reason": "invalid-proc-command-line",
+      "commandLineShape": "single-argument",
+      "rendererRefusalDiagnostic": {
+        "schema": "NEGRESCO_RENDERER_REFUSAL_DIAGNOSTIC_V1",
+        "continuity": "matched-samples",
+        "exeCategory": "expected-basename",
+        "retryShape": "single-argument",
+        "seccomp": "filter",
+        "noNewPrivs": "enabled",
+        "originalRefusalPreserved": true,
+        "rendererIdentityCertified": false,
+        "fullElectronSandboxCertified": false,
+        "rawProcessDataExposed": false,
+        "hostPolicyChanged": false,
+        "operationsEnabled": false
+      },
+      "fullElectronSandboxCertified": false,
+      "hostPolicyChanged": false,
+      "rawProcessDataExposed": false
+    }
+  },
+  "windowsOriginal": {
+    "runId": 46323725150,
+    "jobId": 141537573717,
+    "counts": {
+      "tests": 385,
+      "pass": 384,
+      "fail": 1,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "refusal": "native:restricted-exit-83:0:audit-no-events:controls-passed"
+  }
+}

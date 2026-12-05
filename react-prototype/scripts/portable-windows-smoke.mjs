@@ -5,6 +5,7 @@ import {constants} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve, dirname} from 'node:path';
 import { _electron as electron } from 'playwright';
+import {verifyDesktopTitle} from './verify-desktop-title.mjs';
 import {verifyBuildManifest} from './portable-build-manifest.mjs';
 import {verifyPackagedCSPRuntime} from './verify-packaged-csp-runtime.mjs';
 
@@ -57,6 +58,7 @@ try{
  assert.ok(info.windows>0,'Deve abrir uma janela');
  const window=await application.firstWindow();
  await window.getByRole('heading',{name:'Seu universo de simulação, organizado.'}).waitFor({timeout:30000});
+  await verifyDesktopTitle(application, window);
  await verifyPackagedCSPRuntime(window);
  // First keyboard Tab must offer a direct route to the active document content.
  await window.keyboard.press('Tab');

@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reviewRoleControls as review} from './electron-renderer-role-controls.mjs';
+const rows=()=>[{pid:10,type:'Browser',creationTime:100},{pid:20,type:'Tab',creationTime:101},{pid:30,type:'GPU',creationTime:102},{pid:40,type:'Utility',creationTime:103}];
+test('stable live-shaped control roles refused by existing metric verifier',()=>{const r=review(10,20,rows(),rows());assert.equal(r.category,'observed-nonrenderer-metric-controls-refused');assert.equal(r.controls.filter(c=>c.category==='role-and-pid-substitution-refused').length,3);});
+test('no non-browser controls remains incomplete',()=>{const a=rows().slice(0,2);assert.equal(review(10,20,a,a).category,'role-controls-incomplete');});
+test('changed renderer birth marker or role does not pass',()=>{for(const patch of [{creationTime:999},{type:'GPU'}]){const b=rows();Object.assign(b[1],patch);assert.equal(review(10,20,rows(),b).targetMetricMatched,false);}});
+test('changed negative role process is not stable evidence',()=>{const b=rows();b[2].creationTime++;b[3].creationTime++;assert.equal(review(10,20,rows(),b).category,'role-controls-incomplete');});
+test('browser must correspond to actual main pid',()=>assert.equal(review(11,20,rows(),rows()).category,'role-controls-incomplete'));
+test('duplicate invalid and oversized metric samples refused',()=>{for(const a of [[...rows(),rows()[0]],[],Array.from({length:65},(_,i)=>({pid:i+100,type:'GPU',creationTime:1})),[{pid:0,type:'Browser',creationTime:1}]])assert.throws(()=>review(10,20,a,rows()));});
+test('getter and extra fields refused',()=>{const a=rows();Object.defineProperty(a[0],'type',{enumerable:true,get(){throw Error('unexpected getter');}});assert.throws(()=>review(10,20,a,rows()),/NEGRESCO_RENDERER_ROLE_CONTROLS_REFUSED/);assert.throws(()=>review(10,20,[{...rows()[0],path:'private'}],rows()));});
+test('report is frozen and never confers native qualification',()=>{const r=review(10,20,rows(),rows());assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.controls));for(const k of ['kernelRoleIndependentlyVerified','upstreamZygoteSourceVerified','independentReviewerApproved','originalGateWaived','rendererIdentityCertified','fullElectronSandboxCertified','rawProcessDataExposed','operationsEnabled'])assert.equal(r[k],false);});

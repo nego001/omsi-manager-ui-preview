@@ -1,0 +1,2 @@
+export type Spectrum=Readonly<{fftSize:number;hopSize:number;window:'periodic-hann';binSpacingHz:number;rate:number;channel:number;frameCount:number;coveredSamples:number;uncoveredTailSamples:number;spectrum:readonly Readonly<{hz:number;dbfs:number}>[];frames:readonly Readonly<{timeSeconds:number;dbfs:readonly number[]}>[];dominantBin:Readonly<{hz:number;dbfs:number}>|null;operationsEnabled:false}>;
+export function analyzeFixtureSpectrum(input:{samples:readonly number[];rate:number;channels:number;channel:number;fftSize:number}):Spectrum;

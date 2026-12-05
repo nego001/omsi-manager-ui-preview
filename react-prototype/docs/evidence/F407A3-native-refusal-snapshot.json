@@ -1,0 +1,64 @@
+{
+  "schema": "NEGRESCO_NATIVE_REFUSAL_SNAPSHOT_V1",
+  "revision": "12967f7f4170cd9bfc1ef6151f7dae77aa24c3d0",
+  "windowsBlocking": {
+    "runId": 46272619915,
+    "jobId": 141376687378,
+    "observation": {
+      "schema": "NEGRESCO_WINDOWS_BLOCKING_CONNECT_DIAGNOSTIC_V1",
+      "scope": "disposable-windows-appcontainer-network",
+      "mode": "blocking-connect",
+      "outcome": "watchdog-timeout",
+      "explicitDenialObserved": false,
+      "positiveBefore": true,
+      "positiveAfter": true,
+      "appContainerTokenVerified": true,
+      "zeroCapabilitiesVerified": true,
+      "profileSidVerified": true,
+      "loopbackListenerUnreached": true,
+      "profileDeleteSucceeded": true,
+      "temporaryFilesRemoved": true,
+      "firewallChanged": false,
+      "auditPolicyChanged": false,
+      "originalGateWaived": false,
+      "allNetworkDeniedVerified": false,
+      "readerIntegrated": false,
+      "operationsEnabled": false,
+      "realReadsPerformed": false,
+      "diagnosticOnly": true,
+      "originalGatePassed": false,
+      "sourceAuthenticityVerified": false
+    }
+  },
+  "windowsOriginal": {
+    "runId": 46272624649,
+    "jobId": 141376701992,
+    "refusal": "native:restricted-exit-83:0:audit-no-events:controls-passed"
+  },
+  "linuxRenderer": {
+    "runId": 46272624644,
+    "jobId": 141376841128,
+    "observation": {
+      "scenario": "linux-packaged-main",
+      "reason": "invalid-proc-command-line",
+      "commandLineShape": "single-argument",
+      "rendererRefusalDiagnostic": {
+        "schema": "NEGRESCO_RENDERER_REFUSAL_DIAGNOSTIC_V1",
+        "continuity": "matched-samples",
+        "exeCategory": "expected-basename",
+        "retryShape": "single-argument",
+        "seccomp": "filter",
+        "noNewPrivs": "enabled",
+        "originalRefusalPreserved": true,
+        "rendererIdentityCertified": false,
+        "fullElectronSandboxCertified": false,
+        "rawProcessDataExposed": false,
+        "hostPolicyChanged": false,
+        "operationsEnabled": false
+      },
+      "fullElectronSandboxCertified": false,
+      "hostPolicyChanged": false,
+      "rawProcessDataExposed": false
+    }
+  }
+}

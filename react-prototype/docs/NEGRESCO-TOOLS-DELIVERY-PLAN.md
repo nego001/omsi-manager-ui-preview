@@ -34,3 +34,9 @@ Ubuntu 24.04 strict X11, desktop real Hyprland/GNOME/KDE conforme suporte, selet
 ## Regra de acompanhamento
 
 Cada entrega registra commit, escopo, critérios, testes efetivamente executados e lacunas. Não confundir demonstração com recurso real, aprovação de revisão antiga com aprovação atual ou aprovação do plano com autorização de merge/release. Preferir entregas verticais completas a etapas artificiais de consulta de CI. Base M145 `218bc2407dfb223aeb014528c7d3dcdf09313f50` preservada.
+
+## Revisão de execução aprovada — 30/11/2026
+A estratégia [entregas integradas](NEGRESCO-TOOLS-DELIVERY-STRATEGY.md) substitui a cadência de microetapas, não os critérios F1–F10. Encerrada a sequência de otimizações sintéticas F4.09A após homologação da guarda visual. F4 real ainda bloqueada. Primeiro ciclo D1: seleção de snapshot na Biblioteca e diagnóstico do mesmo retrato no Histórico, sem reclassificação. Frentes independentes podem avançar, com commits testáveis e sem paralelismo de agentes presumido.
+
+## Ordered recovery — 2026-12-02
+Owner requested consolidation and ordered work. See [master recovery audit](NEGRESCO-TOOLS-RECOVERY-AUDIT-20261202.md). A00 active; no new intelligence feature stages until prerequisites and actual qualification results reviewed. Original F1–F10 criteria and all mandatory security/release gates remain.

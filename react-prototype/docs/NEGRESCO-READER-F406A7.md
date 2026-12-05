@@ -1,0 +1,7 @@
+# F4.06A.7 — Variant indexes and parallel benchmark
+
+A.6 run 46269178691: 336/336 per OS, 672 total, no failures/skips/cancellations. Native combined/core and React broader workflows failed.
+
+Replace repeated per-root filters in dependency, cross-script, physics, asset, diagnostics and unified review projections with bounded membership indexes. Preserve ordering, repeated row occurrences, deduplicate repeated membership, exclude unassigned observations. Physics matched-role lookup preserves sorted distinct roles and ignores unmatched references. Internal index stores references to derived rows, not raw bytes; lists and lookup facade frozen, source row objects retain original lifecycle. Max 32 roots, 24576 rows, 4096 matched-role input edges. Construction costs O(R + N + M) for roots R, rows N and membership occurrences M, instead of repeated scanning; index memory overhead and actual wall-clock gains unmeasured.
+
+Separate parallel benchmark uses six fixed baseline jobs in sequential main-thread mode and 1/2/4 worker modes, one warmup per mode, three measured batches per mode on each OS, alternating mode order. Includes fresh worker startup, output validation and batch overhead; exact hashes checked against sequential reference. 24 measured batches total, no speedup threshold. JSON evidence uploaded. 21 new tests, 357 per platform, 714 expected; pending CI. No native integration or real reads. Next: bounded stress and saturation tests.

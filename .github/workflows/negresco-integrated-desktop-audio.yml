@@ -1,0 +1,30 @@
+name: Negresco integrated desktop audio export lab
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/scripts/local-audio-*.mjs'
+      - 'react-prototype/scripts/local-native-audio-export-lab.mjs'
+      - 'react-prototype/scripts/local-audio-real-export-manual.cjs'
+      - 'react-prototype/scripts/negresco-core/local-audio-integrated-export-lab.test.mjs'
+      - '.github/workflows/negresco-integrated-desktop-audio.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integrated:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check react-prototype/scripts/local-audio-real-export-manual.cjs
+      - run: node --test react-prototype/scripts/negresco-core/local-audio-ipc-admission-lab.test.mjs react-prototype/scripts/negresco-core/local-audio-save-consent-lab.test.mjs react-prototype/scripts/negresco-core/local-native-audio-export-lab.test.mjs react-prototype/scripts/negresco-core/local-audio-integrated-export-lab.test.mjs react-prototype/scripts/negresco-core/local-native-cfg-pair-lab.test.mjs

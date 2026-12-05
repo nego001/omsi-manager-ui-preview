@@ -1,0 +1,10 @@
+import {createControlledOfflineIpc} from './controlled-ipc.mjs';
+import {SCHEMA,encodeFixtureRequest} from './negresco-ipc-lab/fixture-protocol.mjs';
+import {OPERATIONAL_ADMISSION_SCHEMA} from './operational-admission.mjs';
+const c=createControlledOfflineIpc();
+const responses=['missing','network','cpu','quarantine','complete'].map((scenario,i)=>c.exchange(encodeFixtureRequest({schema:SCHEMA,scope:'synthetic-fixture',direction:'request',requestId:(i+1).toString(16).padStart(32,'0'),kind:'diagnostic.preview',payload:{scenario}})));
+const decisions=['linux','win32'].map(platform=>c.requestOperational(JSON.stringify({schema:OPERATIONAL_ADMISSION_SCHEMA,scope:'operational-request',platform,operation:'connect-ipc'})));
+c.close();
+const evidence=c.inspect();
+if(responses.some(r=>r.response.payload.verified!==0||r.operationsEnabled!==false)||decisions.some(d=>d.decision!=='deny')||evidence.status.activeSessions!==0)throw Error('CONTROLLED_IPC_UNEXPECTED');
+console.log('NEGRESCO_CONTROLLED_IPC_CONTRACT '+JSON.stringify({exchanges:responses.length,denied:decisions.length,receiptDigests:responses.map(r=>r.receiptDigest),auditRecords:evidence.verification.verifiedRecords,status:evidence.status}));

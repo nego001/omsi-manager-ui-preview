@@ -121,7 +121,8 @@ int main(int argc,char **argv) {
   // Do not allow inherited Electron-as-Node or Node runtime injection in
   // the standard native launch path. Even empty variables are rejected.
   // The explicit --diagnose-sandbox mode above remains read-only and works.
-  if(getenv("ELECTRON_RUN_AS_NODE") || getenv("NODE_OPTIONS"))
+  if(getenv("ELECTRON_RUN_AS_NODE") || getenv("NODE_OPTIONS") ||
+     getenv("ELECTRON_DISABLE_SANDBOX"))
     return refuse("inherited runtime options are not permitted");
   enum desktop d=desktop_from(getenv("XDG_CURRENT_DESKTOP"));
   const char *backend=backend_from(d);

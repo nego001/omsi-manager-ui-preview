@@ -1,0 +1,39 @@
+name: Negresco OMSI parallel benchmark
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/scripts/negresco-mod-lab/**'
+      - 'react-prototype/scripts/negresco-reader/**'
+      - '.github/workflows/negresco-mod-parallel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare fixed batch including worker startup
+        shell: bash
+        run: node react-prototype/scripts/negresco-mod-lab/omsi-parallel-benchmark-cli.mjs > parallel-benchmark.json
+      - name: Print evidence
+        shell: bash
+        run: cat parallel-benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: negresco-parallel-${{ matrix.os }}
+          path: parallel-benchmark.json
+          if-no-files-found: error
+          retention-days: 14

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { _electron as electron } from 'playwright';
+import {verifyDesktopTitle} from './verify-desktop-title.mjs';
 
 let application;
 try {
@@ -12,6 +13,7 @@ try {
   });
   const window = await application.firstWindow();
   await window.getByRole('heading',{name:'Seu universo de simulação, organizado.'}).waitFor({timeout:20000});
+  await verifyDesktopTitle(application, window);
   const capabilities = await window.evaluate(() => ({
     nodeRequire: typeof window.require,
     nodeProcess: typeof window.process,
