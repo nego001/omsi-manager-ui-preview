@@ -9,3 +9,16 @@ node scripts/manual-graphical-pilot.mjs --desktop hyprland --confirm-interactive
 ```
 
 The same command supports kde or gnome when the actual session matches. Press Continue in the message boxes, cancel the first native chooser, then select only the generated directory in the second. If the chooser opens in an unrelated location, interrupt instead of selecting other paths. Closing the app or declining yields NOT_VERIFIED. CI exercises synthetic control flow, not a real desktop. Auto ELF direct launch observation remains separate; this is the picker lab, not a native Auto qualification. Original A01.4 remains blocked.
+
+
+## Physical operator result (2026-12-05)
+
+Exact laboratory candidate 4f2ae8ef9b61911116e43919aa22f1318a73ffc2 (operator-directed checkout; revision not independently measured in the submitted transcript). CI [run 47540329105 / job 145736927441](https://github.com/nego001/omsi-manager-ui-preview/actions/runs/47540329105/job/145736927441): 15/15 contracts passed, zero failed or skipped. Operator submitted actual CachyOS terminal output showing production build completed, packaged CSP verified, Linux x64 Electron 45.5.0 package generated and M101 boundary passed (19 modules, tests/labs excluded). Vite large-chunk warning remains a performance optimization item, not a build failure.
+
+Sanitized operator-reported graphical result:
+
+```json
+{"schema":"NEGRESCO_GRAPHICAL_PILOT_V1","result":"PASS_MANUAL_VISUAL_ONLY","desktopFamily":"hyprland","session":"wayland","nativeChooserManuallyObserved":true,"realNativeDialogCalls":2,"cancellationVerified":true,"syntheticSelectionVerified":true,"syntheticFixtureUnchanged":true,"fileChooserInterfaceAdvertised":true,"portalBackendVerified":false,"viewport":[1446,824],"deviceScaleFactor":1.25,"readOnly":true,"fullElectronSandboxCertified":false,"originalGateWaived":false,"releaseAuthorized":false,"gameOperationsEnabled":false}
+```
+
+Close this graphical picker laboratory in its bounded operator-observed scope. No terminal interaction required between launch and result. The instrumented test uses real native dialogs with a test-only choice guard, not uninstrumented product qualification. Only the sentinel bytes were compared, not all filesystem contents. Report is operator supplied, not an independently authenticated device attestation. Portal backend identity, full native sandbox certification, formal Auto launcher keyboard/scale contract, KDE/GNOME real sessions, Ubuntu 24.04 acceptance, strict packaged renderer identity and archive pair parity remain unqualified. Earlier direct Auto opening and exit 0 were operator reported, while the terminal-driven Auto contract returned NOT_VERIFIED. Do not conflate these observations. No policy changes, new production capabilities, merge, release, or A01.5 promotion. This record is documentation-only on the isolated laboratory branch.
