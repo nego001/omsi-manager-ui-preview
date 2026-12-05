@@ -10,7 +10,8 @@ import unittest
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).parent))
-from portable_pair_audit import AuditRefused, verify_pair, LINUX_ROOT, WINDOWS_ROOT, MANIFEST
+from portable_pair_audit import (AuditRefused, verify_pair, verify_windows_archive,
+                                 LINUX_ROOT, WINDOWS_ROOT, MANIFEST)
 
 SHA = "a" * 40
 
@@ -73,6 +74,29 @@ class PairTests(unittest.TestCase):
     def test_same_source_commit_on_two_distinct_native_platforms(self):
         self.archives()
         verify_pair(self.linux, self.windows, SHA)
+
+    def test_standalone_windows_does_not_require_linux_archive(self):
+        linux, _ = self.archives()
+        linux.unlink()
+        self.assertEqual(verify_windows_archive(self.windows, SHA), metadata("windows"))
+        with self.assertRaises(AuditRefused):
+            verify_pair(self.linux, self.windows, SHA)
+
+    def test_standalone_windows_refuses_revision_and_checksum_mismatch(self):
+        _, archive = self.archives()
+        with self.assertRaises(AuditRefused):
+            verify_windows_archive(self.windows, "b" * 40)
+        with self.assertRaises(AuditRefused):
+            verify_windows_archive(self.windows, "bad")
+        with archive.open("ab") as file:
+            file.write(b"tampering")
+        with self.assertRaises(AuditRefused):
+            verify_windows_archive(self.windows, SHA)
+
+    def test_standalone_windows_refuses_unsafe_member(self):
+        self.archives(zip_bad_path=True)
+        with self.assertRaises(AuditRefused):
+            verify_windows_archive(self.windows, SHA)
 
     def test_mismatched_source_revision_is_refused(self):
         self.archives(windows_manifest=metadata("windows", "b" * 40))

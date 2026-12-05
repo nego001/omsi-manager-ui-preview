@@ -454,6 +454,28 @@ jobs:
           retention-days: 14
 
 
+  windows_archive_audit:
+    name: Windows archive / same-run checksum and manifest (unsigned, read-only)
+    needs: windows_portable
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test archive verification and independent Windows refusal contracts
+        run: python3 -m unittest discover -s react-prototype/scripts -p test_portable_pair_audit.py -v
+      - uses: actions/download-artifact@v4
+        with:
+          name: OMSI-Manager-Preview-Windows-x64-UNSIGNED
+          path: windows-archive-evidence
+      - name: Verify Windows SHA256 sidecar and source manifest without extracting inner ZIP
+        env:
+          OMSI_PAIR_AUDIT_SCOPE: CI_UNSIGNED_WINDOWS_ONLY
+        run: python3 react-prototype/scripts/portable_pair_audit.py windows-archive-evidence
+      # This does not approve Linux, replace pair audit, or certify signatures.
+
   portable_pair_audit:
     name: Windows + Linux archives / same-commit read-only provenance
     needs: [build, windows_portable]
