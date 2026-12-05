@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "ownerApprovedOrder": true,
   "activeStage": "A01",
-  "activeTask": "A01.3",
-  "nextAction": "A01.3 exact candidate manifest/lock integrated: cross-spawn 7.1.2 override, all 144 other entries retained, Electron 45.5.0 unchanged. Verify fresh integrated lock/audit workflow and normal npm ci/build/packaged smoke both OS; distinguish existing strict Linux failure from dependency remediation. Do not close until actual results, no merge/release.",
-  "baseline": "d3f5b337fbb281219e5847fbf07c28e873318f94",
+  "activeTask": "A01.4",
+  "nextAction": "A01.4 active: independent same-run Windows archive checksum and manifest verification using existing scanner, without replacing or weakening original pair gate. Proposed implementation publication was refused by GitHub updateRefs; branch unchanged. Retry bounded CI change or verify actual Windows archive by read-only inspection. Linux archive and pair blocked by strict native refusal; no release or waiver.",
+  "baseline": "09b7c1e0d242660d1030abd42bb75c5ee33cc6c0",
   "stageOrder": [
     {
       "id": "A00",
@@ -105,7 +105,8 @@
     "A01.2 completed in bounded compatibility scope at f57d3e6: 1221 browser tests, manifest 3/3 both OS, XDG 11/11. No actual cross-profile migration or physical desktop evidence.",
     "A01.3 evidence: committed lock blob d8610d05a24fec47733f09392816b7efd6fb96cd matches CI handoff Git blob; 145 dependency entries, clean ignore-scripts installs both OS, full npm ci/build passed both. Downloaded audit artifact 15839946236 SHA256 verified; cross-spawn 7.0.6 critical/high advisories, audit exit 1. Dependency remediation pending.",
     "A01.3 upstream research: official cross-spawn 7.1.2 release Nov 29, 2026, same runtime dependency ranges and Node engine as 7.0.6; includes 7.1.0 fixes, 7.1.1 follow-up and 7.1.2 compatibility fix. Isolated exact override proposal workflow implemented; no tracked manifest/lock changes yet.",
-    "A01.3 isolated cross-spawn 7.1.2 proposal 47346340965 passed 3/3 jobs, one changed lock entry, zero npm audit findings, both OS exact clean ignore-scripts installs. Downloaded ZIP 15847762201 independently hashed and manifest/lock bytes verified; generated Git blobs match exact downloaded bytes. Integrate candidate pair, full integrated qualification pending."
+    "A01.3 isolated cross-spawn 7.1.2 proposal 47346340965 passed 3/3 jobs, one changed lock entry, zero npm audit findings, both OS exact clean ignore-scripts installs. Downloaded ZIP 15847762201 independently hashed and manifest/lock bytes verified; generated Git blobs match exact downloaded bytes. Integrate candidate pair, full integrated qualification pending.",
+    "A01.3 closed dependency/compile scope at 09b7c1e: integrated lock CI 4/4, audit total 0, full npm ci/build both OS, 1221 browser tests, unpackaged desktop success and Windows portable GUI success. Existing Linux strict refusal unchanged; packaging qualification remains A01.4."
   ],
   "blockedTasks": [
     {
@@ -123,10 +124,6 @@
     {
       "id": "A01-A02-Linux-packaged",
       "reason": "Exact focused run 47262053378/job 144803623939 on aab932a reproduced single-argument title shape across stock-before, packaged, stock-after (3/3 observed) with same app archive, sampled restrictions and metric role controls. Official ZIP/manifest and inherited files 71/71 matched. Original strict smoke failed before comparison. This demonstrates behavior not exclusive to packaging under tested conditions, not proof of original argv, full isolation, independent signature or independent review. Reviewer disposition and strict qualification remain open; no waiver."
-    },
-    {
-      "id": "A01.3-dependency-advisory",
-      "reason": "Isolated remediation 47346340965 passed audit total zero and both OS clean ignore-scripts installations. Exact verified artifact 15847762201 manifest/lock pair integrated; pending actual normal npm ci/build and packaging on new revision plus fresh integrated advisory report. Original advisory not waived."
     }
   ],
   "rules": [
