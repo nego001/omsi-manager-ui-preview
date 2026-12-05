@@ -49,9 +49,10 @@ async function start(){
  expected=await fs.stat(binary,{bigint:true});
  root=await fs.mkdtemp(path.join(os.tmpdir(),'negresco-auto-graphical-'));
  for(const n of ['config','cache','data'])await fs.mkdir(path.join(root,n),{mode:0o700});
+ if(finishing)throw Error('OPERATOR_STOPPED');
  child=spawn(launcher,[],{cwd:dir,detached:true,stdio:'ignore',shell:false,env:{...env,
   OMSI_MANAGER_DEV_PREVIEW:'0',XDG_CONFIG_HOME:path.join(root,'config'),XDG_CACHE_HOME:path.join(root,'cache'),XDG_DATA_HOME:path.join(root,'data')}});
- child.once('error',()=>{if(!finishing&&!reported){fail();panel?.webContents.send('auto-lab:state',{phase:'failed'});}});
+ child.once('error',()=>{if(!finishing&&!reported){fail();if(panel&&!panel.isDestroyed())panel.webContents.send('auto-lab:state',{phase:'failed'});}});
  child.once('exit',()=>{if(!finishing&&!reported){fail();if(panel&&!panel.isDestroyed())panel.webContents.send('auto-lab:state',{phase:'failed'});}});
  for(let i=0;i<100;i++){
   if(!alive()||finishing)throw Error('AUTO_EXITED');
@@ -63,12 +64,16 @@ async function start(){
 async function finish(){
  if(finishing)return;finishing=true;
  if(!reported)fail();
+ // A pending start must observe finishing before spawning. Let it unwind
+ // before removing temporary directories or exiting the controller.
+ for(let i=0;i<150&&busy;i++)await wait(100);
+ if(busy){process.exitCode=4;console.error('AUTO_GRAPHICAL_STEP_CLEANUP_NOT_VERIFIED');}
  if(alive()){
   try{process.kill(-child.pid,'SIGTERM');}catch{}
   for(let i=0;i<30&&alive();i++)await wait(100);
  }
  if(alive()){console.error('AUTO_GRAPHICAL_CLEANUP_NOT_VERIFIED');process.exitCode=4;}
- else if(root)await fs.rm(root,{recursive:true,force:true}).catch(()=>{process.exitCode=4;console.error('AUTO_GRAPHICAL_CLEANUP_NOT_VERIFIED');});
+ else if(root&&!busy)await fs.rm(root,{recursive:true,force:true}).catch(()=>{process.exitCode=4;console.error('AUTO_GRAPHICAL_CLEANUP_NOT_VERIFIED');});
  app.exit(process.exitCode??0);
 }
 async function main(){
@@ -99,6 +104,7 @@ async function main(){
   try{
    if(action==='open')await start();
    const matched=state.sameProcessSample(identity,await sample());
+   if(finishing)throw Error('OPERATOR_STOPPED');
    const phase=model.advance(action,matched);
    if(phase==='complete')publish(model.report(desktop,session,matched,legacy.observedOutcome));
    return {phase};
