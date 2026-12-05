@@ -3,8 +3,8 @@
   "ownerApprovedOrder": true,
   "activeStage": "A01",
   "activeTask": "A01.4",
-  "nextAction": "A01.4 remains blocked: physical CachyOS/Hyprland operator reproduction on exact baseline b1b2024 recorded in d5bc1ee; strict single-argument refusal reproduced, supplemental review 6/8. Reopen dependency audit prerequisite for new glob/minimatch findings; preserve baseline and qualify any dependency correction separately. Independent reviewer disposition of existing upstream and physical-host observations and administrator-approved disposable Ubuntu 24.04/actual desktop acceptance remain required; no repeat equivalent diagnostics, no waiver, no stage promotion.",
-  "baseline": "b1b202405756f632d96a9a0a543266bb473adb36",
+  "nextAction": "A01.4 remains blocked on strict Linux renderer identity, independent review and Ubuntu 24.04 native acceptance, actual Linux archive and mandatory pair parity. Dependency recovery integrated 8bb6361: isolated 3/3 and integrated lock 4/4 audit zero, both packaging candidates passed. Observe existing general React CI 47536174131; no duplicate experiments or new feature stages. Preserve historical physical CachyOS evidence on b1b2024 and original strict gate.",
+  "baseline": "8bb6361dc3c80e982862770b24292fa778a82b45",
   "stageOrder": [
     {
       "id": "A00",
@@ -110,7 +110,8 @@
     "A01.4 independent actual Windows artifact inspection: run 47364901228/job 145151927537, artifact 15856737854 outer/inner SHA256 verified, 74 members, manifest exact merge revision with previously verified matching candidate tree, PE x64 header verified, bounded central-directory/path/member checks. No extraction or execution of package payloads, no full safety/signing/physical review.",
     "A01.4 standalone Windows archive qualification passed on 0099565: run 47475577335/job 145536572396, all 9 synthetic contracts and actual same-run inner ZIP checksum/manifest verification passed, checkout tree matched candidate. Linux strict refusal unchanged and original pair gate skipped.",
     "A01.4 independent checksum prerequisite passed: run 47524721301/build 145688556963, 6/6 synthetic Linux archive fingerprint/sidecar contracts executed before original strict GUI failure; 1221 browser tests passed; Windows portable and standalone archive jobs passed. No real Linux archive verification or pair parity.",
-    "A01.4 operator-provided physical CachyOS reproduction recorded in d5bc1ee: build and unpackaged smoke passed, package generated, strict packaged renderer refusal reproduced; supplemental identity 6/8, 16/16 sampled threads restricted, 2/2 activity and 3/3 role controls. Not independent verification or Ubuntu qualification."
+    "A01.4 operator-provided physical CachyOS reproduction recorded in d5bc1ee: build and unpackaged smoke passed, package generated, strict packaged renderer refusal reproduced; supplemental identity 6/8, 16/16 sampled threads restricted, 2/2 activity and 3/3 role controls. Not independent verification or Ubuntu qualification.",
+    "A01.4 reopened dependency advisory remediation: isolated ASAR/glob/minimatch recovery run 47535700195 3/3; integrated two manifest/lock files 8bb6361, lock qualification run 47536174124 4/4 and audit zero. Focused Linux run 47536168623 preserves original strict single-argument refusal; full regression pending."
   ],
   "blockedTasks": [
     {
@@ -128,10 +129,6 @@
     {
       "id": "A01-A02-Linux-packaged",
       "reason": "Exact focused run 47262053378/job 144803623939 on aab932a reproduced single-argument title shape across stock-before, packaged, stock-after (3/3 observed) with same app archive, sampled restrictions and metric role controls. Official ZIP/manifest and inherited files 71/71 matched. Original strict smoke failed before comparison. This demonstrates behavior not exclusive to packaging under tested conditions, not proof of original argv, full isolation, independent signature or independent review. Reviewer disposition and strict qualification remain open; no waiver."
-    },
-    {
-      "id": "A01.3-dependency-audit-regression",
-      "reason": "Operator npm audit on exact baseline b1b2024 reported 3 development findings (1 low, 2 moderate), GHSA-c6wh-w8c3-cv3g and GHSA-3924-r96c-gp9w; production-only audit zero. Investigate isolated dependency remediation and compatibility, no forced upgrade, preserve historical baseline."
     }
   ],
   "rules": [
