@@ -1,0 +1,6 @@
+{
+  "name": "negresco-auto-visual-lab",
+  "version": "0.1.0",
+  "private": true,
+  "main": "main.cjs"
+}

@@ -22,4 +22,8 @@ jobs:
         with:
           node-version: '22'
       - run: node --check scripts/manual-graphical-pilot.mjs
-      - run: node --test scripts/manual-graphical-contract.test.mjs scripts/manual-wayland-portal-contract.test.mjs
+      - run: node --check scripts/manual-graphical-auto-pilot.mjs
+      - run: node --check scripts/manual-graphical-auto-panel/main.cjs
+      - run: node --check scripts/manual-graphical-auto-panel/preload.cjs
+      - run: node --check scripts/manual-graphical-auto-panel/panel.js
+      - run: node --test scripts/manual-graphical-contract.test.mjs scripts/manual-wayland-portal-contract.test.mjs scripts/manual-graphical-auto-contract.test.mjs
