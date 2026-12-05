@@ -1,0 +1,142 @@
+name: Negresco A01 ASAR dependency recovery
+on:
+  push:
+    branches: [lab/a01-asar-dependency-recovery]
+    paths:
+      - '.github/workflows/negresco-a01-asar-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  propose:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: react-prototype
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare candidate outside tracked source
+        run: |
+          set -eu
+          mkdir -m 700 "$RUNNER_TEMP/asar-candidate"
+          cp package.json package-lock.json "$RUNNER_TEMP/asar-candidate/"
+          cd "$RUNNER_TEMP/asar-candidate"
+          node -e 'const fs=require("node:fs");const p=require("./package.json");if(p.devDependencies["@electron/asar"]!=="^3.4.1"||p.devDependencies.electron!=="45.5.0"||p.overrides["cross-spawn"]!=="7.1.2")throw Error("BASELINE_REFUSED");p.devDependencies["@electron/asar"]="4.3.4";p.overrides.glob="14.0.6";p.overrides.minimatch="11.0.10";fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+      - name: Verify candidate graph and preserve direct dependency versions
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import crypto from 'node:crypto';
+          const dir=path.join(process.env.RUNNER_TEMP,'asar-candidate');
+          const read=(p)=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const base=read('package.json'), old=read('package-lock.json');
+          const p=read(path.join(dir,'package.json')), l=read(path.join(dir,'package-lock.json'));
+          base.devDependencies['@electron/asar']='4.3.4';
+          base.overrides={...base.overrides,glob:'14.0.6',minimatch:'11.0.10'};
+          assert.deepEqual(p,base);
+          assert.equal(l.lockfileVersion,3);
+          assert.deepEqual(l.packages[''].dependencies,p.dependencies);
+          assert.deepEqual(l.packages[''].devDependencies,p.devDependencies);
+          for(const k of [...Object.keys(p.dependencies),...Object.keys(p.devDependencies)]){
+            if(k!=='@electron/asar')assert.equal(l.packages['node_modules/'+k]?.version,old.packages['node_modules/'+k]?.version,k);
+          }
+          const wanted={'@electron/asar':'4.3.4',glob:'14.0.6',minimatch:'11.0.10','cross-spawn':'7.1.2'};
+          const counts=Object.fromEntries(Object.keys(wanted).map(k=>[k,0]));
+          for(const [k,v] of Object.entries(l.packages)){
+            if(!k)continue;
+            assert.ok(k.startsWith('node_modules/')&&!v.link&&typeof v.version==='string'&&v.resolved?.startsWith('https://registry.npmjs.org/')&&/^sha(512|384|256|1)-[A-Za-z0-9+/=]+$/.test(v.integrity||''),'LOCK_SOURCE_REFUSED');
+            for(const [name,version] of Object.entries(wanted))if(k.endsWith('node_modules/'+name)){assert.equal(v.version,version,k);counts[name]++;}
+          }
+          assert.ok(Object.values(counts).every(n=>n>0));
+          const sha=f=>crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,f))).digest('hex');
+          const changed=[...new Set([...Object.keys(old.packages),...Object.keys(l.packages)])].filter(k=>JSON.stringify(old.packages[k])!==JSON.stringify(l.packages[k]));
+          fs.writeFileSync(path.join(dir,'proposal.json'),JSON.stringify({sourceRevision:process.env.GITHUB_SHA,manifestSha256:sha('package.json'),lockSha256:sha('package-lock.json'),counts,changed,lifecycleScriptsExecuted:false,releaseAuthorized:false},null,2)+'\n');
+          console.log('ASAR_CANDIDATE_GRAPH',JSON.stringify({counts,changed}));
+          NODE
+      - name: Full candidate audit must be clean
+        working-directory: ${{ runner.temp }}/asar-candidate
+        run: |
+          set +e
+          npm audit --package-lock-only --ignore-scripts --json --registry=https://registry.npmjs.org/ > npm-audit.json
+          status=$?
+          set -e
+          node -e 'const r=require("./npm-audit.json");if(r.error||r.metadata?.vulnerabilities?.total!==0)throw Error("AUDIT_NOT_CLEAN");console.log("ASAR_AUDIT_ZERO",JSON.stringify(r.metadata.vulnerabilities))'
+          test "$status" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a01-asar-candidate
+          path: ${{ runner.temp }}/asar-candidate/
+          if-no-files-found: error
+          retention-days: 7
+  verify:
+    needs: propose
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: react-prototype
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: a01-asar-candidate
+          path: ${{ runner.temp }}/asar-candidate
+      - name: Verify exact proposal bytes
+        run: |
+          node -e 'const fs=require("node:fs"),p=require("node:path"),c=require("node:crypto"),a=require("node:assert/strict");const d=p.join(process.env.RUNNER_TEMP,"asar-candidate"),r=JSON.parse(fs.readFileSync(p.join(d,"proposal.json")));a.equal(r.sourceRevision,process.env.GITHUB_SHA);a.equal(r.releaseAuthorized,false);for(const [f,k] of [["package.json","manifestSha256"],["package-lock.json","lockSha256"]]){const b=fs.readFileSync(p.join(d,f));a.equal(c.createHash("sha256").update(b).digest("hex"),r[k]);fs.writeFileSync(f,b)}'
+      - name: Install exact candidate without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+      - name: Check CommonJS and ESM ASAR round trip
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          import os from 'node:os';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {createRequire} from 'node:module';
+          import * as esm from '@electron/asar';
+          const cjs=createRequire(import.meta.url)('@electron/asar');
+          const root=await fs.mkdtemp(path.join(os.tmpdir(),'asar-recovery-'));
+          try{
+            const src=path.join(root,'input'), archive=path.join(root,'test.asar');
+            await fs.mkdir(src);
+            await fs.writeFile(path.join(src,'fixture.txt'),'synthetic-only');
+            await esm.createPackage(src,archive);
+            for(const api of [esm,cjs]){
+              assert.ok(api.listPackage(archive).some(n=>n.replace(/\\/g,'/').replace(/^\//,'')==='fixture.txt'));
+              assert.equal(api.extractFile(archive,'fixture.txt').toString(),'synthetic-only');
+            }
+            console.log('ASAR_CJS_ESM_ROUNDTRIP_PASS',process.platform);
+          }finally{await fs.rm(root,{recursive:true,force:true});}
+          NODE
+      - name: Compile and validate CSP
+        run: npm run build
+      - name: Package actual Linux candidate and audit M101
+        if: runner.os == 'Linux'
+        run: npm run package:linux
+      - name: Package actual Windows candidate and audit M101
+        if: runner.os == 'Windows'
+        run: npm run package:win
+      - name: Verify candidate manifest and lock unchanged
+        run: |
+          node -e 'const fs=require("node:fs"),p=require("node:path"),c=require("node:crypto"),a=require("node:assert/strict");const r=JSON.parse(fs.readFileSync(p.join(process.env.RUNNER_TEMP,"asar-candidate","proposal.json")));for(const [f,k] of [["package.json","manifestSha256"],["package-lock.json","lockSha256"]])a.equal(c.createHash("sha256").update(fs.readFileSync(f)).digest("hex"),r[k]);console.log("ASAR_CANDIDATE_BYTES_PRESERVED",process.platform)'
