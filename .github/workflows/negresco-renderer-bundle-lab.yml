@@ -36,6 +36,8 @@ jobs:
       - name: Vendor-only desktop smoke
         run: |
           xvfb-run -a npm run test:desktop
+      - name: Dependency closure partition contracts
+        run: node --test scripts/renderer-bundle-lab-partition.test.mjs
       - name: Domain chunk candidate
         run: |
           npm exec --offline -- vite build --config scripts/renderer-bundle-lab-domains.config.ts

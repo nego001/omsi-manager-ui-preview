@@ -1,15 +1,28 @@
-// Second isolated experiment. Static chunks only, preserving production CSP.
+// Third isolated experiment: assign the full dependency closure rather than
+// filename prefixes alone. The emitted chunk-cycle guard remains unchanged.
 import { defineConfig, mergeConfig } from 'vite';
 import baseline from '../vite.config';
+import { partitionStaticModules } from './renderer-bundle-lab-partition.mjs';
+let partition:Map<string,string>|undefined;
 export default defineConfig(mergeConfig(baseline,{
- build:{rollupOptions:{output:{onlyExplicitManualChunks:true,manualChunks(id){
-  const p=id.replace(/\\/g,'/');
-  if(/\/node_modules\/(react|react-dom|scheduler)\//.test(p))return 'react-runtime';
-  if(p==='\0virtual:negresco-fixture-library')return 'fixture-data';
-  const file=p.match(/\/src\/([^/]+)$/)?.[1];
-  if(!file||!/\.(tsx?|mjs)$/.test(file))return;
-  if(/^(Synthetic|synthetic-|distributed-reader-)/.test(file))return 'diagnostic-models';
-  if(/^(Local(?:Sound|Audio|Omsi|VehicleAudio|OpenOmsi|TimePitch|Normalization|AdaptiveEq|Spectrum|Multitrack|ControlledAudition|MemoryGovernance|ProjectMemory)|SoundDisclosure|local-(?:audio|sound|wav|pcm|waveform|edit|whole-copy|comparison|capture|monitor|vehicle-audio|omsi|openomsi|time|pitch|normal|adaptive|spectrum|multitrack|project-memory|memory)|sound-|openomsi-)/.test(file))return 'sound-studio';
+ build:{rollupOptions:{output:{onlyExplicitManualChunks:true,manualChunks(id,api){
+  if(!partition){
+   const ids=[...api.getModuleIds()];
+   const nodes=new Map(ids.map(key=>{
+    const info=api.getModuleInfo(key);
+    return [key,{imports:info?.importedIds??[],entry:info?.isEntry===true}];
+   }));
+   const normalized=(key:string)=>key.replace(/\\/g,'/');
+   const roots=[
+    [1,ids.filter(key=>/\/node_modules\/(react|react-dom|scheduler)\//.test(normalized(key)))],
+    [2,ids.filter(key=>normalized(key)==='\0virtual:negresco-fixture-library')],
+    [4,ids.filter(key=>/\/src\/LocalSoundWorkspace\.tsx$/.test(normalized(key)))],
+    [8,ids.filter(key=>/\/src\/(Synthetic[^/]*|FixtureCrossPackageLab)\.tsx$/.test(normalized(key)))]
+   ];
+   if(roots.some(group=>!(group[1] as string[]).length))throw Error('DOMAIN_ROOT_MISSING');
+   partition=partitionStaticModules(nodes,roots);
+  }
+  return partition?.get(id);
  }}}},
  plugins:[{
   name:'negresco-static-chunk-graph-lab',
