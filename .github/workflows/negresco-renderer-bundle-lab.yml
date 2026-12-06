@@ -27,6 +27,7 @@ jobs:
           npm run build
           node scripts/renderer-bundle-lab.mjs measure "$RUNNER_TEMP/negresco-bundle-base.json"
           xvfb-run -a npm run test:desktop
+          cp -a dist "$RUNNER_TEMP/negresco-bundle-base-dist"
       - name: Static vendor chunk candidate
         run: |
           npm exec --offline -- vite build --config scripts/renderer-bundle-lab.config.ts
@@ -45,6 +46,7 @@ jobs:
           node scripts/renderer-bundle-lab.mjs measure "$RUNNER_TEMP/negresco-bundle-domains.json"
           node scripts/renderer-bundle-lab.mjs compare "$RUNNER_TEMP/negresco-bundle-base.json" "$RUNNER_TEMP/negresco-bundle-domains.json"
           node scripts/renderer-bundle-lab.mjs compare "$RUNNER_TEMP/negresco-bundle-candidate.json" "$RUNNER_TEMP/negresco-bundle-domains.json"
+          cp -a dist "$RUNNER_TEMP/negresco-bundle-domain-dist"
       - name: Domain candidate built browser regression
         run: |
           npm exec --offline -- playwright install --with-deps chromium
@@ -53,3 +55,5 @@ jobs:
         run: |
           xvfb-run -a npm run test:desktop
           npm run package:linux
+      - name: Alternating Electron launch and renderer RSS benchmark
+        run: xvfb-run -a node scripts/renderer-bundle-lab-benchmark.mjs
