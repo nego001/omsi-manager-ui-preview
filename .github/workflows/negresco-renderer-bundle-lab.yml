@@ -10,7 +10,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: react-prototype
@@ -33,7 +33,21 @@ jobs:
           node scripts/verify-packaged-csp.mjs
           node scripts/renderer-bundle-lab.mjs measure "$RUNNER_TEMP/negresco-bundle-candidate.json"
           node scripts/renderer-bundle-lab.mjs compare "$RUNNER_TEMP/negresco-bundle-base.json" "$RUNNER_TEMP/negresco-bundle-candidate.json"
-      - name: Candidate desktop smoke and archive boundary
+      - name: Vendor-only desktop smoke
+        run: |
+          xvfb-run -a npm run test:desktop
+      - name: Domain chunk candidate
+        run: |
+          npm exec --offline -- vite build --config scripts/renderer-bundle-lab-domains.config.ts
+          node scripts/verify-packaged-csp.mjs
+          node scripts/renderer-bundle-lab.mjs measure "$RUNNER_TEMP/negresco-bundle-domains.json"
+          node scripts/renderer-bundle-lab.mjs compare "$RUNNER_TEMP/negresco-bundle-base.json" "$RUNNER_TEMP/negresco-bundle-domains.json"
+          node scripts/renderer-bundle-lab.mjs compare "$RUNNER_TEMP/negresco-bundle-candidate.json" "$RUNNER_TEMP/negresco-bundle-domains.json"
+      - name: Domain candidate built browser regression
+        run: |
+          npm exec --offline -- playwright install --with-deps chromium
+          npm exec --offline -- playwright test --config scripts/renderer-bundle-lab-playwright.config.ts
+      - name: Domain candidate desktop smoke and archive boundary
         run: |
           xvfb-run -a npm run test:desktop
           npm run package:linux
