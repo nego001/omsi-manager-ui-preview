@@ -1,0 +1,43 @@
+name: Negresco packaged bundle regression
+on:
+  push:
+    branches: [lab/a13-renderer-bundle]
+    paths:
+      - 'react-prototype/scripts/renderer-bundle-packaged-lab.mjs'
+      - 'react-prototype/scripts/renderer-bundle-lab-domains.config.ts'
+      - 'react-prototype/scripts/renderer-bundle-lab-partition.mjs'
+      - '.github/workflows/negresco-packaged-bundle-lab.yml'
+permissions:
+  contents: read
+jobs:
+  packaged-ui:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: react-prototype
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: node --test scripts/renderer-bundle-lab-partition.test.mjs
+      - run: npm exec --offline -- tsc --noEmit
+      - run: npm exec --offline -- vite build --config scripts/renderer-bundle-lab-domains.config.ts
+      - run: node scripts/verify-packaged-csp.mjs
+      - if: runner.os == 'Linux'
+        run: |
+          npm run package:linux
+          xvfb-run -a node scripts/renderer-bundle-packaged-lab.mjs
+      - if: runner.os == 'Windows'
+        run: |
+          npm run package:win
+          node scripts/renderer-bundle-packaged-lab.mjs
+          npm run test:portable:windows
