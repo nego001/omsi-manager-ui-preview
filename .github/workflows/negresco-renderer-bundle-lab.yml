@@ -1,0 +1,39 @@
+name: Negresco renderer bundle experiment
+on:
+  push:
+    branches: [lab/a13-renderer-bundle]
+    paths:
+      - 'react-prototype/scripts/renderer-bundle-lab*'
+      - '.github/workflows/negresco-renderer-bundle-lab.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: react-prototype
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - name: Baseline build and desktop smoke
+        run: |
+          npm run build
+          node scripts/renderer-bundle-lab.mjs measure "$RUNNER_TEMP/negresco-bundle-base.json"
+          xvfb-run -a npm run test:desktop
+      - name: Static vendor chunk candidate
+        run: |
+          npm exec --offline -- vite build --config scripts/renderer-bundle-lab.config.ts
+          node scripts/verify-packaged-csp.mjs
+          node scripts/renderer-bundle-lab.mjs measure "$RUNNER_TEMP/negresco-bundle-candidate.json"
+          node scripts/renderer-bundle-lab.mjs compare "$RUNNER_TEMP/negresco-bundle-base.json" "$RUNNER_TEMP/negresco-bundle-candidate.json"
+      - name: Candidate desktop smoke and archive boundary
+        run: |
+          xvfb-run -a npm run test:desktop
+          npm run package:linux
