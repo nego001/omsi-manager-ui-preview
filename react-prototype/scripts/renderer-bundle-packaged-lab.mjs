@@ -5,7 +5,8 @@ import {join,resolve,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {extractFile,listPackage} from '@electron/asar';
+import {listPackage} from '@electron/asar';
+import {extractDistMember} from './renderer-bundle-packaged-member.mjs';
 import {_electron as electron} from 'playwright';
 import {verifyBuildManifest} from './portable-build-manifest.mjs';
 import {verifyDesktopTitle} from './verify-desktop-title.mjs';
@@ -38,10 +39,10 @@ assert.equal(new Set(entries).size,entries.length);
 const archivedDist=entries.filter(x=>x.startsWith('dist/')&&
  !entries.some(other=>other.startsWith(x+'/')));
 assert.deepEqual(archivedDist.sort(),[...expected.keys()].sort(),'DIST_INVENTORY_MISMATCH');
-for(const [name,hash] of expected)assert.equal(sha(extractFile(archive,name)),hash,'DIST_BYTE_MISMATCH');
+for(const [name,hash] of expected)assert.equal(sha(extractDistMember(archive,name)),hash,'DIST_BYTE_MISMATCH');
 const chunks=[...expected.keys()].filter(x=>/^dist\/assets\/[^/]+\.js$/.test(x));
 assert.ok(chunks.length>1);
-for(const name of chunks)assert.ok(extractFile(archive,name).length<=500000,'CHUNK_BUDGET_REFUSED');
+for(const name of chunks)assert.ok(extractDistMember(archive,name).length<=500000,'CHUNK_BUDGET_REFUSED');
 const profile=await mkdtemp(join(tmpdir(),'negresco-bundle-packaged-'));
 let app;
 try{
@@ -77,7 +78,7 @@ try{
  await home.waitFor();
  console.log('NEGRESCO_BUNDLE_PACKAGED_UI',JSON.stringify({schema:'NEGRESCO_BUNDLE_PACKAGED_UI_V1',
   platform:process.platform,distFilesMatched:expected.size,jsChunks:chunks.length,
-  largestJSBytes:Math.max(...chunks.map(x=>extractFile(archive,x).length)),
+  largestJSBytes:Math.max(...chunks.map(x=>extractDistMember(archive,x).length)),
   runtimeCspVerified:true,packagedFileURLVerified:true,readOnly:true,domainNavigationVerified:true,
   strictLinuxGateVerified:false,sandboxCertified:false,releaseAuthorized:false}));
 }finally{
