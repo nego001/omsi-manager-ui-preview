@@ -35,5 +35,13 @@ jobs:
         run: npm exec --offline -- vite build --config scripts/renderer-bundle-lab-domains.config.ts
       - run: node scripts/verify-packaged-csp.mjs
       - run: npm exec --offline -- playwright install --with-deps chromium
+      - name: Controlled real ZIP byte fixture contracts (in-memory CI only)
+        run: python3 -m unittest discover -s scripts -p 'test_controlled_*.py' -v
+      - name: Emit CI-only disposable ZIP FD evidence for per-package UI contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B scripts/emit_controlled_ci_fd_evidence.py > scripts/ci-disposable-fd-evidence.json
+          test -s scripts/ci-disposable-fd-evidence.json
       - name: Full existing browser suite against built assets
         run: npm exec --offline -- playwright test --config scripts/renderer-full-regression.config.ts
