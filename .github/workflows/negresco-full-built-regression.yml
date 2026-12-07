@@ -1,0 +1,39 @@
+name: Negresco full built renderer regression
+on:
+  push:
+    branches: [lab/a13-renderer-bundle]
+    paths:
+      - 'react-prototype/scripts/renderer-full-regression.config.ts'
+      - 'react-prototype/scripts/renderer-bundle-lab-domains.config.ts'
+      - 'react-prototype/scripts/renderer-bundle-lab-partition.mjs'
+      - '.github/workflows/negresco-full-built-regression.yml'
+permissions:
+  contents: read
+jobs:
+  full-built:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, optimized]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: react-prototype
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: npm exec --offline -- tsc --noEmit
+      - if: matrix.variant == 'baseline'
+        run: npm run build
+      - if: matrix.variant == 'optimized'
+        run: npm exec --offline -- vite build --config scripts/renderer-bundle-lab-domains.config.ts
+      - run: node scripts/verify-packaged-csp.mjs
+      - run: npm exec --offline -- playwright install --with-deps chromium
+      - name: Full existing browser suite against built assets
+        run: npm exec --offline -- playwright test --config scripts/renderer-full-regression.config.ts
