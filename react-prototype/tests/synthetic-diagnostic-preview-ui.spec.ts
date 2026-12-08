@@ -14,7 +14,8 @@ test('histórico real segue vazio, demo separada informa que é fictícia',async
  await expect(lab.getByText(/Não representa análises dos seus mods/)).toBeVisible();
  await expect(lab.getByText(/O histórico real de atividades acima permanece vazio/)).toBeVisible();
  await expect(lab.getByText(/Instalar, remover, atualizar e editar continuam indisponíveis/)).toBeVisible();
- await expect(page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button')).toHaveCount(9);
+ await expect(page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button')).toHaveCount(10);
+ await expect(page.getByRole('navigation',{name:'Navegação principal'}).getByRole('button',{name:'Sound Studio',exact:true})).toBeVisible();
 });
 test('etapa inicial exibe candidato apenas fictício e sete relatórios declarados',async({page})=>{
  const lab=await openLab(page);

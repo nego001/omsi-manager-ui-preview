@@ -1,0 +1,9 @@
+# F4.09A.38 — Native qualification decision and fixture library index
+
+Baseline: cae51662df8dd94dbb91a5b93f2adff9abb0ed79. [Diagnostic run 46336486374](https://github.com/nego001/omsi-manager-ui-preview/actions/runs/46336486374): 359/359 per OS, all 3 jobs success. Windows token masks zero; WFP collection enabled before/after, bounded enumeration zero for all three trials. Neither missing Security events nor zero engine counts prove denial. Combined matrix 769/770, original Windows native failure unchanged. Last focused Linux strict refusal remains unresolved; no new Linux native claim. Visual run 46336486311: 34/34 automated tests, 16 reconciled screenshots, no human appearance review.
+
+Decision: stop equivalent WFP diagnostics until new evidence/environment is available. Keep all gates and deny-only admission. PR #173 external review was rate limited and does not cover later revisions. No merge, release or real mod operations. Follow approved plan #167: parallel fixture-only Core work.
+
+Deliverable: immutable in-memory library index of up to 128 synthetic snapshot inputs; recompute snapshot identity using existing Core contract. Deterministic grouping by caller-declared source digest, deduplicate identical analysis snapshots while retaining occurrence counts; retain all distinct analysis versions and suppress group candidate when more than one exists. Digest is not authenticated provenance. Empty batch allowed; malformed input rejects full batch. No storage, UI integration, media, file reads, trusted source identity or compatibility claims. Six new tests in existing Core test directory, pending CI. No admission changes.
+
+Next: qualify the fixture index and its integration contracts before any further library work. Persistence and real ingestion are separate gated milestones.

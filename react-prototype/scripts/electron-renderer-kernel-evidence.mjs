@@ -3,6 +3,7 @@
 // Errors reveal only a fixed category, never pid, path, argv, /proc or stderr.
 import {readFile} from 'node:fs/promises';
 import {basename} from 'node:path';
+import {readRendererDiagnosticStart,collectRendererRefusalDiagnostic} from './electron-renderer-refusal-diagnostic.mjs';
 const allowedReasons=new Set([
  'invalid-probe-context','invalid-process-id','proc-read-unavailable',
  'invalid-proc-status','invalid-proc-command-line','unexpected-executable',
@@ -148,6 +149,8 @@ export async function probePackagedRendererKernelEvidence(pid,records){
  if(!Number.isSafeInteger(pid)||pid<=1||pid>2147483647)
   refuse('invalid-process-id');
  const metricProof=verifyElectronRendererMetric(pid,records);
+ // Diagnostic sampling only. Never used to relax the original classifier.
+ const diagnosticStart=await readRendererDiagnosticStart(pid);
  let status,cmdline,apparmorLabel;
  try{
   [status,cmdline,apparmorLabel]=await Promise.all([
@@ -158,5 +161,12 @@ export async function probePackagedRendererKernelEvidence(pid,records){
    readFile('/proc/'+pid+'/attr/current','utf8').catch(()=>null)
   ]);
  }catch{refuse('proc-read-unavailable');}
- return classifyPackagedRendererKernelEvidence(status,cmdline,metricProof,apparmorLabel);
+ try{return classifyPackagedRendererKernelEvidence(status,cmdline,metricProof,apparmorLabel);}
+ catch(error){
+  if(error?.reason==='invalid-proc-command-line'){
+   const diagnostic=await collectRendererRefusalDiagnostic(pid,diagnosticStart).catch(()=>null);
+   if(diagnostic)Object.defineProperty(error,'rendererRefusalDiagnostic',{value:diagnostic});
+  }
+  throw error;
+ }
 }

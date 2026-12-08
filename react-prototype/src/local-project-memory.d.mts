@@ -1,0 +1,21 @@
+import type {EngineeringDecision,EngineeringGoal,EngineeringParameters,EngineeringCriterion,EngineeringDecisionReason} from './local-audio-engineering.mjs';
+export type ProjectMemoryScope=Readonly<{name:string;inputSha256:string}>;
+export type ProjectMemoryRecord=Readonly<{id:string;inputSha256:string;outputSha256:string;goal:EngineeringGoal;settings:Readonly<EngineeringParameters>;rate:number;channels:number;frames:number;reason:EngineeringDecisionReason;criterion:EngineeringCriterion;beforePeak:number;afterPeak:number;beforeRms:number;afterRms:number;physicalListeningVerified:false}>;
+export const PROJECT_MEMORY_KEY:string;
+export const MAX_MEMORY_PROJECTS:number;
+export const MAX_MEMORY_DECISIONS:number;
+export const MAX_MEMORY_BYTES:number;
+export function projectMemoryScope(name:string,inputSha256:string):ProjectMemoryScope;
+export function identifyMemorySource(bytes:ArrayBuffer):Promise<string>;
+export type ProjectMemoryFilter='all'|EngineeringGoal;
+export function parseProjectMemoryBackup(raw:string,scope:ProjectMemoryScope):readonly ProjectMemoryRecord[];
+export function retrieveProjectMemory(records:readonly ProjectMemoryRecord[],scope:ProjectMemoryScope,goal?:ProjectMemoryFilter):readonly ProjectMemoryRecord[];
+export type ProjectPreferenceGroup=Readonly<{settings:Readonly<EngineeringParameters>;recordIds:readonly string[];recordCount:number;distinctOutputs:number;declaredListeningCount:number;repeatedConfiguration:boolean}>;
+export type ProjectPreferenceGoal=Readonly<{goal:EngineeringGoal;recordCount:number;distinctSettings:number;distinctOutputs:number;reasons:Readonly<Record<EngineeringDecisionReason,number>>;groups:readonly ProjectPreferenceGroup[];divergentSettings:boolean;inconsistentRecords:boolean;status:'empty'|'review-required'|'divergent'|'repeated'|'single'}>;
+export type ProjectPreferenceSummary=Readonly<{schemaVersion:1;scope:ProjectMemoryScope;recordCount:number;distinctOutputCount:number;goals:readonly ProjectPreferenceGoal[];origin:'untrusted-local-history';independentEvidenceVerified:false;physicalListeningVerified:false;automaticRecommendation:false;automaticAction:false}>;
+export function summarizeProjectMemory(records:readonly ProjectMemoryRecord[],scope:ProjectMemoryScope):ProjectPreferenceSummary;
+export function openProjectMemory(storage:Pick<Storage,'getItem'|'setItem'|'removeItem'>,scope:ProjectMemoryScope):Readonly<{read():readonly ProjectMemoryRecord[];retrieve(goal?:ProjectMemoryFilter):readonly ProjectMemoryRecord[];backup():string;mergeBackup(raw:string,options?:{approved?:boolean}):readonly ProjectMemoryRecord[];save(decision:EngineeringDecision,options?:{approved?:boolean}):readonly ProjectMemoryRecord[];remove(id:string,options?:{approved?:boolean}):readonly ProjectMemoryRecord[];clear(options?:{approved?:boolean}):readonly ProjectMemoryRecord[]}>;
+
+export const PROJECT_MEMORY_CHANGED_EVENT:string;
+export type ProjectMemoryInventoryItem=Readonly<{scope:ProjectMemoryScope;records:readonly ProjectMemoryRecord[];profile:ProjectPreferenceSummary}>;
+export function createProjectMemoryReview(storage:Pick<Storage,'getItem'|'setItem'|'removeItem'>):Readonly<{scopes:readonly ProjectMemoryInventoryItem[];recordCount:number;storedBytes:number;origin:'untrusted-local-history';remove(scope:ProjectMemoryScope,id:string,options?:{approved?:boolean}):void;clearScope(scope:ProjectMemoryScope,options?:{approved?:boolean}):void;clearAll(options?:{approved?:boolean}):void}>;

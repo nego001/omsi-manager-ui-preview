@@ -1,0 +1,39 @@
+name: Negresco OMSI performance baseline
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/scripts/negresco-mod-lab/**'
+      - 'react-prototype/scripts/negresco-reader/**'
+      - '.github/workflows/negresco-mod-benchmark.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Collect synthetic performance baseline
+        shell: bash
+        run: node react-prototype/scripts/negresco-mod-lab/omsi-benchmark-cli.mjs > negresco-benchmark.json
+      - name: Show measurements
+        shell: bash
+        run: cat negresco-benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: negresco-baseline-${{ matrix.os }}
+          path: negresco-benchmark.json
+          if-no-files-found: error
+          retention-days: 14

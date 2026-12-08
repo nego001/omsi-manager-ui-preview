@@ -1,0 +1,36 @@
+name: Negresco comparison performance qualification
+on:
+  pull_request:
+    paths:
+      - 'react-prototype/src/local-audio-*.mjs'
+      - 'react-prototype/src/local-comparison-workspace.mjs'
+      - 'react-prototype/scripts/sound-comparison-*.mjs'
+      - '.github/workflows/negresco-comparison-performance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run isolated comparison workloads
+        shell: bash
+        run: |
+          set -o pipefail
+          node react-prototype/scripts/sound-comparison-benchmark.mjs | tee comparison-performance.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: comparison-performance-${{ matrix.os }}
+          path: comparison-performance.json
+          if-no-files-found: error

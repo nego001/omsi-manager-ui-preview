@@ -55,7 +55,7 @@ function createWindow() {
     backgroundColor: '#101115',
     show: false,
     autoHideMenuBar: true,
-    title: 'OMSI Manager · Prévia segura',
+    title: 'Negresco Tools · Prévia segura',
     webPreferences: {
       ...SECURE_WEB_PREFERENCES,
       preload: path.join(__dirname, 'preload.cjs'),

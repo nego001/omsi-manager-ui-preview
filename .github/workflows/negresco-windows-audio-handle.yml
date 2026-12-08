@@ -1,0 +1,21 @@
+name: Negresco Windows native audio handle laboratory
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/native-lab/r053b2-windows-audio-handle.ps1'
+      - '.github/workflows/negresco-windows-audio-handle.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-windows:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise native handles and positive controls
+        shell: powershell
+        run: powershell.exe -NoProfile -NonInteractive -File react-prototype/native-lab/r053b2-windows-audio-handle.ps1

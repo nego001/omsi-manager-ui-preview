@@ -1,0 +1,7 @@
+# F4.04A.4 — Offline secure session establishment fixture
+
+Baseline F4.04A.3 run 46215548055: 65/65 per platform, 130 total, no failure, skip or cancellation. Native gates remain red.
+
+The registry generates session labels using randomBytes(16) and per-session secrets using randomBytes(32). It owns both fixture endpoints in one process, overwrites the temporary shared secret after deriving their keys, and closes both endpoints on expiry, revocation, quota exhaustion, registry closure or invalid/regressing trusted logical time. Maximum 16 simultaneous sessions and 256 issued per registry lifetime; terminal receipts are retained until the registry is discarded, never evicted for capacity. Random ID collisions are retried at most eight times, and existing IDs are never reused within the registry. Exchange requires an existing session, authenticates the frame, applies sequence and replay checks, and verifies the correlated response before retiring a final quota response.
+
+This is not a key exchange protocol or authentication of an OS sender. No real transport, Electron channel, preload, native processes, persistence, networking or actual mod access. Registry-local lifetime protection only; no durable replay database or guaranteed memory erasure. Logical clock supplied by trusted fixture harness; no wall-clock expiry or background timer. Twenty-one new tests, 86 per platform, 172 expected. Pending CI.

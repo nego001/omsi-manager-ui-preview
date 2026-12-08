@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "ownerApprovedOrder": true,
+  "activeStage": "A01",
+  "activeTask": "A01.4",
+  "nextAction": "A01.4 remains blocked on strict Linux renderer identity, independent review and Ubuntu 24.04 native acceptance, actual Linux archive and mandatory pair parity. Dependency recovery integrated 8bb6361: isolated 3/3 and integrated lock 4/4 audit zero, both packaging candidates passed. Observe existing general React CI 47536174131; no duplicate experiments or new feature stages. Preserve historical physical CachyOS evidence on b1b2024 and original strict gate.",
+  "baseline": "8bb6361dc3c80e982862770b24292fa778a82b45",
+  "stageOrder": [
+    {
+      "id": "A00",
+      "title": "Auditoria e consolidação",
+      "status": "completed"
+    },
+    {
+      "id": "A01",
+      "title": "Finalização F1",
+      "status": "active"
+    },
+    {
+      "id": "A02",
+      "title": "Segurança nativa",
+      "status": "pending"
+    },
+    {
+      "id": "A03",
+      "title": "Negresco Core",
+      "status": "pending"
+    },
+    {
+      "id": "A04",
+      "title": "Intelligent Reader",
+      "status": "pending"
+    },
+    {
+      "id": "A05",
+      "title": "Biblioteca inteligente",
+      "status": "pending"
+    },
+    {
+      "id": "A06",
+      "title": "Diagnóstico avançado",
+      "status": "pending"
+    },
+    {
+      "id": "A07",
+      "title": "Gestão transacional",
+      "status": "pending"
+    },
+    {
+      "id": "A08",
+      "title": "Sound Studio R05.6",
+      "status": "pending"
+    },
+    {
+      "id": "A09",
+      "title": "Sound Studio R06",
+      "status": "pending"
+    },
+    {
+      "id": "A10",
+      "title": "Demais Studios",
+      "status": "pending"
+    },
+    {
+      "id": "A11",
+      "title": "Inteligência artificial",
+      "status": "pending"
+    },
+    {
+      "id": "A12",
+      "title": "Ecossistema integrado",
+      "status": "pending"
+    },
+    {
+      "id": "A13",
+      "title": "Otimização final",
+      "status": "pending"
+    },
+    {
+      "id": "A14",
+      "title": "Distribuição",
+      "status": "pending"
+    }
+  ],
+  "completedTasks": [
+    "A00 initial master audit",
+    "A00.1 open PR topology inventory",
+    "A00.1 reconcile three divergent base refs and verify equivalent corrected content at exact tip",
+    "A00.1 observe exact-tip CI and PR #171 review status",
+    "A00.1 classify all 169 inventoried PR heads against immutable baseline; 165 PRs ancestral, 3 equivalent corrections, 1 unique docs-only CI probe excluded",
+    "A00.1 read 21 commit-list pages and reconcile main distance 2019",
+    "A00.1 observe public main branch protection flag and exact-head check inventory",
+    "A00.1 canonical cross-stage requirement register and source heading index; historical sequencing superseded, content retained",
+    "A00.1 distinguish observed workflows/checks from configured mandatory policy; public main protection remains off",
+    "A00.1 observe completed general CI and exact-head governance audit; inventory independent F1 identity/lockfile prerequisites without promoting phase",
+    "Independent F1 preparation: identify remaining visible legacy title, map protected legacy identity surfaces and verify N09.8 shortcut fixture evidence 11/11; no phase promotion.",
+    "Independent native prerequisite: verify exact Electron v45.5.0 upstream source includes historical Linux zygote title fix; reconcile current CI evidence and preserve strict refusal.",
+    "Independent native prerequisite: recover original F4.09A.16/A.17 official archive and inherited-runtime byte correspondence logs; reconcile identical ELF digest in Dec 2 CI; avoid repeating completed custody work.",
+    "Independent prerequisite implementation: extend existing focused native CI with actual stock/packaged/stock launch comparison using the same verified app archive; results pending.",
+    "Independent native prerequisite: actual stock/packaged/stock experiment completed 3/3 at run 47262053378, all same single-argument renderer title shape; current official archive custody and inherited files reconfirmed. Strict gate still refused.",
+    "Independent Windows prerequisite: reconcile Dec 4 original AppContainer failure with live staged, pipe, direct Winsock and WFP observations; record isolated operator handoff, no equivalent new diagnostic code.",
+    "A00.1 governance inventory completed with owner-provided Branches and Rulesets screenshots on 2026-12-04 corroborating API absence of rules, personal public repository, default main, no CODEOWNERS, no configured required checks and no independent approvals. Audit exit only, not protection rollout or merge approval.",
+    "A01.1 implementation: change initial BrowserWindow display title to Negresco Tools · Prévia segura, add loaded native/document title checks to existing smoke scripts; CI pending, task not closed.",
+    "A01.1 completed: 3/3 loaded document/native window title checks observed on revision 3d383ed, 1219 browser tests passed; original Linux strict refusal unchanged. No physical desktop qualification.",
+    "A01.2 completed in bounded compatibility scope at f57d3e6: 1221 browser tests, manifest 3/3 both OS, XDG 11/11. No actual cross-profile migration or physical desktop evidence.",
+    "A01.3 evidence: committed lock blob d8610d05a24fec47733f09392816b7efd6fb96cd matches CI handoff Git blob; 145 dependency entries, clean ignore-scripts installs both OS, full npm ci/build passed both. Downloaded audit artifact 15839946236 SHA256 verified; cross-spawn 7.0.6 critical/high advisories, audit exit 1. Dependency remediation pending.",
+    "A01.3 upstream research: official cross-spawn 7.1.2 release Nov 29, 2026, same runtime dependency ranges and Node engine as 7.0.6; includes 7.1.0 fixes, 7.1.1 follow-up and 7.1.2 compatibility fix. Isolated exact override proposal workflow implemented; no tracked manifest/lock changes yet.",
+    "A01.3 isolated cross-spawn 7.1.2 proposal 47346340965 passed 3/3 jobs, one changed lock entry, zero npm audit findings, both OS exact clean ignore-scripts installs. Downloaded ZIP 15847762201 independently hashed and manifest/lock bytes verified; generated Git blobs match exact downloaded bytes. Integrate candidate pair, full integrated qualification pending.",
+    "A01.3 closed dependency/compile scope at 09b7c1e: integrated lock CI 4/4, audit total 0, full npm ci/build both OS, 1221 browser tests, unpackaged desktop success and Windows portable GUI success. Existing Linux strict refusal unchanged; packaging qualification remains A01.4.",
+    "A01.4 independent actual Windows artifact inspection: run 47364901228/job 145151927537, artifact 15856737854 outer/inner SHA256 verified, 74 members, manifest exact merge revision with previously verified matching candidate tree, PE x64 header verified, bounded central-directory/path/member checks. No extraction or execution of package payloads, no full safety/signing/physical review.",
+    "A01.4 standalone Windows archive qualification passed on 0099565: run 47475577335/job 145536572396, all 9 synthetic contracts and actual same-run inner ZIP checksum/manifest verification passed, checkout tree matched candidate. Linux strict refusal unchanged and original pair gate skipped.",
+    "A01.4 independent checksum prerequisite passed: run 47524721301/build 145688556963, 6/6 synthetic Linux archive fingerprint/sidecar contracts executed before original strict GUI failure; 1221 browser tests passed; Windows portable and standalone archive jobs passed. No real Linux archive verification or pair parity.",
+    "A01.4 operator-provided physical CachyOS reproduction recorded in d5bc1ee: build and unpackaged smoke passed, package generated, strict packaged renderer refusal reproduced; supplemental identity 6/8, 16/16 sampled threads restricted, 2/2 activity and 3/3 role controls. Not independent verification or Ubuntu qualification.",
+    "A01.4 reopened dependency advisory remediation: isolated ASAR/glob/minimatch recovery run 47535700195 3/3; integrated two manifest/lock files 8bb6361, lock qualification run 47536174124 4/4 and audit zero. Focused Linux run 47536168623 preserves original strict single-argument refusal; full regression pending."
+  ],
+  "blockedTasks": [
+    {
+      "id": "governance-rollout-before-merge-release",
+      "reason": "A00 inventory complete: no classic protection or rulesets shown in owner screenshots; main protected:false; inherited-inclusive rulesets empty; personal repository. No CODEOWNERS or default-branch candidate workflow, independent reviews zero. Actual protection rollout remains pending independent reviewer, verified check contexts and native gates per M23; no merge, release, settings changes or waiver authorized. CI connector cannot independently certify all effective policy sources."
+    },
+    {
+      "id": "A02-AppContainer",
+      "reason": "Dec 4 Core Windows 656/657: strict fixture exit 3 with restricted-exit-83:0:audit-no-events:controls-passed; 83 is Socket.Select timeout, not WSAEACCES 10013. Exact push diagnostics run 47262053396/job 144803623572 passed 359/359 contracts but real connect timed out after preconnect, listener unreached, controls passed; WFP zero events and positive audit controls unmatched. Need authorized independent disposable Windows host and original gate intact. No policy changes or timeout acceptance."
+    },
+    {
+      "id": "A11-model",
+      "reason": "Real collective pilot completed 5/10 with 4 contradictions and 1 abstention; gate failed. Preserve report for A11, no new AI work."
+    },
+    {
+      "id": "A01-A02-Linux-packaged",
+      "reason": "Exact focused run 47262053378/job 144803623939 on aab932a reproduced single-argument title shape across stock-before, packaged, stock-after (3/3 observed) with same app archive, sampled restrictions and metric role controls. Official ZIP/manifest and inherited files 71/71 matched. Original strict smoke failed before comparison. This demonstrates behavior not exclusive to packaging under tested conditions, not proof of original argv, full isolation, independent signature or independent review. Reviewer disposition and strict qualification remain open; no waiver."
+    }
+  ],
+  "rules": [
+    "Do not skip or reorder stages without explicit owner approval.",
+    "Independent prerequisite work during external blockers must be recorded; it does not close or advance the active stage.",
+    "Observe existing CI without opening new feature stages.",
+    "Never weaken security, merge, release or delete branches without separate authorization."
+  ]
+}

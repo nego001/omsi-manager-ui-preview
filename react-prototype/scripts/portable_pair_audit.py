@@ -192,6 +192,15 @@ def scan_linux(archive: Path, revision: str) -> dict:
     return check_manifest(manifest, "linux", revision)
 
 
+def verify_windows_archive(windows_dir: Path, revision: str) -> dict:
+    """Single-platform evidence, never a substitute for pair verification."""
+    if not SHA40.fullmatch(revision):
+        refuse("Expected Git revision must be a lowercase 40-character SHA")
+    archive = windows_dir / "OMSI-Manager-Preview-Windows-x64.zip"
+    check_sha256(archive, windows_dir / "OMSI-Manager-Preview-Windows-x64.sha256")
+    return scan_windows(archive, revision)
+
+
 def verify_pair(linux_dir: Path, windows_dir: Path, revision: str) -> None:
     if not SHA40.fullmatch(revision):
         refuse("Expected Git revision must be a lowercase 40-character SHA")
@@ -208,20 +217,27 @@ def verify_pair(linux_dir: Path, windows_dir: Path, revision: str) -> None:
 
 
 def main() -> int:
-    if (len(sys.argv) != 3 or
-        os.environ.get("GITHUB_ACTIONS") != "true" or
-        os.environ.get("OMSI_PAIR_AUDIT_SCOPE") != "CI_UNSIGNED_PAIRS_ONLY"):
+    scope = os.environ.get("OMSI_PAIR_AUDIT_SCOPE")
+    if (os.environ.get("GITHUB_ACTIONS") != "true" or
+        not ((scope == "CI_UNSIGNED_PAIRS_ONLY" and len(sys.argv) == 3) or
+             (scope == "CI_UNSIGNED_WINDOWS_ONLY" and len(sys.argv) == 2))):
         print("PAIR_AUDIT_REFUSED: CI-only audit scope", file=sys.stderr)
         return 3
     try:
-        verify_pair(Path(sys.argv[1]), Path(sys.argv[2]),
-                    os.environ.get("GITHUB_SHA", ""))
+        revision = os.environ.get("GITHUB_SHA", "")
+        if scope == "CI_UNSIGNED_WINDOWS_ONLY":
+            verify_windows_archive(Path(sys.argv[1]), revision)
+        else:
+            verify_pair(Path(sys.argv[1]), Path(sys.argv[2]), revision)
     except (AuditRefused, OSError, tarfile.TarError, zipfile.BadZipFile) as exc:
         # Do not log archive members, user paths or unexpected payloads.
         print("PAIR_AUDIT_FAILED: archive integrity or provenance refused",
               file=sys.stderr)
         return 1
-    print("PASS_WINDOWS_LINUX_ARCHIVE_COMMIT_PARITY_UNSIGNED_READ_ONLY")
+    if scope == "CI_UNSIGNED_WINDOWS_ONLY":
+        print("PASS_WINDOWS_ARCHIVE_CHECKSUM_MANIFEST_UNSIGNED_READ_ONLY")
+    else:
+        print("PASS_WINDOWS_LINUX_ARCHIVE_COMMIT_PARITY_UNSIGNED_READ_ONLY")
     return 0
 
 

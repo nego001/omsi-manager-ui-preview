@@ -1,0 +1,28 @@
+name: Negresco isolated native audio export lab
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/scripts/local-native-audio-export-lab.mjs'
+      - 'react-prototype/scripts/negresco-core/local-native-audio-export-lab.test.mjs'
+      - '.github/workflows/negresco-native-audio-export-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-publication:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test react-prototype/scripts/negresco-core/local-native-audio-export-lab.test.mjs

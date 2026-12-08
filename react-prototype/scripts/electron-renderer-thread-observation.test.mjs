@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {classifyLeaderSample as leader,classifyProcessTitle as title,compareThreadObservations as compare,observeRendererThreadRoles as observe} from './electron-renderer-thread-observation.mjs';
+const status=(pid,name,sc='2',nnp='1')=>'Name:\t'+name+'\nTgid:\t'+pid+'\nPid:\t'+pid+'\nSeccomp:\t'+sc+'\nNoNewPrivs:\t'+nnp+'\n';
+const sample=(pid,name,args)=>({leader:leader(pid,name+'\n',status(pid,name)),title:title(Buffer.from(args)),birthMatched:true});
+const main=()=>sample(10,'CrBrowserMain','app\0--flag\0'),render=()=>sample(20,'CrRendererMain','app\0');
+test('main and renderer leader names categorized with exact thread group',()=>{assert.equal(main().leader.nameCategory,'chromium-browser-main');assert.equal(render().leader.nameCategory,'chromium-renderer-main');assert.equal(render().leader.leaderFieldsMatched,true);});
+test('private other thread names not returned',()=>{const r=leader(20,'private-name\n',status(20,'private-name'));assert.equal(r.nameCategory,'other');assert.ok(!JSON.stringify(r).includes('private-name'));});
+test('wrong pid or thread group, duplicate status field and conflicting name refused',()=>{for(const s of [status(21,'CrRendererMain'),status(20,'CrRendererMain').replace('Tgid:\t20','Tgid:\t21'),status(20,'CrRendererMain')+'Pid:\t20\n',status(20,'CrBrowserMain')])assert.throws(()=>leader(20,'CrRendererMain\n',s));});
+test('kernel flag categories are observed without role inference',()=>{const r=leader(20,'CrRendererMain\n',status(20,'CrRendererMain','0','0'));assert.equal(r.seccomp,'off');assert.equal(r.noNewPrivs,'disabled');assert.throws(()=>leader(20,'CrRendererMain\n',status(20,'CrRendererMain','3','1')));});
+test('role text within single argument not treated as reconstructed argv',()=>{const t=title(Buffer.from('/private/app --type=renderer\0'));assert.equal(t.shape,'single-argument');assert.equal(t.roleMarker,'renderer');assert.ok(!JSON.stringify(t).includes('/private'));});
+test('known bypass text and competing role markers distinguished',()=>{assert.equal(title(Buffer.from('app --no-sandbox\0')).knownBypassMarkerObserved,true);assert.equal(title(Buffer.from('app\0--type=renderer\0--type=utility\0')).roleMarker,'multiple');});
+test('malformed title remains unavailable',()=>{for(const x of [null,Buffer.from('app'),Buffer.from('app\0\0'),Buffer.alloc(65537)])assert.equal(title(x).shape,'unavailable');});
+test('contrasting thread labels never certify role or sandbox',()=>{const r=compare(main(),render());assert.equal(r.category,'contrasting-chromium-thread-labels');for(const k of ['rendererIdentityCertified','fullElectronSandboxCertified','originalGateWaived','operationsEnabled','rawProcessDataExposed'])assert.equal(r[k],false);});
+test('role conflicts and bypass observations take precedence',()=>{for(const r of [sample(20,'CrGpuMain','app\0'),sample(20,'CrRendererMain','app --type=utility\0'),sample(20,'CrRendererMain','app --no-sandbox\0')])assert.equal(compare(main(),r).category,'conflicting-role-or-bypass-marker');});
+test('unstable birth and unknown labels remain inconclusive',()=>{assert.equal(compare(main(),{...render(),birthMatched:false}).category,'sample-continuity-incomplete');assert.equal(compare(main(),sample(20,'other','app\0')).category,'thread-role-inconclusive');});
+test('invalid live context refused without reading proc',async()=>{for(const p of [0,1,-1,20,'10',2147483648])await assert.rejects(observe(p,20),/NEGRESCO_RENDERER_THREAD_OBSERVATION_REFUSED/);});

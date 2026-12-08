@@ -1,0 +1,72 @@
+name: Negresco OMSI optimization closure
+on:
+  push:
+    branches: [feat/f4-negresco-runtime-integration]
+    paths:
+      - 'react-prototype/scripts/negresco-mod-lab/**'
+      - 'react-prototype/scripts/negresco-reader/**'
+      - '.github/workflows/negresco-mod-closure.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            platform: linux
+          - os: windows-latest
+            platform: win32
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Collect fresh memory processes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p memory-evidence
+          for size in small medium large; do
+            for mode in uncached receipt-cache incremental-assets; do
+              node react-prototype/scripts/negresco-mod-lab/omsi-memory-cli.mjs "$size" "$mode" > "memory-evidence/$size-$mode.json"
+            done
+          done
+      - name: Collect and validate optimization evidence
+        shell: bash
+        run: node react-prototype/scripts/negresco-mod-lab/omsi-optimization-collect.mjs > optimization-evidence.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: closure-${{ matrix.platform }}
+          path: optimization-evidence.json
+          if-no-files-found: error
+          retention-days: 14
+  reconcile:
+    needs: evidence
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: closure-linux
+          path: closure-evidence/linux
+      - uses: actions/download-artifact@v4
+        with:
+          name: closure-win32
+          path: closure-evidence/win32
+      - name: Reconcile independent platform evidence
+        run: node react-prototype/scripts/negresco-mod-lab/omsi-optimization-reconcile.mjs

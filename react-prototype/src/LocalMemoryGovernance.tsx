@@ -1,0 +1,26 @@
+import {useEffect,useState} from 'react';
+import {createProjectMemoryReview,PROJECT_MEMORY_KEY,PROJECT_MEMORY_CHANGED_EVENT} from './local-project-memory.mjs';
+type Review=ReturnType<typeof createProjectMemoryReview>;
+type Pending={kind:'record';id:string}|{kind:'scope'}|{kind:'all'};
+export default function LocalMemoryGovernance(){
+ const [review,setReview]=useState<Review|null>(null),[selection,setSelection]=useState(-1),[pending,setPending]=useState<Pending|null>(null),[confirmed,setConfirmed]=useState(false),[status,setStatus]=useState('');
+ const selected=review?.scopes[selection];
+ function close(){setReview(null);setSelection(-1);setPending(null);setConfirmed(false);}
+ useEffect(()=>{
+  const changed=()=>{close();setStatus('Memória alterada. Atualize o inventário antes de continuar.');};
+  const storageChanged=(event:StorageEvent)=>{if(event.key===PROJECT_MEMORY_KEY||event.key===null)changed();};
+  window.addEventListener('storage',storageChanged);window.addEventListener(PROJECT_MEMORY_CHANGED_EVENT,changed);window.addEventListener('negresco-project-memory-scoped-changed',changed);
+  return ()=>{window.removeEventListener('storage',storageChanged);window.removeEventListener(PROJECT_MEMORY_CHANGED_EVENT,changed);window.removeEventListener('negresco-project-memory-scoped-changed',changed);};
+ },[]);
+ function load(){close();try{setReview(createProjectMemoryReview(window.localStorage));setStatus('Inventário local atualizado.');}catch{setStatus('Armazenamento indisponível ou inválido. Nenhum dado foi alterado.');}}
+ function request(p:Pending){setPending(p);setConfirmed(false);}
+ function apply(){
+  if(!review||!pending||!confirmed)return;
+  try{
+   if(pending.kind==='all')review.clearAll({approved:true});
+   else{if(!selected)throw Error('missing scope');if(pending.kind==='record')review.remove(selected.scope,pending.id,{approved:true});else review.clearScope(selected.scope,{approved:true});}
+   window.dispatchEvent(new Event(PROJECT_MEMORY_CHANGED_EVENT));load();setStatus('Exclusão local concluída. Backups externos e cópias de áudio não foram alterados.');
+  }catch{close();setStatus('Exclusão recusada: armazenamento alterado, inválido ou indisponível. Atualize o inventário.');}
+ }
+ return <details data-testid="audio-memory-governance" className="premium-panel" onToggle={e=>{if(!e.currentTarget.open)close();}}><summary>Gerenciar memória dos projetos</summary><p>Inventário opcional, disponível sem abrir WAV. Dados históricos locais não autenticados. Nenhum áudio ou parâmetro será aplicado. A exclusão não remove backups externos nem arquivos sonoros.</p><button type="button" className="btn secondary" onClick={load}>Consultar inventário da memória</button>{review&&<><p data-testid="audio-memory-inventory-count">{review.scopes.length}/12 escopos · {review.recordCount} registros · {review.storedBytes} bytes</p>{review.scopes.length>0&&<><label>Escopo salvo<select aria-label="Escopo salvo da memória" value={selection} onChange={e=>{setSelection(Number(e.target.value));setPending(null);setConfirmed(false);}}><option value={-1}>Selecione um escopo</option>{review.scopes.map((p,i)=><option key={p.scope.name+':'+p.scope.inputSha256} value={i}>{p.scope.name} · {p.scope.inputSha256.slice(0,12)} · {p.records.length} registros</option>)}</select></label>{selected&&<section data-testid="audio-memory-governance-scope"><h4>{selected.scope.name}</h4><p style={{overflowWrap:'anywhere'}}>SHA-256 do WAV: {selected.scope.inputSha256}</p>{selected.profile.goals.filter(g=>g.recordCount>0).map(g=><p key={g.goal}>{g.goal}: {g.recordCount} registros · {g.inconsistentRecords?'Inconsistência: revisão necessária':g.divergentSettings?'Configurações divergentes':'Histórico descritivo'}</p>)}{selected.records.map(r=><div key={r.id}><details><summary>{r.goal} · {r.id.slice(0,8)}</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(r,null,2)}</pre></details><button type="button" className="btn secondary" onClick={()=>request({kind:'record',id:r.id})}>Selecionar registro para exclusão {r.id.slice(0,8)}</button></div>)}<button type="button" className="btn secondary" onClick={()=>request({kind:'scope'})}>Selecionar escopo para exclusão</button></section>}<button type="button" className="btn secondary" onClick={()=>request({kind:'all'})}>Selecionar toda a memória para exclusão</button></>}{pending&&<fieldset data-testid="audio-memory-delete-confirmation"><legend>Confirmar exclusão de {pending.kind==='all'?'toda a memória':pending.kind==='scope'?'um escopo':'um registro'}</legend><p>{pending.kind==='all'?review.recordCount+' registros em '+review.scopes.length+' escopos':selected?.scope.name+(pending.kind==='record'?' · '+pending.id:' · '+selected?.records.length+' registros')}</p><label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>Confirmo a exclusão dos dados selecionados</label><button type="button" className="btn secondary" disabled={!confirmed} onClick={apply}>Executar exclusão confirmada</button><button type="button" className="btn secondary" onClick={()=>{setPending(null);setConfirmed(false);}}>Cancelar exclusão</button></fieldset>}<button type="button" className="btn secondary" onClick={close}>Fechar inventário</button></>}<p role="status">{status}</p></details>;
+}

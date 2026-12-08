@@ -1,0 +1,4 @@
+export type OmsiEditField=Readonly<{line:number;layerLine:number;kind:string;value:number;min:number;max:number;integer:boolean;group:number|null}>;
+export type OmsiDraft=Readonly<{text:string;changes:readonly Readonly<{line:number;kind:string;before:number;after:number}>[];sourceModified:false;exportAuthorized:false;simulatorCompatibilityVerified:false}>;
+export function inspectLocalOmsiEditFields(bytes:ArrayBuffer,encoding:'utf-8'|'windows-1252'):Readonly<{sourceText:string;layers:readonly Readonly<{line:number;path:string}>[];fields:readonly OmsiEditField[];curves:readonly Readonly<{id:number;points:readonly Readonly<{x:number;y:number;xLine:number;yLine:number}>[]}>[]}>;
+export function draftLocalOmsiCfg(bytes:ArrayBuffer,encoding:'utf-8'|'windows-1252',patches:{line:number;value:string}[]):OmsiDraft;

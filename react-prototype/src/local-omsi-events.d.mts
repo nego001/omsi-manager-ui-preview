@@ -1,0 +1,11 @@
+import type {DependencyReport} from './local-omsi-dependencies.mjs';
+import type {SelectedOmsiFile} from './local-omsi-rpm.mjs';
+export const MAX_EVENT_LAYERS:number;
+export const MAX_EVENT_BYTES:number;
+export type EventLayer=Readonly<{line:number;path:string;trigger:string|null;volume:number|null;conditions:readonly Readonly<{kind:string;variable:string;value:number;relation:number}>[];reasons:readonly string[];eligible:boolean}>;
+export type EventEvaluation=Readonly<{line:number;path:string;status:'ready'|'blocked'|'unresolved'|'condition-false'}>;
+export type EventVariable={name:string;value:number};
+export type PreparedEvent=Readonly<{line:number;path:string;bytes:ArrayBuffer;monitorGain:number}>;
+export function buildLocalEventLayers(bytes:ArrayBuffer,encoding:'utf-8'|'windows-1252',dependencies:DependencyReport):readonly EventLayer[];
+export function evaluateLocalEvent(layers:readonly EventLayer[],trigger:string,variables:EventVariable[]):readonly EventEvaluation[];
+export function prepareLocalEventAudio(cfgName:string,bytes:ArrayBuffer,encoding:'utf-8'|'windows-1252',files:SelectedOmsiFile[],dependencies:DependencyReport,trigger:string,variables:EventVariable[],isCurrent?:()=>boolean):Promise<readonly PreparedEvent[]>;

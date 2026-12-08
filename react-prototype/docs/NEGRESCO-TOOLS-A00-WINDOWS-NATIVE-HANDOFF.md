@@ -1,0 +1,20 @@
+# A00 independent Windows AppContainer qualification handoff
+Observed 2026-12-04. Baseline ecc62d06477956f175224a249bb240efe177fc60. No new executable code, tests run by this assistant, host settings or admission changes. A00 remains active.
+ 
+## Live evidence
+- [Core run 47262058441/job 144803642039](https://github.com/nego001/omsi-manager-ui-preview/actions/runs/47262058441/job/144803642039), PR head aab932a627ad2d5f3309be3250dfea015b30e2c1, checkout merge commit 69cc5078030d4d9b8c6633e8a7c58fb5e2fd2f1e. Its tree 11bae7bf613f154f9a1d0f5064f5646208b13567 equals PR head tree. Windows 656/657; exact failing test runtime-windows-appcontainer-network.test.mjs. Fixture CLI exit 3, restricted-exit-83:0:audit-no-events:controls-passed. 83 is the nonblocking Socket.Select timeout code; 81 represents explicit WSAEACCES 10013. Original test requires 10013 and exit 0, not just an unreached listener. Filesystem fixture passed bounded ACL/read/write controls, not universal isolation.
+- [Diagnostic push run 47262053396/job 144803623572](https://github.com/nego001/omsi-manager-ui-preview/actions/runs/47262053396/job/144803623572), exact aab932a head. 359/359 Windows diagnostic contracts; separate startup and socket creation completed, blocking connect watchdog timeout; file marker incomplete; inherited pipe and direct Winsock worker reported before-connect then watchdog timeout. Positive before/after, token AppContainer and zero capabilities, profile SID, unreached loopback listener and disposable cleanup reported. No explicit connect denial or return corroborated.
+- WFP review: Security channel enabled, engine collection enabled, system connection audit unchanged, effective token audit zero masks, zero matched events in before/restricted/after, positive audit controls unmatched, no correlated block record. Missing events are not evidence of denial. All native qualification and operations flags false.
+- Latest Core run 47262889351 on current documentation checkpoint: Windows failure, Linux success. Latest exact diagnostic push above remains the native observation. No additional equivalent diagnostics necessary.
+
+## Operator handoff (not executed)
+Only in an explicitly authorized isolated disposable Windows x64 VM, with snapshot and no real game data, no production credentials, existing audit policy independently reviewed by operator. Use a non-administrator account where possible; if environment refuses access, stop and record it. Do not change firewall, loopback exemptions, execution policy, token capabilities or audit settings to force a passing result. Node 22 and Windows PowerShell available; use a trusted checkout pinned to aab932a627ad2d5f3309be3250dfea015b30e2c1, verify git HEAD and clean working tree. From repository root:
+```powershell
+git rev-parse HEAD
+git status --short
+node --test react-prototype/scripts/negresco-core/runtime-windows-appcontainer-network.test.mjs
+node react-prototype/scripts/windows-wfp-audit-availability-cli.mjs
+```
+Strict fixture creates a random temporary AppContainer profile and local loopback listener, changes ACL only on its temporary files, deletes profile/files. Preserve exit status and sanitized output for each command, OS build, architecture, node version, source revision, existing audit availability, and operator/reviewer disposition. No raw PIDs, SID, paths, event XML or tokens in published evidence. A failed strict command is a result, not permission to edit it. Stop on cleanup refusal and revert disposable snapshot. No rerun-to-green. Original strict acceptance: explicit 10013, positive before/after, token/SID/zero capabilities, listener unreached, cleanup, all flags required by existing test. Correlated kernel denial with functioning positive audit controls can be review evidence, not automatic replacement of existing criterion. No broad production network claim.
+
+A00 administrative gate and Linux independent review remain unresolved. Main metadata still protected:false, PR #171 has no submitted reviews. This handoff is a prerequisite record, not a stage closure.

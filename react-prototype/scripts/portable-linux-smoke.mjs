@@ -6,10 +6,20 @@ import {constants} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,dirname} from 'node:path';
 import {_electron as electron} from 'playwright';
+import {verifyDesktopTitle} from './verify-desktop-title.mjs';
 import {verifyBuildManifest} from './portable-build-manifest.mjs';
 import {verifyPackagedCSPRuntime} from './verify-packaged-csp-runtime.mjs';
 import {verifyHomeLayout} from './desktop-layout-contract.mjs';
 import {probePackagedRendererKernelEvidence,PACKAGED_RENDERER_REFUSAL_REASONS,COMMAND_LINE_SHAPES} from './electron-renderer-kernel-evidence.mjs';
+import {verifyEvidence as verifyElectronBuildEvidence} from './electron-build-identity.mjs';
+import {reviewRoleControls} from './electron-renderer-role-controls.mjs';
+import {reviewRuntimeVersion} from './electron-renderer-runtime-version.mjs';
+import {matchedTabMetricPair,reviewRendererIdentity} from './electron-renderer-identity-review.mjs';
+import {runBoundedRendererWorkload,classifyRendererWorkloadResult} from './electron-renderer-workload.mjs';
+import {beginRendererActivitySample,finishRendererActivitySample,classifyRendererActivity} from './electron-renderer-activity-correlation.mjs';
+import {observeRendererThreadGroup,classifyWindowSecuritySample} from './electron-renderer-thread-group.mjs';
+import {observeRendererThreadRoles} from './electron-renderer-thread-observation.mjs';
+import {observePackagedRendererLinkage} from './electron-renderer-native-linkage.mjs';
 import {createM47RendererReference} from './auto-x11-m47-renderer-reference.mjs';
 import {probeM48NamespaceRelation,createM48NamespaceReference} from './auto-x11-m48-namespace-relation.mjs';
 import {probeM49RendererPrivilegeStatus,createM49RendererPrivilegeReference} from './auto-x11-m49-renderer-privilege.mjs';
@@ -33,7 +43,7 @@ async function requireRendererKernelEvidence(sample,scenario){
    error.reason:'kernel-restrictions-incomplete-or-unexpected';
   console.error('PACKAGED_RENDERER_KERNEL_PROBE_REFUSED',JSON.stringify({
    scenario,reason,commandLineShape:COMMAND_LINE_SHAPES.includes(error?.commandLineShape)?
-    error.commandLineShape:null,fullElectronSandboxCertified:false,
+    error.commandLineShape:null,rendererRefusalDiagnostic:error?.rendererRefusalDiagnostic??null,fullElectronSandboxCertified:false,
    hostPolicyChanged:false,rawProcessDataExposed:false
   }));
   throw Error('PACKAGED_RENDERER_KERNEL_EVIDENCE_NOT_VERIFIED');
@@ -146,6 +156,7 @@ try{
  const window=await application.firstWindow();
  await window.getByRole('heading',{name:'Seu universo de simulação, organizado.'})
   .waitFor({timeout:30000});
+  await verifyDesktopTitle(application, window);
  await verifyPackagedCSPRuntime(window);
  // Inspect the OS renderer process selected by Electron's trusted main process,
  // not a title match or a synthetic setting. Read /proc only, no policy edits.
@@ -158,6 +169,120 @@ try{
  const rendererPid=rendererSample.pid;
  const packagedMainPid=await application.evaluate(()=>process.pid);
  const m50MainProof=await beginM50ProcessPair(packagedMainPid,rendererPid);
+ const reviewPair=await beginM50ProcessPair(packagedMainPid,rendererPid);
+ const versionBefore=await application.evaluate(({app})=>({
+  electron:process.versions.electron,chrome:process.versions.chrome,node:process.versions.node,
+  type:process.type,platform:process.platform,arch:process.arch,packaged:app.isPackaged
+ }));
+ const electronBuildEvidence=await verifyElectronBuildEvidence(dirname(executable),'45.5.0').catch(()=>null);
+ const roleMetricsBefore=await application.evaluate(({app})=>{
+  const rows=app.getAppMetrics();return rows.length>64?null:rows.map(m=>({pid:m.pid,type:m.type,creationTime:m.creationTime}));
+ });
+
+
+ // Supplemental native experiment executes before the existing strict gate.
+ const linkage=await observePackagedRendererLinkage(packagedMainPid,rendererPid,executable).catch(()=>null);
+ const threadObservation=await observeRendererThreadRoles(packagedMainPid,rendererPid).catch(()=>null);
+ const threadGroup=await observeRendererThreadGroup(rendererPid).catch(()=>null);
+ const configuration=await application.evaluate(({BrowserWindow,app})=>{
+  const wc=BrowserWindow.getAllWindows()[0]?.webContents;
+  const p=wc?.getLastWebPreferences?.()??{};
+  return {sandbox:p.sandbox??null,contextIsolation:p.contextIsolation??null,nodeIntegration:p.nodeIntegration??null,
+   webSecurity:p.webSecurity??null,bypassSwitches:['no-sandbox','disable-setuid-sandbox','disable-seccomp-filter-sandbox','no-zygote','single-process','disable-web-security'].map(k=>app.commandLine.hasSwitch(k))};
+ });
+ const windowSecurity=classifyWindowSecuritySample(configuration);
+ // Actual bounded workload in the already-open synthetic test window, never user content.
+ let activityTrials=null;
+ try{
+  const trials=[];
+  for(let i=0;i<2;i++){
+   const idleStart=await beginRendererActivitySample(packagedMainPid,rendererPid);
+   await new Promise(resolve=>setTimeout(resolve,250));
+   const idle=await finishRendererActivitySample(idleStart,packagedMainPid,rendererPid);
+   const activeStart=await beginRendererActivitySample(packagedMainPid,rendererPid);
+   const workload=await window.evaluate(runBoundedRendererWorkload);
+   const workloadCategory=classifyRendererWorkloadResult(workload);
+   const completed=workloadCategory==='duration-completed';
+   console.log('NEGRESCO_RENDERER_WORKLOAD_STATUS',JSON.stringify({trial:i+1,category:workloadCategory,operationsEnabled:false}));
+   const active=await finishRendererActivitySample(activeStart,packagedMainPid,rendererPid);
+   trials.push({idle,active,workloadCompleted:completed===true});
+  }
+  activityTrials=trials;
+ }catch{}
+
+ const linkageAfter=await application.evaluate(({BrowserWindow,app})=>{
+  const pid=BrowserWindow.getAllWindows()[0]?.webContents.getOSProcessId();
+  const metrics=app.getAppMetrics().filter(m=>m.pid===pid).map(m=>({pid:m.pid,type:m.type,creationTime:m.creationTime}));
+  return {mainPid:process.pid,pid,metrics};
+ });
+ const metricStable=linkageAfter.mainPid===packagedMainPid&&linkageAfter.pid===rendererPid&&
+  JSON.stringify(linkageAfter.metrics)===JSON.stringify(rendererSample.metrics);
+ console.log('NEGRESCO_RENDERER_NATIVE_LINKAGE',JSON.stringify({scenario:'linux-packaged-main',observation:linkage,
+  electronMetricSampleMatched:metricStable,originalGateWaived:false,operationsEnabled:false}));
+ console.log('NEGRESCO_RENDERER_THREAD_OBSERVATION',JSON.stringify({scenario:'linux-packaged-main',observation:threadObservation,
+  electronMetricSampleMatched:metricStable,originalGateWaived:false,operationsEnabled:false}));
+ console.log('NEGRESCO_RENDERER_THREAD_GROUP',JSON.stringify({scenario:'linux-packaged-main',observation:threadGroup,
+  windowSecurity,electronMetricSampleMatched:metricStable,originalGateWaived:false,operationsEnabled:false}));
+ const activity=activityTrials?classifyRendererActivity(activityTrials,metricStable):null;
+ console.log('NEGRESCO_RENDERER_ACTIVITY_CORRELATION',JSON.stringify({scenario:'linux-packaged-main',observation:activity,
+  originalGateWaived:false,operationsEnabled:false}));
+ const rendererSurface=await window.evaluate(()=>({
+  nodeRequireAbsent:typeof window.require==='undefined',nodeProcessAbsent:typeof window.process==='undefined',
+  gameOperationsDisabled:window.omsiPreview?.runtime?.gameOperations==='disabled'&&
+   window.omsiPreview?.capabilities?.readGameFiles===false&&window.omsiPreview?.capabilities?.installMods===false&&
+   window.omsiPreview?.capabilities?.uninstallMods===false&&window.omsiPreview?.capabilities?.executeCommands===false
+ })).catch(()=>null);
+ const wholeContinuity=await finishM50ProcessPair(reviewPair,packagedMainPid,rendererPid).catch(()=>null);
+ const review=reviewRendererIdentity({metricPairMatched:matchedTabMetricPair({mainPid:packagedMainPid,...rendererSample},linkageAfter),
+  continuity:wholeContinuity,linkage,threadObservation,threadGroup,windowSecurity,activity,rendererSurface});
+ console.log('NEGRESCO_RENDERER_IDENTITY_REVIEW',JSON.stringify(review));
+ const versionAfter=await application.evaluate(({app})=>({
+  electron:process.versions.electron,chrome:process.versions.chrome,node:process.versions.node,
+  type:process.type,platform:process.platform,arch:process.arch,packaged:app.isPackaged
+ }));
+ const versionReview=reviewRuntimeVersion({buildEvidence:electronBuildEvidence,before:versionBefore,after:versionAfter,identityReviewCategory:review.category});
+ console.log('NEGRESCO_RENDERER_RUNTIME_VERSION_REVIEW',JSON.stringify(versionReview));
+ const roleMetricsAfter=await application.evaluate(({app})=>{
+  const rows=app.getAppMetrics();return rows.length>64?null:rows.map(m=>({pid:m.pid,type:m.type,creationTime:m.creationTime}));
+ });
+ let roleControls=null;
+ try{roleControls=reviewRoleControls(packagedMainPid,rendererPid,roleMetricsBefore,roleMetricsAfter);}catch{}
+ console.log('NEGRESCO_RENDERER_ROLE_CONTROLS',JSON.stringify({scenario:'linux-packaged-main',observation:roleControls,originalGateWaived:false,operationsEnabled:false}));
+
+
+ // F4.09A.7: collect existing M48/M49 observations even if the strict gate refuses.
+ // These are separately labelled diagnostic observations, not M47/M48/M49 qualification.
+ let preGateKernelContext=null;
+ try{
+  const proof=await beginM50ProcessPair(packagedMainPid,rendererPid);
+  const sample=()=>application.evaluate(({BrowserWindow,app})=>{
+   const pid=BrowserWindow.getAllWindows()[0]?.webContents.getOSProcessId();
+   return {mainPid:process.pid,pid,metrics:app.getAppMetrics().filter(m=>m.pid===pid)
+    .map(m=>({pid:m.pid,type:m.type,creationTime:m.creationTime}))};
+  });
+  const before=await sample();
+  const [namespaces,privileges]=await Promise.all([
+   probeM48NamespaceRelation(packagedMainPid,rendererPid).catch(()=>null),
+   probeM49RendererPrivilegeStatus(rendererPid).catch(()=>null)
+  ]);
+  const after=await sample();
+  const continuity=await finishM50ProcessPair(proof,packagedMainPid,rendererPid);
+  const metricMatched=before.mainPid===packagedMainPid&&before.pid===rendererPid&&
+   matchedTabMetricPair({mainPid:packagedMainPid,...rendererSample},before)&&matchedTabMetricPair(before,after);
+  if(metricMatched&&continuity.mainKernelBirthMarkerMatched&&continuity.rendererKernelBirthMarkerMatched&&continuity.opaqueOneTimeProofConsumed){
+   preGateKernelContext={
+    namespaces,privileges,metricMatched:true,sampledContinuityMatched:true,
+    namespaceLinksComplete:namespaces!==null&&namespaces.userNamespace!=='unavailable'&&namespaces.mountNamespace!=='unavailable',
+    expectedPrivilegeCategories:privileges!==null&&privileges.effectiveCapabilities==='none'&&privileges.permittedCapabilities==='none'&&
+     privileges.ambientCapabilities==='none'&&privileges.tracer==='not-traced'&&privileges.seccompFilters==='positive'
+   };
+  }
+ }catch{}
+ console.log('NEGRESCO_RENDERER_PRE_GATE_KERNEL_CONTEXT',JSON.stringify({
+  schema:'NEGRESCO_RENDERER_PRE_GATE_KERNEL_CONTEXT_V1',scenario:'linux-packaged-main',observation:preGateKernelContext,
+  originalGateWaived:false,rendererIdentityCertified:false,namespaceIsolationCertified:false,fullElectronSandboxCertified:false,
+  rawProcessDataExposed:false,operationsEnabled:false
+ }));
  const kernelEvidence=await requireRendererKernelEvidence(rendererSample,'linux-packaged-main');
  // Compare namespace identities only. They never leave the test runner.
  const m48MainRelation=await probeM48NamespaceRelation(packagedMainPid,rendererPid);

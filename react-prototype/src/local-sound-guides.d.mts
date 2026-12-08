@@ -1,0 +1,10 @@
+import type {SoundRoute} from './local-sound-experience.mjs';
+export type SoundTaskId='modify-bus'|'improve-audio'|'transfer-bus'|'engine-realism'|'test-sounds'|'edit-audio';
+export type SoundTaskStep=Readonly<{title:string;route:SoundRoute;instruction:string}>;
+export type SoundTask=Readonly<{id:SoundTaskId;title:string;description:string;availability:'guided-existing-tools'|'planning-only';steps:readonly SoundTaskStep[]}>;
+export type SoundTaskState={id:SoundTaskId;step:number};
+export const SOUND_TASKS:readonly SoundTask[];
+export function getSoundTask(id:unknown):SoundTask|null;
+export function startSoundTask(id:SoundTaskId):SoundTaskState|null;
+export function currentSoundTaskStep(state:SoundTaskState|null):SoundTaskStep|null;
+export function moveSoundTask(state:SoundTaskState,direction:-1|1):SoundTaskState;

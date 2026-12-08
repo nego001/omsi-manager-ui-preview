@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {runControlledFixtureAnalysis as run} from './controlled-analysis.mjs';
+import {createFixtureBenchmarkWorkload as workload} from './negresco-mod-lab/omsi-benchmark.mjs';
+import {runFixtureModAnalysis} from './negresco-mod-lab/omsi-admission.mjs';
+const bad=/NEGRESCO_CONTROLLED_ANALYSIS_REFUSED/;
+function cfg(size='small',platform='linux'){
+ const {request}=workload(size,'unified-analysis'),{scope,files,...analysis}=request.input;
+ return {scope,platform,selectedFiles:files,observedFiles:files.map(f=>({...f,bytes:Buffer.from(f.bytes)})),analysis};
+}
+const both=(q,fn)=>{fn(q.selectedFiles);fn(q.observedFiles);return q;};
+const flags=['filesystemOpened','realReadsPerformed','nativeIsolationVerified','productionAdmissionAvailable','transportConnected','sourceAuthenticityVerified','compatibilityVerified','releaseAuthorized','operationsEnabled'];
+test('verified read produces exactly the independent unified report',()=>{const q=cfg(),r=run(q),expected=runFixtureModAnalysis(workload('small','unified-analysis').request);assert.equal(r.reportWire,expected.reportWire);assert.equal(r.wireSha256,expected.wireSha256);assert.equal(r.inventoryBoundToRead,true);assert.equal(r.reportRecomputed,true);});
+test('all six existing analyzer sections present',()=>{const r=run(cfg());assert.deepEqual(Object.keys(r.report.sections),['inventory','dependencies','scripts','diagnostics','assets','physics']);});
+test('all three established workloads preserve exact output',()=>{for(const size of ['small','medium','large'])assert.equal(run(cfg(size)).wireSha256,runFixtureModAnalysis(workload(size,'unified-analysis').request).wireSha256);});
+test('platform label binds integration receipt but not unified report',()=>{const a=run(cfg()),b=run(cfg('small','win32'));assert.equal(a.reportWire,b.reportWire);assert.equal(a.read.indexDigest,b.read.indexDigest);assert.notEqual(a.integrationDigest,b.integrationDigest);});
+test('file ordering does not affect receipt',()=>{const q=cfg(),a=run(q);q.selectedFiles.reverse();q.observedFiles.reverse();assert.deepEqual(run(q),a);});
+test('content mutation in a selected resource refused',()=>{const q=cfg();q.observedFiles[0].bytes[0]=0;assert.throws(()=>run(q),bad);});
+test('unreferenced note mutation also refused',()=>{const q=cfg();q.observedFiles.find(f=>f.path.includes('/Notes/')).bytes[0]=0;assert.throws(()=>run(q),bad);});
+test('missing added renamed file refused',()=>{for(const fn of [a=>a.pop(),a=>a.push({path:'extra.txt',bytes:Buffer.from('x'),cfgKind:null}),a=>a[0].path='other.bus']){const q=cfg();fn(q.observedFiles);assert.throws(()=>run(q),bad);}});
+test('parser context change between snapshots refused',()=>{const q=cfg();q.observedFiles.find(f=>f.cfgKind==='sound').cfgKind='model';assert.throws(()=>run(q),bad);});
+test('parser context claims remain unauthenticated',()=>{const r=run(cfg());assert.equal(r.callerParserContextAuthenticated,false);assert.equal(r.sourceAuthenticityVerified,false);});
+test('duplicate paths and case collisions refused',()=>{for(const fn of [a=>a.push({...a[0]}),a=>a.push({...a[0],path:a[0].path.toUpperCase()})])assert.throws(()=>run(both(cfg(),fn)),bad);});
+test('unsafe paths refused even if both snapshots match',()=>{for(const path of ['../escape','/root','C:/x','a\\b'])assert.throws(()=>run(both(cfg(),a=>a.push({path,bytes:Buffer.from('x'),cfgKind:null}))),bad);});
+test('shared-memory inputs refused',()=>{const q=cfg();q.observedFiles[0].bytes=Buffer.from(new SharedArrayBuffer(1));assert.throws(()=>run(q),bad);});
+test('invalid cfg kind and sparse entries refused',()=>{const q=cfg();q.selectedFiles[0].cfgKind='execute';assert.throws(()=>run(q),bad);assert.throws(()=>run({...cfg(),selectedFiles:Array(1)}),bad);});
+test('no empty or oversized file set admitted',()=>{assert.throws(()=>run({...cfg(),selectedFiles:[]}),bad);const q=cfg();q.selectedFiles=Array(257).fill(q.selectedFiles[0]);assert.throws(()=>run(q),bad);});
+test('source budget enforced before analysis',()=>{const q=cfg();q.selectedFiles[0].bytes=Buffer.alloc(16777217);assert.throws(()=>run(q),bad);});
+test('analyzer refusal cannot produce integrated success',()=>{const q=cfg();q.analysis.limits.maxReportBytes=1;assert.throws(()=>run(q),bad);});
+test('caller-provided receipt, paths and authority flags rejected',()=>{for(const p of [{scope:'real-mod'},{platform:'darwin'},{readReceipt:{}},{operationsEnabled:true},{root:'/real'}])assert.throws(()=>run({...cfg(),...p}),bad);});
+test('accessor on file row or analysis rejected without invoking getter',()=>{let called=false;const q=cfg();Object.defineProperty(q.selectedFiles[0],'bytes',{enumerable:true,get(){called=true;return Buffer.alloc(0);}});assert.throws(()=>run(q),bad);const t=cfg();Object.defineProperty(t.analysis,'encoding',{enumerable:true,get(){called=true;return 'utf-8';}});assert.throws(()=>run(t),bad);assert.equal(called,false);});
+test('receipt binds verified metadata and output, contains no source buffers',()=>{const r=run(cfg()),{integrationDigest,...body}=r;assert.equal(integrationDigest,createHash('sha256').update(JSON.stringify(body)).digest('hex'));assert.equal(r.sourceBuffersReturned,false);assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.read)&&Object.isFrozen(r.report));for(const k of flags)assert.equal(r[k],false);});
+test('integration imports only local fixture modules and crypto',()=>{const s=readFileSync(new URL('./controlled-analysis.mjs',import.meta.url),'utf8');assert.deepEqual([...s.matchAll(/^import .* from '([^']+)';$/gm)].map(m=>m[1]),['node:crypto','./controlled-read.mjs','./negresco-mod-lab/omsi-admission.mjs']);assert.doesNotMatch(s,/\b(?:ipcMain|ipcRenderer|spawn|readFile|writeFile|createServer)\s*\(/);});

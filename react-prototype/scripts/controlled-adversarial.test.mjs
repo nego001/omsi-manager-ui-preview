@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {runControlledAdversarialSuite as suite,verifyControlledFixtureAnalysisWire as verify,MAX_INTEGRATION_WIRE_BYTES as max} from './controlled-adversarial.mjs';
+import {runControlledFixtureAnalysis as run} from './controlled-analysis.mjs';
+import {createFixtureBenchmarkWorkload as workload} from './negresco-mod-lab/omsi-benchmark.mjs';
+const bad=/NEGRESCO_CONTROLLED_ADVERSARIAL_REFUSED/;
+function config(platform='linux'){
+ const {scope,files,...analysis}=workload('small','unified-analysis').request.input;
+ return {scope,platform,selectedFiles:files,observedFiles:files.map(f=>({...f,bytes:Buffer.from(f.bytes)})),analysis};
+}
+const sha=s=>createHash('sha256').update(s,'utf8').digest('hex');
+const seal=r=>{const {integrationDigest,...body}=r;return JSON.stringify({...body,integrationDigest:sha(JSON.stringify(body))});};
+const flags=['filesystemOpened','realReadsPerformed','nativeIsolationVerified','productionAdmissionAvailable','transportConnected','releaseAuthorized','operationsEnabled'];
+test('exact recomputed integration receipt verified without granting authority',()=>{const q=config(),r=run(q),v=verify(q,JSON.stringify(r));assert.equal(v.integrationDigest,r.integrationDigest);assert.equal(v.exactRecomputedMatch,true);for(const k of flags)assert.equal(v[k],false);assert.equal(v.cryptographicallyAuthenticated,false);});
+test('rehashed forged permission refused',()=>{const q=config(),r=run(q);assert.throws(()=>verify(q,seal({...r,operationsEnabled:true})),bad);});
+test('rehashed read digest substitution refused',()=>{const q=config(),r=run(q);assert.throws(()=>verify(q,seal({...r,read:{...r.read,readDigest:'0'.repeat(64)}})),bad);});
+test('rehashed report replacement refused',()=>{const q=config(),r=run(q);assert.throws(()=>verify(q,seal({...r,report:{...r.report,compatibilityVerified:true}})),bad);});
+test('exact valid receipt cannot cross platform labels',()=>{const r=run(config());assert.throws(()=>verify(config('win32'),JSON.stringify(r)),bad);});
+test('stale receipt rejected when both snapshots consistently change',()=>{const q=config(),r=run(q);for(const a of [q.selectedFiles,q.observedFiles])a[0].bytes=Buffer.concat([a[0].bytes,Buffer.from('\n')]);assert.throws(()=>verify(q,JSON.stringify(r)),bad);});
+test('stale receipt rejected when parser policy changes',()=>{const q=config(),r=run(q);q.analysis.thresholds.audioStoredBytes=1;assert.throws(()=>verify(q,JSON.stringify(r)),bad);});
+test('snapshot mismatch cannot be made valid by prior receipt',()=>{const q=config(),r=run(q);q.observedFiles[0].bytes[0]=0;assert.throws(()=>verify(q,JSON.stringify(r)),bad);});
+test('wire must be exact canonical string',()=>{const q=config(),s=JSON.stringify(run(q));for(const w of [s+' ',JSON.stringify(JSON.parse(s),null,2),'{}',''])assert.throws(()=>verify(q,w),bad);});
+test('nonprimitive inputs not coerced',()=>{let called=false;const q=config();for(const v of [null,{},Buffer.alloc(1),{toString(){called=true;return '{}';}}])assert.throws(()=>verify(q,v),bad);assert.equal(called,false);});
+test('wire length and UTF8 byte cap enforced',()=>{for(const v of ['x'.repeat(max+1),'é'.repeat(max/2+1)])assert.throws(()=>verify(config(),v),bad);});
+test('malformed wire refused without JSON parsing requirement',()=>assert.throws(()=>verify(config(),'{not json'),bad));
+test('fabricated digest alone cannot authorize receipt',()=>assert.throws(()=>verify(config(),JSON.stringify({integrationDigest:'a'.repeat(64)})),bad));
+test('fixed adversarial suite checks all sixteen cases and positive controls',()=>{const r=suite('linux');assert.equal(r.results.length,16);assert.equal(r.refused,15);assert.equal(r.denied,1);assert.equal(r.positiveControlsPassed,16);assert.ok(r.results.every(x=>x.positiveControlPassed));});
+test('suite results repeat deterministically',()=>assert.deepEqual(suite('linux'),suite('linux')));
+test('both platform labels preserve case outcomes and report hash',()=>{const a=suite('linux'),b=suite('win32');assert.deepEqual(a.results,b.results);assert.equal(a.baselineWireSha256,b.baselineWireSha256);assert.notEqual(a.suiteDigest,b.suiteDigest);});
+test('suite rejects unknown platform or extra arguments',()=>{assert.throws(()=>suite('darwin'),bad);assert.throws(()=>suite('linux',{}),bad);});
+test('suite digest binds evidence and results immutable',()=>{const r=suite('win32'),{suiteDigest,...body}=r;assert.equal(suiteDigest,sha(JSON.stringify(body)));assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.results)&&Object.isFrozen(r.results[0]));});
+test('suite never grants production permissions or claims OS security',()=>{const r=suite('linux');for(const k of [...flags,'sourceAuthenticityVerified','realAttackSimulationPerformed'])assert.equal(r[k],false);});

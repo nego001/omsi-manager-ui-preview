@@ -1,0 +1,15 @@
+import type {AssistantContext} from './local-sound-assistant.mjs';
+import type {AudioSpecialistId} from './local-audio-specialists.mjs';
+export type CollectivePropositionId='declared-bus-complete'|'arrival-coverage-complete'|'wav-hash-match';
+export type CollectiveStance='affirm'|'deny'|'abstain';
+export type CollectiveSlot=Readonly<{specialistId:AudioSpecialistId;propositionId:CollectivePropositionId;evidenceId:'coverage'|'wav-integrity'}>;
+export type CollectiveObservation=Readonly<{id:CollectivePropositionId;value:boolean;numerator:number|null;denominator:number|null;evidenceId:'coverage'|'wav-integrity'}>;
+export type CollectivePosition=Readonly<CollectiveSlot&{stance:CollectiveStance|null;verdict:'consistent'|'contradicted'|'abstained'|'missing'}>;
+export type CollectiveGroup=Readonly<{propositionId:CollectivePropositionId;observation:CollectiveObservation;positions:readonly CollectivePosition[];status:'disagreement'|'contradicted'|'incomplete'|'consistent';disagreement:boolean;contradiction:boolean;unresolved:boolean}>;
+export type CollectiveBrief=Readonly<{schemaVersion:1;reviewId:string;revisionId:string;slots:readonly CollectiveSlot[];origin:'manual-claim-review';automaticAction:false}>;
+export type CollectiveReport=Readonly<{schemaVersion:1;reviewId:string;revisionId:string;groups:readonly CollectiveGroup[];disagreementCount:number;contradictionCount:number;unresolvedCount:number;origin:'manual-positions-vs-local-comparison';providerAuthenticated:false;modelExecuted:false;physicalOriginVerified:false;causalityVerified:false;automaticAction:false;canExecute:false}>;
+export const MAX_COLLECTIVE_CLAIMS:5;
+export const COLLECTIVE_STANCES:readonly CollectiveStance[];
+export const COLLECTIVE_PROPOSITIONS:readonly Readonly<{id:CollectivePropositionId;label:string;evidenceId:'coverage'|'wav-integrity';roles:readonly AudioSpecialistId[]}>[];
+export function inspectCollectiveReview(context:AssistantContext):Readonly<{state:'missing-evidence'|'available';revisionId:string|null;observations:readonly CollectiveObservation[]}>;
+export function createCollectiveReview(context:AssistantContext,options?:{approved?:boolean}):Readonly<{brief:CollectiveBrief;review(raw:string,context:AssistantContext):CollectiveReport;cancel():void}>;

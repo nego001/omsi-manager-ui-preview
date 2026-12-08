@@ -1,0 +1,14 @@
+import type {AssistantContext} from './local-sound-assistant.mjs';
+export type AudioSpecialistId='dsp'|'mix'|'sound-design'|'acoustics'|'telemetry'|'game-adapter'|'software'|'performance'|'security';
+export type SpecialistTask='review-dsp'|'review-mix'|'review-design'|'review-acoustics'|'review-telemetry'|'review-adapter'|'review-workflow'|'review-budget'|'review-boundaries';
+export type SpecialistReadiness='guidance-ready'|'evidence-ready'|'needs-comparison'|'needs-wav';
+export type SpecialistEvidenceRef=Readonly<{id:string;kind:'measurement'|'verification'|'declaration'|'hypothesis'|'observation'}>;
+export type SpecialistResponseCode='review-required'|'insufficient-evidence'|'no-conclusion';
+export type AudioSpecialist=Readonly<{id:AudioSpecialistId;label:string;task:SpecialistTask;requirement:'wav'|'comparison'|'guidance';evidenceIds:readonly string[];description:string;limitation:string;authority:'read-only-advisory';modelConnected:false;canExecute:false}>;
+export type SpecialistState=Readonly<{id:AudioSpecialistId;task:SpecialistTask;readiness:SpecialistReadiness;evidenceRefs:readonly SpecialistEvidenceRef[];revisionId:string|null;authority:'read-only-advisory';canExecute:false;modelConnected:false;physicalQualified:false}>;
+export type SpecialistBrief=Readonly<{schemaVersion:1;requestId:string;specialistId:AudioSpecialistId;task:SpecialistTask;scope:Readonly<{route:AssistantContext['route'];desktop:boolean;wavLoaded:boolean;revisionId:string|null;readiness:SpecialistReadiness;evidenceRefs:readonly SpecialistEvidenceRef[]}>;allowedResponseCodes:readonly SpecialistResponseCode[];authority:'read-only-advisory';automaticAction:false}>;
+export type SpecialistReview=Readonly<{schemaVersion:1;requestId:string;specialistId:AudioSpecialistId;task:SpecialistTask;code:SpecialistResponseCode;evidenceRefs:readonly SpecialistEvidenceRef[];revisionId:string|null;origin:'untrusted-specialist-suggestion';providerAuthenticated:false;modelExecuted:false;claimVerified:false;automaticAction:false;canExecute:false}>;
+export const AUDIO_SPECIALISTS:readonly AudioSpecialist[];
+export const SPECIALIST_RESPONSE_CODES:readonly SpecialistResponseCode[];
+export function inspectSpecialistTeam(context:AssistantContext):readonly SpecialistState[];
+export function createSpecialistBriefSession():Readonly<{clear():void;prepare(id:AudioSpecialistId,context:AssistantContext,options?:{approved?:boolean}):SpecialistBrief;review(raw:string,context:AssistantContext):SpecialistReview}>;

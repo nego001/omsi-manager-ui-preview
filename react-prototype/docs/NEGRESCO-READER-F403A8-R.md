@@ -1,0 +1,5 @@
+# F4.03A.8-R — Repair focus visibility audit
+
+Run 46211954048: Linux and Windows each passed 12/13 browser tests and 25/25 report/inventory contracts. Contrast, text size, control size and horizontal containment passed. Both failed the focus-outline assertion after a programmatic focus following pointer input; the precise browser modality was not recorded. Reconciliation did not run.
+
+The repaired test enters the tablist through a real keyboard Tab from the scenario selector, requires :focus-visible, a solid outline of at least 2 CSS px, offset of at least 2 CSS px and the expected color, verifies focus on each tabpanel and its outline, then checks reverse traversal and wraparound. The scoped CSS now shows the same outline for :focus as well, including programmatic and pointer-origin focus. This strengthens rather than relaxes the criteria. The number of tests is unchanged. No changes to native sandbox, IPC, authorization, dependencies or evidence admission. Await the new matrix before F4.03A.9.

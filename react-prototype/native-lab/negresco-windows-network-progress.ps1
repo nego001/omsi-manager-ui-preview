@@ -1,0 +1,263 @@
+# F4.08A.7 same-process progress markers; original network gate unchanged.
+$ErrorActionPreference='Stop'
+$stage='admission'
+$root=$null
+try{
+ if($args.Count -ne 0 -or [Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT){throw 'refused'}
+ $root=[IO.Path]::Combine([IO.Path]::GetTempPath(),'NegrescoProgressNet-'+[Guid]::NewGuid().ToString('N'))
+ [IO.Directory]::CreateDirectory($root)|Out-Null
+ $helper=[IO.Path]::Combine($root,'NegrescoProgressNetWorker.exe')
+ $stage='helper-compile'
+ Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+public static class NegrescoNetWorker {
+ static bool Mark(FileStream f,byte marker){
+  try{f.WriteByte(marker);f.Flush(true);return true;}catch{return false;}
+ }
+ public static int Main(string[] args){
+  int port;
+  if(args.Length!=2||!int.TryParse(args[0],out port)||port<1||port>65535)return 79;
+  FileStream f;
+  try{f=new FileStream(args[1],FileMode.Open,FileAccess.Write,FileShare.Read,4096,FileOptions.WriteThrough);}
+  catch{return 87;}
+  using(f){
+   if(!Mark(f,83))return 87; // S: managed entry, marker opened
+   Socket s;
+   try{s=new Socket(AddressFamily.InterNetwork,SocketType.Stream,ProtocolType.Tcp);}
+   catch(SocketException e){if(e.NativeErrorCode!=10013)return 84;return Mark(f,88)?86:87;}
+   using(s){
+    if(!Mark(f,75))return 87; // K: socket constructed
+    s.Blocking=true;
+    if(!Mark(f,67))return 87; // C: immediately before Connect (not proof of entry)
+    try{s.Connect(IPAddress.Loopback,port);}
+    catch(SocketException e){
+     if(e.NativeErrorCode==10013)return Mark(f,68)?81:87;
+     if(e.NativeErrorCode==10060)return Mark(f,84)?83:87;
+     return 82;
+    }
+    if(!Mark(f,82))return 87;
+    s.SendTimeout=2000;
+    if(s.Send(new byte[]{70,73,88})!=3)return 79;
+    return Mark(f,70)?77:87;
+   }
+  }
+ }
+}
+'@ -OutputAssembly $helper -OutputType WindowsApplication -ErrorAction Stop
+ $stage='broker-compile'
+ Add-Type -TypeDefinition @'
+using System;
+using System.Text;
+using System.Net;
+using System.Net.Sockets;
+using System.IO;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Runtime.InteropServices;
+public static class NegrescoAppContainerFixture{
+ [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)] struct Startup{
+  public uint cb;public string reserved,desktop,title;
+  public uint x,y,xSize,ySize,xCount,yCount,fill,flags;
+  public ushort showWindow,reserved2Length;
+  public IntPtr reserved2,stdIn,stdOut,stdErr;
+ }
+ [StructLayout(LayoutKind.Sequential)] struct StartupEx{public Startup startup;public IntPtr attributes;}
+ [StructLayout(LayoutKind.Sequential)] struct Proc{public IntPtr process,thread;public uint pid,tid;}
+ [StructLayout(LayoutKind.Sequential)] struct Caps{public IntPtr sid,capabilities;public uint count,reserved;}
+ [DllImport("userenv.dll",CharSet=CharSet.Unicode)] static extern int CreateAppContainerProfile(string name,string display,string description,IntPtr caps,uint count,out IntPtr sid);
+ [DllImport("userenv.dll",CharSet=CharSet.Unicode)] static extern int DeleteAppContainerProfile(string name);
+ [DllImport("advapi32.dll")] static extern IntPtr FreeSid(IntPtr sid);
+ [DllImport("kernel32.dll",SetLastError=true)] static extern bool InitializeProcThreadAttributeList(IntPtr list,int count,uint flags,ref IntPtr size);
+ [DllImport("kernel32.dll",SetLastError=true)] static extern bool UpdateProcThreadAttribute(IntPtr list,uint flags,IntPtr attribute,IntPtr value,IntPtr size,IntPtr previous,IntPtr returned);
+ [DllImport("kernel32.dll")] static extern void DeleteProcThreadAttributeList(IntPtr list);
+ [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true,EntryPoint="CreateProcessW")] static extern bool CreateProcess(string app,StringBuilder command,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr env,string cwd,ref StartupEx startup,out Proc proc);
+ [DllImport("kernel32.dll",SetLastError=true)] static extern uint ResumeThread(IntPtr thread);
+ [DllImport("kernel32.dll",SetLastError=true)] static extern uint WaitForSingleObject(IntPtr handle,uint ms);
+ [DllImport("kernel32.dll",SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr handle,out uint code);
+ [DllImport("kernel32.dll",SetLastError=true)] static extern bool TerminateProcess(IntPtr handle,uint code);
+ [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+ [DllImport("kernel32.dll")] static extern uint SetErrorMode(uint mode);
+ [DllImport("advapi32.dll",SetLastError=true)] static extern bool OpenProcessToken(IntPtr process,uint access,out IntPtr token);
+ [DllImport("advapi32.dll",SetLastError=true)] static extern bool GetTokenInformation(IntPtr token,int kind,IntPtr buffer,uint size,out uint used);
+ [DllImport("advapi32.dll")] static extern bool EqualSid(IntPtr a,IntPtr b);
+ public static string Stage="setup";public static int Code=0;
+ public static uint RestrictedPid=0;public static int RestrictedPort=0;
+ public static uint RestrictedOutcome=0;public static string RestrictedProgress="";
+ public static bool BeforeControlPassed=false,AfterControlPassed=false,RestrictedListenerUnreached=false;
+ public static DateTime RestrictedStartUtc=DateTime.MinValue;
+ public static DateTime RestrictedEndUtc=DateTime.MinValue;
+ static void Need(bool b,string stage){if(!b){Stage=stage;Code=Marshal.GetLastWin32Error();throw new Exception("fixture refused");}}
+ static void Token(IntPtr process,IntPtr sid){
+  IntPtr token;Need(OpenProcessToken(process,8,out token),"open-token");
+  IntPtr data=Marshal.AllocHGlobal(4096);
+  try{
+   uint used;Need(GetTokenInformation(token,29,data,4096,out used),"appcontainer-token");
+   Need(Marshal.ReadInt32(data)==(sid==IntPtr.Zero?0:1),"token-kind");
+   if(sid!=IntPtr.Zero){
+    Need(GetTokenInformation(token,30,data,4096,out used),"token-capabilities");
+    Need(Marshal.ReadInt32(data)==0,"nonempty-capabilities");
+    Need(GetTokenInformation(token,31,data,4096,out used),"token-sid");
+    Need(EqualSid(Marshal.ReadIntPtr(data),sid),"token-sid-mismatch");
+   }
+  }finally{Marshal.FreeHGlobal(data);CloseHandle(token);}
+ }
+ static uint Trial(string exe,IntPtr sid,TcpListener listener,string phase){
+  string marker=Path.Combine(Path.GetDirectoryName(exe),"progress-"+phase+".bin");
+  Need(File.Exists(marker)&&new FileInfo(marker).Length==0,"marker-initial");
+  IntPtr list=IntPtr.Zero,cap=IntPtr.Zero;bool initialized=false;
+  Proc p=new Proc();
+  try{
+   StartupEx start=new StartupEx();start.startup.cb=(uint)Marshal.SizeOf(typeof(StartupEx));
+   uint flags=4|0x00080000;
+   if(sid!=IntPtr.Zero){
+    IntPtr size=IntPtr.Zero;InitializeProcThreadAttributeList(IntPtr.Zero,1,0,ref size);
+    Need(size.ToInt64()>0&&size.ToInt64()<65536,"attribute-size");
+    list=Marshal.AllocHGlobal(size);Need(InitializeProcThreadAttributeList(list,1,0,ref size),"attribute-init");initialized=true;
+    Caps c=new Caps();c.sid=sid;int bytes=Marshal.SizeOf(typeof(Caps));cap=Marshal.AllocHGlobal(bytes);
+    Marshal.StructureToPtr(c,cap,false);
+    Need(UpdateProcThreadAttribute(list,0,new IntPtr(0x00020009),cap,new IntPtr(bytes),IntPtr.Zero,IntPtr.Zero),"security-capabilities");
+    start.attributes=list;
+   }else{flags=4;start.startup.cb=(uint)Marshal.SizeOf(typeof(Startup));}
+   int port=((IPEndPoint)listener.LocalEndpoint).Port;
+   uint previousMode=SetErrorMode(0x8003);
+   try{Need(CreateProcess(exe,new StringBuilder("\""+exe+"\" "+port+" \""+marker+"\""),IntPtr.Zero,IntPtr.Zero,false,flags,IntPtr.Zero,Environment.SystemDirectory,ref start,out p),phase+"-create");}
+   finally{SetErrorMode(previousMode);}
+   Token(p.process,sid);
+   if(sid!=IntPtr.Zero){RestrictedPid=p.pid;RestrictedPort=port;RestrictedStartUtc=DateTime.UtcNow;}
+   Need(ResumeThread(p.thread)==1,"resume");
+   uint wait=WaitForSingleObject(p.process,18000);
+   if(sid!=IntPtr.Zero)RestrictedEndUtc=DateTime.UtcNow;
+   uint code;
+   if(wait==258&&sid!=IntPtr.Zero){
+    Need(TerminateProcess(p.process,85),"restricted-watchdog-terminate");
+    Need(WaitForSingleObject(p.process,5000)==0,"restricted-watchdog-exit");
+    Need(GetExitCodeProcess(p.process,out code)&&code==85,"restricted-watchdog-code");
+   }else{Need(wait==0,phase+"-wait-"+wait);Need(GetExitCodeProcess(p.process,out code),"exit");}
+   string progress;
+   using(var log=new FileStream(marker,FileMode.Open,FileAccess.Read,FileShare.Read)){
+    Need(log.Length<=5,"marker-size");
+    byte[] bytes=new byte[(int)log.Length];
+    int n=0;while(n<bytes.Length){int read=log.Read(bytes,n,bytes.Length-n);Need(read>0,"marker-read");n+=read;}
+    progress=Encoding.ASCII.GetString(bytes);
+   }
+   if(sid!=IntPtr.Zero){
+    // Restricted success is always a failure, even if a marker is inconsistent.
+    Need(code==81||code==83||code==85||code==86||code==87,phase+"-exit-"+code);
+    bool prefix=progress==""||progress=="S"||progress=="SK"||progress=="SKC"||progress=="SX"||progress=="SKCD"||progress=="SKCT";
+    Need(prefix,"restricted-marker");
+    Need(code==81?progress=="SKCD":code==83?progress=="SKCT":code==86?progress=="SX":true,"marker-exit-mismatch");
+    RestrictedProgress=progress;
+    Need(!listener.Server.Poll(250000,SelectMode.SelectRead),"unexpected-connection");
+    RestrictedListenerUnreached=true;
+   }else{
+    Need(code==77,phase+"-exit-"+code);Need(progress=="SKCRF","control-progress");
+    Need(listener.Server.Poll(2000000,SelectMode.SelectRead),"control-connection");
+    using(var client=listener.AcceptTcpClient()){
+     client.ReceiveTimeout=2000;
+     var stream=client.GetStream();
+     Need(stream.ReadByte()==70&&stream.ReadByte()==73&&stream.ReadByte()==88&&stream.ReadByte()==-1,"control-marker");
+    }
+   }
+   return code;
+  }finally{
+   if(p.process!=IntPtr.Zero){
+    if(WaitForSingleObject(p.process,0)==258){TerminateProcess(p.process,3);WaitForSingleObject(p.process,5000);}
+    CloseHandle(p.process);
+   }
+   if(p.thread!=IntPtr.Zero)CloseHandle(p.thread);
+   if(initialized)DeleteProcThreadAttributeList(list);
+   if(list!=IntPtr.Zero)Marshal.FreeHGlobal(list);
+   if(cap!=IntPtr.Zero)Marshal.FreeHGlobal(cap);
+  }
+ }
+ public static void Run(string exe){
+  Need(Environment.Is64BitProcess,"architecture");
+  string name="NegrescoNet"+Guid.NewGuid().ToString("N");
+  IntPtr sid=IntPtr.Zero;bool created=false;
+  TcpListener listener=new TcpListener(IPAddress.Loopback,0);
+  try{
+   int hr=CreateAppContainerProfile(name,name,"Disposable Negresco network fixture",IntPtr.Zero,0,out sid);
+   Need(hr==0&&sid!=IntPtr.Zero,"profile-create-"+unchecked((uint)hr));created=true;
+   var identity=new SecurityIdentifier(sid);
+   // Grant only this disposable directory and executable to the new profile.
+   string dir=Path.GetDirectoryName(exe);
+   var ds=Directory.GetAccessControl(dir);ds.AddAccessRule(new FileSystemAccessRule(identity,FileSystemRights.ReadAndExecute,AccessControlType.Allow));Directory.SetAccessControl(dir,ds);
+   var fs=File.GetAccessControl(exe);fs.AddAccessRule(new FileSystemAccessRule(identity,FileSystemRights.ReadAndExecute,AccessControlType.Allow));File.SetAccessControl(exe,fs);
+   string marker=Path.Combine(dir,"progress-restricted.bin");
+   var ms=File.GetAccessControl(marker);ms.AddAccessRule(new FileSystemAccessRule(identity,FileSystemRights.Write|FileSystemRights.Synchronize,AccessControlType.Allow));File.SetAccessControl(marker,ms);
+   listener.Start(2);
+   Trial(exe,IntPtr.Zero,listener,"before");BeforeControlPassed=true;
+   uint restricted=Trial(exe,sid,listener,"restricted");
+   Trial(exe,IntPtr.Zero,listener,"after");AfterControlPassed=true;
+   // Diagnostic only; explicit refusal is distinguished from both timeout outcomes.
+   RestrictedOutcome=restricted;
+  }finally{
+   listener.Stop();
+   if(sid!=IntPtr.Zero)FreeSid(sid);
+   if(created){int hr=DeleteAppContainerProfile(name);Need(hr==0,"profile-delete-"+unchecked((uint)hr));}
+  }
+ }
+}
+'@ -ErrorAction Stop
+ $stage='marker-setup'
+ foreach($phase in @('before','restricted','after')){
+  $marker=[IO.Path]::Combine($root,'progress-'+$phase+'.bin')
+  [IO.File]::WriteAllBytes($marker,[byte[]]@())
+ }
+ # Low integrity only on this disposable restricted marker file; no system policy edits.
+ $marker=[IO.Path]::Combine($root,'progress-restricted.bin')
+ & ([IO.Path]::Combine($env:SystemRoot,'System32','icacls.exe')) $marker /setintegritylevel L | Out-Null
+ if($LASTEXITCODE -ne 0){throw 'refused'}
+ $stage='native'
+ [NegrescoAppContainerFixture]::Run($helper)
+ $stage='cleanup'
+ [IO.Directory]::Delete($root,$true)
+ $root=$null
+ $outcome=switch ([NegrescoAppContainerFixture]::RestrictedOutcome){
+  81 {'explicit-connect-wsaeacces'}
+  83 {'socket-timeout'}
+  85 {'watchdog-timeout'}
+  86 {'explicit-socket-wsaeacces'}
+  87 {'marker-write-incomplete'}
+  default {throw 'refused'}
+ }
+ $progress=switch -CaseSensitive ([NegrescoAppContainerFixture]::RestrictedProgress){
+  '' {'none'}
+  'S' {'startup'}
+  'SK' {'socket-created'}
+  'SKC' {'before-connect'}
+  'SX' {'socket-denial-returned'}
+  'SKCD' {'connect-denial-returned'}
+  'SKCT' {'connect-timeout-returned'}
+  default {throw 'refused'}
+ }
+ $report=[ordered]@{
+  schema='NEGRESCO_WINDOWS_NETWORK_PROGRESS_V1'
+  scope='disposable-windows-appcontainer-network'
+  outcome=$outcome;progress=$progress
+  positiveBefore=$true;positiveAfter=$true;appContainerTokenVerified=$true;zeroCapabilitiesVerified=$true;profileSidVerified=$true
+  restrictedListenerUnreached=$true;profileDeleteSucceeded=$true;temporaryFilesRemoved=$true
+  disposableMarkerFileAclConfigured=$true;disposableMarkerLowIntegrityConfigured=$true
+  firewallChanged=$false;auditPolicyChanged=$false;originalGateWaived=$false
+  allNetworkDeniedVerified=$false;operationsEnabled=$false;realReadsPerformed=$false
+ }
+ [Console]::Out.WriteLine(($report|ConvertTo-Json -Compress))
+ exit 0
+}catch{
+ $detail=$stage
+ if($stage -eq 'native'){$detail=$stage+':'+[NegrescoAppContainerFixture]::Stage+':'+[NegrescoAppContainerFixture]::Code}
+ if($stage -like '*compile'){
+  $ids=@([regex]::Matches(($_|Out-String),'CS[0-9]{4}')|ForEach-Object {$_.Value}|Select-Object -Unique -First 4)
+  if($ids.Count -gt 0){$detail=$stage+':'+($ids -join ':')}
+ }
+ if($detail -cnotmatch '\A[a-zA-Z0-9:-]{1,120}\z'){$detail='unknown'}
+ [Console]::Error.WriteLine('NEGRESCO_WINDOWS_NETWORK_PROGRESS_REFUSED:'+$detail)
+ exit 3
+}finally{
+ if($root -and [IO.Directory]::Exists($root)){
+  try{[IO.Directory]::Delete($root,$true)}catch{[Console]::Error.WriteLine('NEGRESCO_WINDOWS_NETWORK_PROGRESS_CLEANUP_REFUSED')}
+ }
+}

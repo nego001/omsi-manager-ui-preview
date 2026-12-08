@@ -12,6 +12,11 @@ async function fixture(){const root=await mkdtemp(join(tmpdir(),'omsi-build-mani
 test('both native packages record the same commit but distinct systems',()=>{
  const win=createBuildManifest({platform:'win32',env:validEnv});
  const linux=createBuildManifest({platform:'linux',env:validEnv});
+ assert.equal(MANIFEST_NAME,'OMSI-Manager-Preview-build.json');
+ for(const item of [win,linux]){
+  assert.equal(item.schemaVersion,1);
+  assert.equal(item.product,'OMSI Manager Preview');
+ }
  assert.equal(win.sourceRevision,linux.sourceRevision);
  assert.equal(win.operatingSystem,'windows');
  assert.equal(linux.operatingSystem,'linux');
@@ -44,6 +49,7 @@ test('manifest is strict, size limited, cannot authorize modifications or claim 
  for(const edit of [
   original.replace('"modificationEnabled": false','"modificationEnabled": true'),
   original.replace('"unsigned"','"signed"'),
+  original.replace('"OMSI Manager Preview"','"Negresco Tools"'),
   original.replace('"linux"','"windows"'),
   original+'x'.repeat(3000)
  ]){

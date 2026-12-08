@@ -1,0 +1,3 @@
+export type MixTrack={id:string;samples:readonly number[];offset:number;gainDb:number;pan:number;mute:boolean;solo:boolean;fadeIn:number;fadeOut:number};
+type Metrics=Readonly<{peak:number;rms:number;peakDbfs:number|null}>;
+export function mixFixtureTracks(input:{scope:'synthetic-fixture';rate:number;frames:number;tracks:MixTrack[];masterDb:number;ceilingDb:number}):Readonly<{scope:'synthetic-fixture';rate:number;frames:number;channels:2;tracks:readonly Readonly<{id:string;active:boolean;offset:number;frames:number;peak:number;rms:number;pan:number}>[];samples:readonly number[];preMetrics:Metrics;outputMetrics:Metrics;ceilingSample:number;peakProtectionGain:number;sourcePreserved:true;truePeakVerified:false;operationsEnabled:false}>;

@@ -1,0 +1,7 @@
+# F4.06A.5 — Memory retention budget and process observations
+
+A.4 run 46268290685: 294/294 per platform, 588 total, no failures/skips/cancellations. Native integration remains blocked.
+
+The transaction-local evidence scope now retains at most 16 entries and 16 MiB of serialized evidence plus fixed 64-byte digest keys. Optional trusted harness policy allows a lower or zero budget. Refuse retention rather than the analysis itself when the budget is exhausted; never truncate results. Compact hashed keys replace full manifest strings. Existing report shape and baseline digests unchanged. No actual heap bound: serialization temporaries, source snapshots, returned objects, nested scopes and allocator overhead are outside the retained accounting.
+
+Memory lab captures actual process.memoryUsage and process.resourceUsage().maxRSS (KiB, lifetime high-water). Three deterministic workloads and three modes (uncached, receipt-cache, incremental-assets) each run five iterations in a fresh Node process in dedicated Linux/Windows CI: 18 processes and 90 measured iterations. Checks exact wire consistency within each case, records retained entries before/after clear and close, publishes JSON. Process high water includes startup and all other process work; snapshots are not exact analysis-only peaks; no forced GC and no proof of reclamation or reduced RAM. No native access or OS-level limit. 21 new tests, 315 per platform, 630 expected; pending CI. Next: bounded worker processing, cancellation and deterministic result ordering.
