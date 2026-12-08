@@ -30,3 +30,5 @@ jobs:
         run: node --test react-prototype/scripts/negresco-core/publication-migration.test.mjs
       - name: Persistent task admission and scheduling
         run: node --test react-prototype/scripts/negresco-core/publication-queue.test.mjs
+      - name: Persistent two-phase cancellation and recovery
+        run: node --test react-prototype/scripts/negresco-core/publication-cancellation.test.mjs

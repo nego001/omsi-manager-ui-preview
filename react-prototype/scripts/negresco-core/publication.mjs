@@ -34,12 +34,13 @@ function taskSpec(value){
   typeof spec.expectedSnapshotId!=='string'||!DIGEST.test(spec.expectedSnapshotId))fail();
  return spec;
 }
-function step(states,id,state,snapshotId){
+function step(states,id,state,snapshotId,v){
  if(typeof id!=='string'||!ID.test(id))fail();
  const prior=states.get(id);
  if(!prior){if(state!=='queued'||states.size>=128)fail();}
  else if(prior==='queued'){if(!['running','cancelled','interrupted'].includes(state))fail();}
- else if(prior==='running'){if(!['completed','failed','cancelled','interrupted'].includes(state))fail();}
+ else if(prior==='running'){if(!['completed','failed','cancelled','interrupted',...(v===3?['cancelling']:[])].includes(state))fail();}
+ else if(prior==='cancelling'&&v===3){if(!['cancelled','interrupted'].includes(state))fail();}
  else fail();
  if(state==='completed'?(typeof snapshotId!=='string'||!DIGEST.test(snapshotId)):snapshotId!==null)fail();
  states.set(id,state);
@@ -49,7 +50,7 @@ export function createFixturePublicationLab(){
 }
 // Private constructor: ordinary callers still cannot supply paths or hooks.
 function createPublication(dir,crashPoint=null){
- let db=null,disposed=false;
+ let db=null,disposed=false,claims=new WeakSet();
  function checkpoint(point){
   if(point!==crashPoint)return;
   // Child-only test seam. The coordinator terminates this exact subprocess;
@@ -68,13 +69,14 @@ function createPublication(dir,crashPoint=null){
  function read(){
   const d=need(),v=version();if(![1,2,3].includes(v))fail();
   const rows=d.prepare(v===1?'SELECT id,payload FROM snapshots ORDER BY id LIMIT 129':'SELECT id,payload,source_digest FROM snapshots ORDER BY id LIMIT 129').all();
-  const events=d.prepare('SELECT seq,task_id,state,snapshot_id,previous_hash,event_hash FROM events ORDER BY seq LIMIT 385').all();
-  if(rows.length>128||events.length>384)fail();
+  const eventCap=v===3?512:384;
+  const events=d.prepare('SELECT seq,task_id,state,snapshot_id,previous_hash,event_hash FROM events ORDER BY seq LIMIT ?').all(eventCap+1);
+  if(rows.length>128||events.length>eventCap)fail();
   const snapshots=new Map(rows.map(r=>[r.id,decode(r)])),states=new Map(),published=new Set();let previous=ROOT;
   for(let i=0;i<events.length;i++){
    const r=events[i],body={sequence:i+1,taskId:r.task_id,state:r.state,snapshotId:r.snapshot_id,previousHash:previous};
    if(r.seq!==i+1||r.previous_hash!==previous||r.event_hash!==hash(body))fail();
-   step(states,r.task_id,r.state,r.snapshot_id);
+   step(states,r.task_id,r.state,r.snapshot_id,v);
    if(r.snapshot_id!==null){if(!snapshots.has(r.snapshot_id))fail();published.add(r.snapshot_id);}
    previous=r.event_hash;
   }
@@ -99,14 +101,14 @@ function createPublication(dir,crashPoint=null){
   return {snapshots,states,events,previous,specs};
  }
  function append(h,id,state,snapshotId=null){
-  if(h.events.length>=384)fail();step(h.states,id,state,snapshotId);
+  const v=version();if(h.events.length>=(v===3?512:384))fail();step(h.states,id,state,snapshotId,v);
   const body={sequence:h.events.length+1,taskId:id,state,snapshotId,previousHash:h.previous};
   const eventHash=hash(body);
   need().prepare('INSERT INTO events(seq,task_id,state,snapshot_id,previous_hash,event_hash) VALUES(?,?,?,?,?,?)')
    .run(body.sequence,id,state,snapshotId,h.previous,eventHash);
   h.events.push(body);h.previous=eventHash;
  }
- function close(){if(!db)return false;db.close();db=null;return true;}
+ function close(){if(!db)return false;db.close();db=null;claims=new WeakSet();return true;}
  function open(target=1){
   if(disposed||db||![1,2,3].includes(target))fail();
   try{
@@ -145,7 +147,7 @@ function createPublication(dir,crashPoint=null){
     });
    }
    if(version()!==target)fail();
-   const recovered=atomic(()=>{const h=read(),ids=[];for(const [id,state] of h.states)if(state==='queued'||state==='running'){append(h,id,'interrupted');ids.push(id);}return ids;});
+   const recovered=atomic(()=>{const h=read(),ids=[];for(const [id,state] of h.states)if(['queued','running','cancelling'].includes(state)){append(h,id,'interrupted');ids.push(id);}return ids;});
    return Object.freeze({recovered:Object.freeze(recovered),automaticReplay:false,operationsEnabled:false});
   }catch{try{close();}catch{}fail();}
  }
@@ -153,7 +155,7 @@ function createPublication(dir,crashPoint=null){
   if(!['queued','running','failed','cancelled'].includes(state))fail();
   atomic(()=>{
    const h=read();
-   if(version()===3&&(!['failed','cancelled'].includes(state)||!h.specs.has(id)))fail();
+   if(version()===3&&(!h.specs.has(id)||!((state==='failed'&&h.states.get(id)==='running')||(state==='cancelled'&&h.states.get(id)==='queued'))))fail();
    append(h,id,state);
   });
   if(id==='target')checkpoint(state);
@@ -208,7 +210,7 @@ function createPublication(dir,crashPoint=null){
   const result=atomic(()=>{
    const h=read();
    // Single active task until multi-worker resource reservations are qualified.
-   if([...h.states.values()].includes('running'))return null;
+   if([...h.states.values()].some(x=>x==='running'||x==='cancelling'))return null;
    const next=[...h.specs.values()].filter(x=>h.states.get(x.taskId)==='queued')
     .sort((a,b)=>PRIORITIES.indexOf(a.priority)-PRIORITIES.indexOf(b.priority)||a.queuedSequence-b.queuedSequence)[0];
    if(!next)return null;
@@ -217,7 +219,35 @@ function createPublication(dir,crashPoint=null){
    return Object.freeze({...next,state:'running'});
   });
   if(result?.taskId==='target')checkpoint('claim-after-commit');
+  if(result)claims.add(result);
   return result;
+ }
+ function requestCancel(id){
+  if(version()!==3||typeof id!=='string'||!ID.test(id))fail();
+  const result=atomic(()=>{
+   const h=read(),state=h.states.get(id);
+   if(!h.specs.has(id)||!['queued','running'].includes(state))return false;
+   const next=state==='queued'?'cancelled':'cancelling';
+   append(h,id,next);
+   if(id==='target')checkpoint('cancel-request-before-commit');
+   return next;
+  });
+  if(id==='target'&&result)checkpoint('cancel-request-after-commit');
+  return result;
+ }
+ // This is an in-process lab acknowledgement, not proof of OS worker death.
+ // Exact claim object, invalidated on close; no caller-supplied token can match.
+ function confirmCancellation(claim){
+  if(version()!==3||!claim||!claims.has(claim))fail();
+  const id=claim.taskId;
+  atomic(()=>{
+   const h=read();
+   if(h.states.get(id)!=='cancelling'||!h.specs.has(id))fail();
+   append(h,id,'cancelled');
+   if(id==='target')checkpoint('cancel-confirm-before-commit');
+  });
+  if(id==='target')checkpoint('cancel-confirm-after-commit');
+  claims.delete(claim);return true;
  }
  function queueStatus(){
   if(version()!==3)fail();
@@ -236,9 +266,10 @@ function createPublication(dir,crashPoint=null){
     operationsEnabled:false,automaticReplay:false,productionJournal:false})});
  }
  function dispose(){if(disposed)return false;close();rmSync(dir,{recursive:true,force:true});disposed=true;return true;}
- return Object.freeze({open,close,transition,complete,select,findBySource,enqueue,claimNext,queueStatus,status,dispose});
+ return Object.freeze({open,close,transition,complete,select,findBySource,enqueue,claimNext,requestCancel,confirmCancellation,queueStatus,status,dispose});
 }
 
+const cancelCrashPoints=Object.freeze(['cancel-request-before-commit','cancel-request-after-commit','cancel-confirm-before-commit','cancel-confirm-after-commit']);
 const queueCrashPoints=Object.freeze(['queue-after-event','queue-after-spec','queue-after-commit','claim-before-commit','claim-after-commit']);
 const migrationPoints=Object.freeze(['migration-after-column','migration-before-commit','migration-after-commit']);
 const crashPoints=Object.freeze(['queued','running','after-snapshot-insert','after-completion-event','after-commit']);
@@ -250,13 +281,17 @@ function crashFixture(letter){
 }
 const self=fileURLToPath(import.meta.url);
 function crashWorker(point){
- if(![...crashPoints,...migrationPoints,...queueCrashPoints].includes(point)||process.env.NEGRESCO_PUBLICATION_CRASH_WORKER!=='1')fail();
+ if(![...crashPoints,...migrationPoints,...queueCrashPoints,...cancelCrashPoints].includes(point)||process.env.NEGRESCO_PUBLICATION_CRASH_WORKER!=='1')fail();
  const dir=process.cwd(),root=realpathSync(tmpdir());
  if(dirname(realpathSync(dir))!==root||!/^negresco-publication-crash-[A-Za-z0-9]+$/.test(basename(dir))||
   !lstatSync(dir).isDirectory()||readdirSync(dir).length!==0)fail();
  const p=createPublication(dir,point);
  p.open();p.transition('seed','queued');p.transition('seed','running');p.complete('seed',crashFixture('a'));
- if(queueCrashPoints.includes(point)){
+ if(cancelCrashPoints.includes(point)){
+  p.close();p.open(3);
+  p.enqueue({taskId:'target',priority:'high',expectedSnapshotId:createFixtureSnapshot(crashFixture('b')).snapshotId});
+  const claim=p.claimNext();p.requestCancel('target');p.confirmCancellation(claim);
+ }else if(queueCrashPoints.includes(point)){
   p.close();p.open(3);
   p.enqueue({taskId:'target',priority:'high',expectedSnapshotId:createFixtureSnapshot(crashFixture('b')).snapshotId});
   p.claimNext();
@@ -396,5 +431,32 @@ export async function runFixtureQueueCrashTrial(point){
   return Object.freeze({point,abruptChildDeathObserved:true,beforeRecovery,admissionPersisted:admitted,
    afterRecovery:admitted?'interrupted':'absent',seedPreserved:true,orphanPublication:false,
    recoveryIdempotent:true,automaticReplay:false,productionIntegrated:false,operationsEnabled:false});
+ }finally{inspect?.close();if(p)p.dispose();else rmSync(dir,{recursive:true,force:true});}
+}
+
+export async function runFixtureCancellationCrashTrial(point){
+ if(!cancelCrashPoints.includes(point))fail();
+ const dir=mkdtempSync(join(realpathSync(tmpdir()),'negresco-publication-crash-'));
+ let p,inspect;
+ try{
+  await killAtCheckpoint(dir,point);
+  const beforeRecovery=point==='cancel-request-before-commit'?'running':
+   point==='cancel-confirm-after-commit'?'cancelled':'cancelling';
+  const expected=['queued','running',...(beforeRecovery==='running'?[]:['cancelling']),...(beforeRecovery==='cancelled'?['cancelled']:[])];
+  inspect=new DatabaseSync(join(dir,'publication.sqlite'));
+  const states=inspect.prepare("SELECT state FROM events WHERE task_id='target' ORDER BY seq").all().map(x=>x.state);
+  if(JSON.stringify(states)!==JSON.stringify(expected))fail();
+  inspect.close();inspect=null;
+  p=createPublication(dir);const recovery=p.open(3);
+  const status=p.status(),queue=p.queueStatus(),terminal=beforeRecovery==='cancelled'?'cancelled':'interrupted';
+  const seed=createFixtureSnapshot(crashFixture('a')),target=createFixtureSnapshot(crashFixture('b'));
+  if(JSON.stringify(recovery.recovered)!==JSON.stringify(terminal==='cancelled'?[]:['target'])||
+   queue.tasks.length!==2||queue.tasks[1].state!==terminal||queue.tasks[1].spec.expectedSnapshotId!==target.snapshotId||
+   JSON.stringify(p.select(seed.snapshotId))!==JSON.stringify(seed)||p.select(target.snapshotId)!==null||
+   status.database.snapshotCount!==1||status.journal.publications.length!==1||p.claimNext()!==null)fail();
+  p.close();if(p.open(3).recovered.length||JSON.stringify(p.status())!==JSON.stringify(status))fail();
+  return Object.freeze({point,abruptChildDeathObserved:true,beforeRecovery,afterRecovery:terminal,
+   seedPreserved:true,latePublicationAbsent:true,recoveryIdempotent:true,automaticReplay:false,
+   productionIntegrated:false,operationsEnabled:false});
  }finally{inspect?.close();if(p)p.dispose();else rmSync(dir,{recursive:true,force:true});}
 }
