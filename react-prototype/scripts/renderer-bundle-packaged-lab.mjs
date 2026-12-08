@@ -1,6 +1,6 @@
 // Isolated cross-platform packaged UI regression, NOT strict Linux acceptance.
 import assert from 'node:assert/strict';
-import {access,lstat,readdir,readFile,mkdtemp,rm} from 'node:fs/promises';
+import {access,lstat,readdir,readFile,mkdtemp,mkdir,rm} from 'node:fs/promises';
 import {join,resolve,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
@@ -11,7 +11,18 @@ import {_electron as electron} from 'playwright';
 import {verifyBuildManifest} from './portable-build-manifest.mjs';
 import {verifyDesktopTitle} from './verify-desktop-title.mjs';
 import {verifyPackagedCSPRuntime} from './verify-packaged-csp-runtime.mjs';
-assert.ok(process.env.CI==='true'&&process.env.GITHUB_ACTIONS==='true');
+const args=process.argv.slice(2);
+const local=args.length===1&&args[0]==='--confirm-hyprland';
+if(local){
+ assert.ok(process.platform==='linux'&&process.getuid?.()>0,'LOCAL_NONROOT_LINUX_REQUIRED');
+ assert.ok(!process.env.CI&&!process.env.GITHUB_ACTIONS&&!process.env.GITHUB_SHA,'LOCAL_ENV_REQUIRED');
+ assert.equal(process.env.XDG_SESSION_TYPE?.toLowerCase(),'wayland');
+ assert.ok((process.env.XDG_CURRENT_DESKTOP??'').toLowerCase().split(':').includes('hyprland'),'HYPRLAND_REQUIRED');
+ assert.ok(process.env.WAYLAND_DISPLAY&&process.env.XDG_RUNTIME_DIR,'WAYLAND_SESSION_REQUIRED');
+}else{
+ assert.equal(args.length,0,'UNKNOWN_LAB_ARGUMENT');
+ assert.ok(process.env.CI==='true'&&process.env.GITHUB_ACTIONS==='true');
+}
 assert.ok(['linux','win32'].includes(process.platform));
 assert.ok(process.platform!=='linux'||process.getuid?.()>0);
 assert.ok(!['NODE_OPTIONS','ELECTRON_RUN_AS_NODE','ELECTRON_DISABLE_SANDBOX'].some(k=>Object.hasOwn(process.env,k)));
@@ -46,8 +57,14 @@ for(const name of chunks)assert.ok(extractDistMember(archive,name).length<=50000
 const profile=await mkdtemp(join(tmpdir(),'negresco-bundle-packaged-'));
 let app;
 try{
+ const env={...process.env,OMSI_MANAGER_DEV_PREVIEW:'0'};
+ if(local){
+  for(const sub of ['home','config','cache','data'])await mkdir(join(profile,sub));
+  Object.assign(env,{HOME:join(profile,'home'),XDG_CONFIG_HOME:join(profile,'config'),
+   XDG_CACHE_HOME:join(profile,'cache'),XDG_DATA_HOME:join(profile,'data')});
+ }
  app=await electron.launch({chromiumSandbox:true,executablePath:exe,args:[],cwd:profile,
-  env:{...process.env,OMSI_MANAGER_DEV_PREVIEW:'0'},timeout:90000});
+  env,timeout:90000});
  const actual=await app.evaluate(({app})=>({packaged:app.isPackaged,path:app.getAppPath()}));
  assert.equal(actual.packaged,true);
  assert.equal(resolve(actual.path),resolve(archive));
@@ -76,7 +93,27 @@ try{
  assert.equal(await page.getByRole('button',{name:'Remover (bloqueado)'}).isDisabled(),true);
  await nav.getByRole('button',{name:'Início',exact:true}).click();
  await home.waitFor();
- console.log('NEGRESCO_BUNDLE_PACKAGED_UI',JSON.stringify({schema:'NEGRESCO_BUNDLE_PACKAGED_UI_V1',
+ if(local){
+  const result=await app.evaluate(async({BrowserWindow,dialog})=>{
+   const windows=BrowserWindow.getAllWindows();
+   if(windows.length!==1||windows[0].isDestroyed())return false;
+   const result=await dialog.showMessageBox(windows[0],{
+    type:'question',title:'Negresco Tools — L07',
+    message:'A janela da Home apareceu corretamente?',
+    detail:'Confirme somente se a interface atrás desta mensagem está visível e legível. Se houver problema, escolha Não verificado. Nenhum arquivo de jogo deve ser selecionado.',
+    buttons:['Não verificado','Sim, visível e legível'],defaultId:0,cancelId:0,noLink:true
+   });
+   return result.response===1&&!windows[0].isDestroyed();
+  });
+  assert.equal(result,true,'LOCAL_VISUAL_NOT_VERIFIED');
+  console.log('NEGRESCO_BUNDLE_PHYSICAL_UI',JSON.stringify({schema:'NEGRESCO_BUNDLE_PHYSICAL_UI_V1',
+   result:'PASS_BOUNDED_OPERATOR_UI',desktop:'hyprland',session:'wayland',
+   visualOperatorConfirmed:true,distFilesMatched:expected.size,jsChunks:chunks.length,
+   largestJSBytes:Math.max(...chunks.map(x=>extractDistMember(archive,x).length)),
+   runtimeCspVerified:true,packagedFileURLVerified:true,readOnly:true,domainNavigationVerified:true,
+   actualWaylandBackendVerified:false,windowOwnershipVerified:false,nativeAutoLauncherVerified:false,
+   strictLinuxGateVerified:false,sandboxCertified:false,releaseAuthorized:false}));
+ }else console.log('NEGRESCO_BUNDLE_PACKAGED_UI',JSON.stringify({schema:'NEGRESCO_BUNDLE_PACKAGED_UI_V1',
   platform:process.platform,distFilesMatched:expected.size,jsChunks:chunks.length,
   largestJSBytes:Math.max(...chunks.map(x=>extractDistMember(archive,x).length)),
   runtimeCspVerified:true,packagedFileURLVerified:true,readOnly:true,domainNavigationVerified:true,
