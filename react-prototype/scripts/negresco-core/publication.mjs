@@ -24,6 +24,17 @@ function decode(row){
  if(s.snapshotId!==row.id||payload!==row.payload||
   (Object.hasOwn(row,'source_digest')&&row.source_digest!==s.sourceDigest))fail();return s;
 }
+const POLICY=/^[1-9][0-9]{0,5}\.[0-9]{1,6}\.[0-9]{1,6}$/;
+const CACHE_TTL=60000,CACHE_MAX=16;
+function policy(value){if(typeof value!=='string'||!POLICY.test(value))fail();return value;}
+function cacheKey(snapshot,policyVersion){
+ return hash({schema:1,sourceDigest:snapshot.sourceDigest,policyVersion,rules:snapshot.observations.map(x=>[x.moduleId,x.ruleVersion])});
+}
+// Controlled clock is restricted to this disposable fixture factory.
+export function createFixturePersistentCacheLab(clock=Date.now){
+ if(typeof clock!=='function')fail();
+ return createPublication(mkdtempSync(join(tmpdir(),'negresco-publication-')),null,clock);
+}
 const PRIORITIES=Object.freeze(['high','normal','low']);
 function taskSpec(value){
  const keys=['taskId','priority','expectedSnapshotId'];
@@ -39,8 +50,8 @@ function step(states,id,state,snapshotId,v){
  const prior=states.get(id);
  if(!prior){if(state!=='queued'||states.size>=128)fail();}
  else if(prior==='queued'){if(!['running','cancelled','interrupted'].includes(state))fail();}
- else if(prior==='running'){if(!['completed','failed','cancelled','interrupted',...(v===3?['cancelling']:[])].includes(state))fail();}
- else if(prior==='cancelling'&&v===3){if(!['cancelled','interrupted'].includes(state))fail();}
+ else if(prior==='running'){if(!['completed','failed','cancelled','interrupted',...(v>=3?['cancelling']:[])].includes(state))fail();}
+ else if(prior==='cancelling'&&v>=3){if(!['cancelled','interrupted'].includes(state))fail();}
  else fail();
  if(state==='completed'?(typeof snapshotId!=='string'||!DIGEST.test(snapshotId)):snapshotId!==null)fail();
  states.set(id,state);
@@ -49,7 +60,7 @@ export function createFixturePublicationLab(){
  return createPublication(mkdtempSync(join(tmpdir(),'negresco-publication-')));
 }
 // Private constructor: ordinary callers still cannot supply paths or hooks.
-function createPublication(dir,crashPoint=null){
+function createPublication(dir,crashPoint=null,clock=Date.now){
  let db=null,disposed=false,claims=new WeakSet();
  function checkpoint(point){
   if(point!==crashPoint)return;
@@ -67,9 +78,9 @@ function createPublication(dir,crashPoint=null){
  }
  function version(){return need().prepare('PRAGMA user_version').get().user_version;}
  function read(){
-  const d=need(),v=version();if(![1,2,3].includes(v))fail();
+  const d=need(),v=version();if(![1,2,3,4].includes(v))fail();
   const rows=d.prepare(v===1?'SELECT id,payload FROM snapshots ORDER BY id LIMIT 129':'SELECT id,payload,source_digest FROM snapshots ORDER BY id LIMIT 129').all();
-  const eventCap=v===3?512:384;
+  const eventCap=v>=3?512:384;
   const events=d.prepare('SELECT seq,task_id,state,snapshot_id,previous_hash,event_hash FROM events ORDER BY seq LIMIT ?').all(eventCap+1);
   if(rows.length>128||events.length>eventCap)fail();
   const snapshots=new Map(rows.map(r=>[r.id,decode(r)])),states=new Map(),published=new Set();let previous=ROOT;
@@ -82,7 +93,7 @@ function createPublication(dir,crashPoint=null){
   }
   if(published.size!==snapshots.size)fail();
   const specs=new Map();
-  if(v===3){
+  if(v>=3){
    const boundary=d.prepare('SELECT legacy_events FROM queue_boundary WHERE id=1').get()?.legacy_events;
    if(!Number.isSafeInteger(boundary)||boundary<0||boundary>events.length)fail();
    const queued=new Map(events.filter(e=>e.state==='queued').map(e=>[e.task_id,e.seq]));
@@ -101,7 +112,7 @@ function createPublication(dir,crashPoint=null){
   return {snapshots,states,events,previous,specs};
  }
  function append(h,id,state,snapshotId=null){
-  const v=version();if(h.events.length>=(v===3?512:384))fail();step(h.states,id,state,snapshotId,v);
+  const v=version();if(h.events.length>=(v>=3?512:384))fail();step(h.states,id,state,snapshotId,v);
   const body={sequence:h.events.length+1,taskId:id,state,snapshotId,previousHash:h.previous};
   const eventHash=hash(body);
   need().prepare('INSERT INTO events(seq,task_id,state,snapshot_id,previous_hash,event_hash) VALUES(?,?,?,?,?,?)')
@@ -110,13 +121,13 @@ function createPublication(dir,crashPoint=null){
  }
  function close(){if(!db)return false;db.close();db=null;claims=new WeakSet();return true;}
  function open(target=1){
-  if(disposed||db||![1,2,3].includes(target))fail();
+  if(disposed||db||![1,2,3,4].includes(target))fail();
   try{
    db=new DatabaseSync(join(dir,'publication.sqlite'));
    db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
    const v=db.prepare('PRAGMA user_version').get().user_version;
    if(v===0)atomic(()=>db.exec("CREATE TABLE snapshots(id TEXT PRIMARY KEY NOT NULL,payload TEXT NOT NULL CHECK(length(payload)<=65536)) STRICT; CREATE TABLE events(seq INTEGER PRIMARY KEY,task_id TEXT NOT NULL,state TEXT NOT NULL,snapshot_id TEXT REFERENCES snapshots(id),previous_hash TEXT NOT NULL,event_hash TEXT NOT NULL,CHECK((state='completed' AND snapshot_id IS NOT NULL) OR (state<>'completed' AND snapshot_id IS NULL))) STRICT; PRAGMA user_version=1;"));
-   else if(![1,2,3].includes(v)||v>target)fail();
+   else if(![1,2,3,4].includes(v)||v>target)fail();
    const check=db.prepare('PRAGMA quick_check').all();if(check.length!==1||check[0].quick_check!=='ok')fail();
    if(db.prepare('PRAGMA foreign_key_check').all().length)fail();
    if(version()===1&&target>=2){
@@ -136,7 +147,7 @@ function createPublication(dir,crashPoint=null){
     });
     checkpoint('migration-after-commit');
    }
-   if(version()===2&&target===3){
+   if(version()===2&&target>=3){
     atomic(()=>{
      const h=read();
      db.exec("CREATE TABLE queue_boundary(id INTEGER PRIMARY KEY CHECK(id=1),legacy_events INTEGER NOT NULL CHECK(legacy_events BETWEEN 0 AND 384)) STRICT; CREATE TABLE task_specs(task_id TEXT PRIMARY KEY NOT NULL,priority TEXT NOT NULL CHECK(priority IN ('high','normal','low')),expected_snapshot_id TEXT NOT NULL,queued_seq INTEGER NOT NULL UNIQUE REFERENCES events(seq),spec_hash TEXT NOT NULL) STRICT; CREATE INDEX task_specs_priority ON task_specs(priority,queued_seq);");
@@ -144,6 +155,14 @@ function createPublication(dir,crashPoint=null){
      db.exec('PRAGMA user_version=3');
      const migrated=read();
      if(migrated.previous!==h.previous||JSON.stringify(migrated.events)!==JSON.stringify(h.events)||migrated.specs.size)fail();
+    });
+   }
+   if(version()===3&&target===4){
+    atomic(()=>{
+     const h=read();
+     db.exec("CREATE TABLE cache_policy(task_id TEXT PRIMARY KEY REFERENCES task_specs(task_id),policy_version TEXT NOT NULL) STRICT; CREATE TABLE cache_control(id INTEGER PRIMARY KEY CHECK(id=1),last_clock INTEGER NOT NULL CHECK(last_clock>=0),serial INTEGER NOT NULL CHECK(serial>=0),disabled TEXT NOT NULL CHECK(disabled IN ('','clock-invalid','conflict'))) STRICT; INSERT INTO cache_control VALUES(1,0,0,''); CREATE TABLE cache_entries(key TEXT PRIMARY KEY,task_id TEXT NOT NULL REFERENCES cache_policy(task_id),snapshot_id TEXT NOT NULL REFERENCES snapshots(id),source_digest TEXT NOT NULL,created INTEGER NOT NULL,last_use INTEGER NOT NULL UNIQUE) STRICT; PRAGMA user_version=4;");
+     const migrated=read();
+     if(migrated.previous!==h.previous||JSON.stringify(migrated.events)!==JSON.stringify(h.events))fail();
     });
    }
    if(version()!==target)fail();
@@ -155,7 +174,7 @@ function createPublication(dir,crashPoint=null){
   if(!['queued','running','failed','cancelled'].includes(state))fail();
   atomic(()=>{
    const h=read();
-   if(version()===3&&(!h.specs.has(id)||!((state==='failed'&&h.states.get(id)==='running')||(state==='cancelled'&&h.states.get(id)==='queued'))))fail();
+   if(version()>=3&&(!h.specs.has(id)||!((state==='failed'&&h.states.get(id)==='running')||(state==='cancelled'&&h.states.get(id)==='queued'))))fail();
    append(h,id,state);
   });
   if(id==='target')checkpoint(state);
@@ -164,7 +183,7 @@ function createPublication(dir,crashPoint=null){
   if(!['none','after-snapshot-insert','after-completion-event'].includes(fault))fail();
   const result=atomic(()=>{
    const h=read(),{s,payload}=encode(input);if(h.states.get(id)!=='running')fail();
-   if(version()===3&&h.specs.get(id)?.expectedSnapshotId!==s.snapshotId)fail();
+   if(version()>=3&&h.specs.get(id)?.expectedSnapshotId!==s.snapshotId)fail();
    if(!h.snapshots.has(s.snapshotId)){
     if(version()===1)need().prepare('INSERT INTO snapshots(id,payload) VALUES(?,?)').run(s.snapshotId,payload);
     else need().prepare('INSERT INTO snapshots(id,payload,source_digest) VALUES(?,?,?)').run(s.snapshotId,payload,s.sourceDigest);
@@ -189,8 +208,9 @@ function createPublication(dir,crashPoint=null){
   if(JSON.stringify(rows)!==JSON.stringify(expected))fail();
   return Object.freeze(rows);
  }
- function enqueue(spec){
-  const x=taskSpec(spec);if(version()!==3)fail();
+ function enqueue(spec,policyVersion=null){
+  const x=taskSpec(spec);if(version()<3)fail();
+  if(policyVersion!==null){if(version()!==4)fail();policy(policyVersion);}
   const result=atomic(()=>{
    const h=read();
    if(h.states.has(x.taskId))fail();
@@ -199,6 +219,7 @@ function createPublication(dir,crashPoint=null){
    const queuedSequence=h.events.length;
    need().prepare('INSERT INTO task_specs(task_id,priority,expected_snapshot_id,queued_seq,spec_hash) VALUES(?,?,?,?,?)')
     .run(x.taskId,x.priority,x.expectedSnapshotId,queuedSequence,hash({...x,queuedSequence}));
+   if(policyVersion!==null)need().prepare('INSERT INTO cache_policy(task_id,policy_version) VALUES(?,?)').run(x.taskId,policyVersion);
    if(x.taskId==='target')checkpoint('queue-after-spec');
    return Object.freeze({...x,queuedSequence,state:'queued'});
   });
@@ -206,7 +227,7 @@ function createPublication(dir,crashPoint=null){
   return result;
  }
  function claimNext(){
-  if(version()!==3)fail();
+  if(version()<3)fail();
   const result=atomic(()=>{
    const h=read();
    // Single active task until multi-worker resource reservations are qualified.
@@ -223,7 +244,7 @@ function createPublication(dir,crashPoint=null){
   return result;
  }
  function requestCancel(id){
-  if(version()!==3||typeof id!=='string'||!ID.test(id))fail();
+  if(version()<3||typeof id!=='string'||!ID.test(id))fail();
   const result=atomic(()=>{
    const h=read(),state=h.states.get(id);
    if(!h.specs.has(id)||!['queued','running'].includes(state))return false;
@@ -238,7 +259,7 @@ function createPublication(dir,crashPoint=null){
  // This is an in-process lab acknowledgement, not proof of OS worker death.
  // Exact claim object, invalidated on close; no caller-supplied token can match.
  function confirmCancellation(claim){
-  if(version()!==3||!claim||!claims.has(claim))fail();
+  if(version()<3||!claim||!claims.has(claim))fail();
   const id=claim.taskId;
   atomic(()=>{
    const h=read();
@@ -249,8 +270,101 @@ function createPublication(dir,crashPoint=null){
   if(id==='target')checkpoint('cancel-confirm-after-commit');
   claims.delete(claim);return true;
  }
+ function cacheState(){
+  if(version()!==4)fail();
+  const d=need(),h=read();
+  const control=d.prepare('SELECT last_clock,serial,disabled FROM cache_control WHERE id=1').get();
+  if(!control||!Number.isSafeInteger(control.last_clock)||control.last_clock<0||
+    !Number.isSafeInteger(control.serial)||control.serial<0||!['','clock-invalid','conflict'].includes(control.disabled))fail();
+  const policies=new Map();
+  for(const r of d.prepare('SELECT task_id,policy_version FROM cache_policy LIMIT 129').all()){
+   if(!h.specs.has(r.task_id)||policies.size>=128)fail();
+   policies.set(r.task_id,policy(r.policy_version));
+  }
+  const entries=d.prepare('SELECT key,task_id,snapshot_id,source_digest,created,last_use FROM cache_entries ORDER BY last_use LIMIT 17').all();
+  if(entries.length>CACHE_MAX||(control.disabled&&entries.length))fail();
+  for(const e of entries){
+   const snapshot=h.snapshots.get(e.snapshot_id),p=policies.get(e.task_id);
+   if(!snapshot||!p||h.states.get(e.task_id)!=='completed'||
+    !h.events.some(x=>x.task_id===e.task_id&&x.state==='completed'&&x.snapshot_id===e.snapshot_id)||
+    e.key!==cacheKey(snapshot,p)||e.source_digest!==snapshot.sourceDigest||
+    !Number.isSafeInteger(e.created)||e.created<0||e.created>control.last_clock||
+    !Number.isSafeInteger(e.last_use)||e.last_use<1||e.last_use>control.serial)fail();
+  }
+  return {h,control,policies,entries};
+ }
+ function disableCache(reason){
+  need().exec('DELETE FROM cache_entries');
+  need().prepare('UPDATE cache_control SET disabled=? WHERE id=1').run(reason);
+ }
+ function refreshCache(){
+  const state=cacheState();
+  if(state.control.disabled)return null;
+  const now=clock();
+  if(!Number.isSafeInteger(now)||now<state.control.last_clock||now<0){
+   disableCache('clock-invalid');return null;
+  }
+  need().prepare('UPDATE cache_control SET last_clock=? WHERE id=1').run(now);
+  need().prepare('DELETE FROM cache_entries WHERE created<=?').run(now-CACHE_TTL);
+  return {...cacheState(),now};
+ }
+ function touchCache(key){
+  const d=need(),serial=d.prepare('SELECT serial FROM cache_control WHERE id=1').get().serial+1;
+  if(!Number.isSafeInteger(serial))fail();
+  d.prepare('UPDATE cache_control SET serial=? WHERE id=1').run(serial);
+  if(key)d.prepare('UPDATE cache_entries SET last_use=? WHERE key=?').run(serial,key);
+  return serial;
+ }
+ function cachePublish(taskId){
+  if(typeof taskId!=='string'||!ID.test(taskId)||version()!==4)fail();
+  return atomic(()=>{
+   const initial=cacheState();
+   const p=initial.policies.get(taskId);
+   const e=initial.h.events.find(x=>x.task_id===taskId&&x.state==='completed');
+   if(!p||!e||initial.h.states.get(taskId)!=='completed')fail();
+   const state=refreshCache();if(!state)return 'disabled';
+   const snapshot=state.h.snapshots.get(e.snapshot_id),key=cacheKey(snapshot,p);
+   const existing=state.entries.find(x=>x.key===key);
+   if(existing){
+    if(existing.snapshot_id!==snapshot.snapshotId){disableCache('conflict');return 'conflict';}
+    touchCache(key);return 'unchanged';
+   }
+   if(state.entries.length>=CACHE_MAX)need().prepare('DELETE FROM cache_entries WHERE key=?').run(state.entries[0].key);
+   const serial=touchCache(null);
+   need().prepare('INSERT INTO cache_entries(key,task_id,snapshot_id,source_digest,created,last_use) VALUES(?,?,?,?,?,?)')
+    .run(key,taskId,snapshot.snapshotId,snapshot.sourceDigest,state.now,serial);
+   return 'stored';
+  });
+ }
+ function cacheLookup(policyVersion,input){
+  policy(policyVersion);if(version()!==4)fail();
+  const expected=createFixtureSnapshot(input);
+  return atomic(()=>{
+   const state=refreshCache();if(!state)return null;
+   if(expected.status!=='probable'||expected.gate!=='fixture-pass'||expected.missingModules.length){
+    need().prepare('DELETE FROM cache_entries WHERE source_digest=?').run(expected.sourceDigest);return null;
+   }
+   const key=cacheKey(expected,policyVersion),e=state.entries.find(x=>x.key===key);
+   if(!e)return null;
+   if(e.snapshot_id!==expected.snapshotId){disableCache('conflict');return null;}
+   touchCache(key);return state.h.snapshots.get(e.snapshot_id);
+  });
+ }
+ function cacheInvalidateSource(source){
+  if(typeof source!=='string'||!DIGEST.test(source)||version()!==4)fail();
+  return atomic(()=>{if(!refreshCache())return 0;
+   return need().prepare('DELETE FROM cache_entries WHERE source_digest=?').run(source).changes;});
+ }
+ function cacheStatus(){
+  return atomic(()=>{
+   refreshCache();const {control,entries}=cacheState();
+   return Object.freeze({scope:'synthetic-fixture',state:control.disabled?'disabled':'active',
+    reason:control.disabled||null,entries:entries.length,maxEntries:CACHE_MAX,ttlMs:CACHE_TTL,
+    storesSnapshotReferencesOnly:true,productionIntegrated:false,operationsEnabled:false});
+  });
+ }
  function queueStatus(){
-  if(version()!==3)fail();
+  if(version()<3)fail();
   const h=read();
   return Object.freeze({scope:'synthetic-fixture',schemaVersion:3,
    tasks:Object.freeze([...h.states].map(([taskId,state])=>Object.freeze({
@@ -266,7 +380,7 @@ function createPublication(dir,crashPoint=null){
     operationsEnabled:false,automaticReplay:false,productionJournal:false})});
  }
  function dispose(){if(disposed)return false;close();rmSync(dir,{recursive:true,force:true});disposed=true;return true;}
- return Object.freeze({open,close,transition,complete,select,findBySource,enqueue,claimNext,requestCancel,confirmCancellation,queueStatus,status,dispose});
+ return Object.freeze({open,close,transition,complete,select,findBySource,enqueue,claimNext,requestCancel,confirmCancellation,cachePublish,cacheLookup,cacheInvalidateSource,cacheStatus,queueStatus,status,dispose});
 }
 
 const cancelCrashPoints=Object.freeze(['cancel-request-before-commit','cancel-request-after-commit','cancel-confirm-before-commit','cancel-confirm-after-commit']);

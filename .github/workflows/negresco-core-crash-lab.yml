@@ -32,3 +32,5 @@ jobs:
         run: node --test react-prototype/scripts/negresco-core/publication-queue.test.mjs
       - name: Persistent two-phase cancellation and recovery
         run: node --test react-prototype/scripts/negresco-core/publication-cancellation.test.mjs
+      - name: Persistent publication-bound cache
+        run: node --test react-prototype/scripts/negresco-core/publication-cache.test.mjs react-prototype/scripts/negresco-core/cache.test.mjs
