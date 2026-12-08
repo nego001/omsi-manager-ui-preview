@@ -36,3 +36,5 @@ jobs:
         run: node --test react-prototype/scripts/negresco-core/publication-cache.test.mjs react-prototype/scripts/negresco-core/cache.test.mjs
       - name: Adaptive resource admission and queue regression
         run: node --test react-prototype/scripts/negresco-core/adaptive-resource.test.mjs react-prototype/scripts/negresco-core/queue.test.mjs react-prototype/scripts/negresco-core/budget.test.mjs
+      - name: Paired fixed-workload resource benchmark
+        run: node --test react-prototype/scripts/negresco-core/adaptive-benchmark.test.mjs
