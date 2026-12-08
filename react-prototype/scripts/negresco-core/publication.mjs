@@ -24,6 +24,16 @@ function decode(row){
  if(s.snapshotId!==row.id||payload!==row.payload||
   (Object.hasOwn(row,'source_digest')&&row.source_digest!==s.sourceDigest))fail();return s;
 }
+const PRIORITIES=Object.freeze(['high','normal','low']);
+function taskSpec(value){
+ const keys=['taskId','priority','expectedSnapshotId'];
+ if(!value||Object.getPrototypeOf(value)!==Object.prototype||Reflect.ownKeys(value).length!==keys.length)fail();
+ const spec={};for(const k of keys){const d=Object.getOwnPropertyDescriptor(value,k);
+  if(!d?.enumerable||!Object.hasOwn(d,'value'))fail();spec[k]=d.value;}
+ if(typeof spec.taskId!=='string'||!ID.test(spec.taskId)||!PRIORITIES.includes(spec.priority)||
+  typeof spec.expectedSnapshotId!=='string'||!DIGEST.test(spec.expectedSnapshotId))fail();
+ return spec;
+}
 function step(states,id,state,snapshotId){
  if(typeof id!=='string'||!ID.test(id))fail();
  const prior=states.get(id);
@@ -56,7 +66,7 @@ function createPublication(dir,crashPoint=null){
  }
  function version(){return need().prepare('PRAGMA user_version').get().user_version;}
  function read(){
-  const d=need(),v=version();if(![1,2].includes(v))fail();
+  const d=need(),v=version();if(![1,2,3].includes(v))fail();
   const rows=d.prepare(v===1?'SELECT id,payload FROM snapshots ORDER BY id LIMIT 129':'SELECT id,payload,source_digest FROM snapshots ORDER BY id LIMIT 129').all();
   const events=d.prepare('SELECT seq,task_id,state,snapshot_id,previous_hash,event_hash FROM events ORDER BY seq LIMIT 385').all();
   if(rows.length>128||events.length>384)fail();
@@ -69,7 +79,24 @@ function createPublication(dir,crashPoint=null){
    previous=r.event_hash;
   }
   if(published.size!==snapshots.size)fail();
-  return {snapshots,states,events,previous};
+  const specs=new Map();
+  if(v===3){
+   const boundary=d.prepare('SELECT legacy_events FROM queue_boundary WHERE id=1').get()?.legacy_events;
+   if(!Number.isSafeInteger(boundary)||boundary<0||boundary>events.length)fail();
+   const queued=new Map(events.filter(e=>e.state==='queued').map(e=>[e.task_id,e.seq]));
+   const rows=d.prepare('SELECT task_id,priority,expected_snapshot_id,queued_seq,spec_hash FROM task_specs ORDER BY queued_seq LIMIT 129').all();
+   if(rows.length>128)fail();
+   for(const r of rows){
+    const spec=taskSpec({taskId:r.task_id,priority:r.priority,expectedSnapshotId:r.expected_snapshot_id});
+    if(queued.get(spec.taskId)!==r.queued_seq||r.queued_seq<=boundary||
+     r.spec_hash!==hash({...spec,queuedSequence:r.queued_seq}))fail();
+    const completed=events.find(e=>e.task_id===spec.taskId&&e.state==='completed');
+    if(completed&&completed.snapshot_id!==spec.expectedSnapshotId)fail();
+    specs.set(spec.taskId,Object.freeze({...spec,queuedSequence:r.queued_seq}));
+   }
+   for(const [id,seq] of queued)if(seq>boundary&&!specs.has(id))fail();
+  }
+  return {snapshots,states,events,previous,specs};
  }
  function append(h,id,state,snapshotId=null){
   if(h.events.length>=384)fail();step(h.states,id,state,snapshotId);
@@ -81,16 +108,16 @@ function createPublication(dir,crashPoint=null){
  }
  function close(){if(!db)return false;db.close();db=null;return true;}
  function open(target=1){
-  if(disposed||db||![1,2].includes(target))fail();
+  if(disposed||db||![1,2,3].includes(target))fail();
   try{
    db=new DatabaseSync(join(dir,'publication.sqlite'));
    db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
    const v=db.prepare('PRAGMA user_version').get().user_version;
    if(v===0)atomic(()=>db.exec("CREATE TABLE snapshots(id TEXT PRIMARY KEY NOT NULL,payload TEXT NOT NULL CHECK(length(payload)<=65536)) STRICT; CREATE TABLE events(seq INTEGER PRIMARY KEY,task_id TEXT NOT NULL,state TEXT NOT NULL,snapshot_id TEXT REFERENCES snapshots(id),previous_hash TEXT NOT NULL,event_hash TEXT NOT NULL,CHECK((state='completed' AND snapshot_id IS NOT NULL) OR (state<>'completed' AND snapshot_id IS NULL))) STRICT; PRAGMA user_version=1;"));
-   else if(![1,2].includes(v)||v>target)fail();
+   else if(![1,2,3].includes(v)||v>target)fail();
    const check=db.prepare('PRAGMA quick_check').all();if(check.length!==1||check[0].quick_check!=='ok')fail();
    if(db.prepare('PRAGMA foreign_key_check').all().length)fail();
-   if(version()===1&&target===2){
+   if(version()===1&&target>=2){
     atomic(()=>{
      const h=read();
      db.exec("ALTER TABLE snapshots ADD COLUMN source_digest TEXT NOT NULL DEFAULT '';");
@@ -107,6 +134,16 @@ function createPublication(dir,crashPoint=null){
     });
     checkpoint('migration-after-commit');
    }
+   if(version()===2&&target===3){
+    atomic(()=>{
+     const h=read();
+     db.exec("CREATE TABLE queue_boundary(id INTEGER PRIMARY KEY CHECK(id=1),legacy_events INTEGER NOT NULL CHECK(legacy_events BETWEEN 0 AND 384)) STRICT; CREATE TABLE task_specs(task_id TEXT PRIMARY KEY NOT NULL,priority TEXT NOT NULL CHECK(priority IN ('high','normal','low')),expected_snapshot_id TEXT NOT NULL,queued_seq INTEGER NOT NULL UNIQUE REFERENCES events(seq),spec_hash TEXT NOT NULL) STRICT; CREATE INDEX task_specs_priority ON task_specs(priority,queued_seq);");
+     db.prepare('INSERT INTO queue_boundary(id,legacy_events) VALUES(1,?)').run(h.events.length);
+     db.exec('PRAGMA user_version=3');
+     const migrated=read();
+     if(migrated.previous!==h.previous||JSON.stringify(migrated.events)!==JSON.stringify(h.events)||migrated.specs.size)fail();
+    });
+   }
    if(version()!==target)fail();
    const recovered=atomic(()=>{const h=read(),ids=[];for(const [id,state] of h.states)if(state==='queued'||state==='running'){append(h,id,'interrupted');ids.push(id);}return ids;});
    return Object.freeze({recovered:Object.freeze(recovered),automaticReplay:false,operationsEnabled:false});
@@ -114,13 +151,18 @@ function createPublication(dir,crashPoint=null){
  }
  function transition(id,state){
   if(!['queued','running','failed','cancelled'].includes(state))fail();
-  atomic(()=>append(read(),id,state));
+  atomic(()=>{
+   const h=read();
+   if(version()===3&&(!['failed','cancelled'].includes(state)||!h.specs.has(id)))fail();
+   append(h,id,state);
+  });
   if(id==='target')checkpoint(state);
  }
  function complete(id,input,fault='none'){
   if(!['none','after-snapshot-insert','after-completion-event'].includes(fault))fail();
   const result=atomic(()=>{
    const h=read(),{s,payload}=encode(input);if(h.states.get(id)!=='running')fail();
+   if(version()===3&&h.specs.get(id)?.expectedSnapshotId!==s.snapshotId)fail();
    if(!h.snapshots.has(s.snapshotId)){
     if(version()===1)need().prepare('INSERT INTO snapshots(id,payload) VALUES(?,?)').run(s.snapshotId,payload);
     else need().prepare('INSERT INTO snapshots(id,payload,source_digest) VALUES(?,?,?)').run(s.snapshotId,payload,s.sourceDigest);
@@ -138,12 +180,45 @@ function createPublication(dir,crashPoint=null){
  }
  function select(id){if(typeof id!=='string'||!DIGEST.test(id))fail();return read().snapshots.get(id)??null;}
  function findBySource(source){
-  if(typeof source!=='string'||!DIGEST.test(source)||version()!==2)fail();
+  if(typeof source!=='string'||!DIGEST.test(source)||version()<2)fail();
   const h=read();
   const rows=need().prepare('SELECT id,payload,source_digest FROM snapshots WHERE source_digest=? ORDER BY id LIMIT 129').all(source).map(decode);
   const expected=[...h.snapshots.values()].filter(x=>x.sourceDigest===source);
   if(JSON.stringify(rows)!==JSON.stringify(expected))fail();
   return Object.freeze(rows);
+ }
+ function enqueue(spec){
+  const x=taskSpec(spec);if(version()!==3)fail();
+  return atomic(()=>{
+   const h=read();
+   if(h.states.has(x.taskId))fail();
+   append(h,x.taskId,'queued');
+   const queuedSequence=h.events.length;
+   need().prepare('INSERT INTO task_specs(task_id,priority,expected_snapshot_id,queued_seq,spec_hash) VALUES(?,?,?,?,?)')
+    .run(x.taskId,x.priority,x.expectedSnapshotId,queuedSequence,hash({...x,queuedSequence}));
+   return Object.freeze({...x,queuedSequence,state:'queued'});
+  });
+ }
+ function claimNext(){
+  if(version()!==3)fail();
+  return atomic(()=>{
+   const h=read();
+   // Single active task until multi-worker resource reservations are qualified.
+   if([...h.states.values()].includes('running'))return null;
+   const next=[...h.specs.values()].filter(x=>h.states.get(x.taskId)==='queued')
+    .sort((a,b)=>PRIORITIES.indexOf(a.priority)-PRIORITIES.indexOf(b.priority)||a.queuedSequence-b.queuedSequence)[0];
+   if(!next)return null;
+   append(h,next.taskId,'running');
+   return Object.freeze({...next,state:'running'});
+  });
+ }
+ function queueStatus(){
+  if(version()!==3)fail();
+  const h=read();
+  return Object.freeze({scope:'synthetic-fixture',schemaVersion:3,
+   tasks:Object.freeze([...h.states].map(([taskId,state])=>Object.freeze({
+    taskId,state,spec:h.specs.get(taskId)??null,legacyMetadataUnknown:!h.specs.has(taskId)}))),
+   automaticReplay:false,productionIntegrated:false,operationsEnabled:false});
  }
  function status(){
   const h=read();
@@ -154,7 +229,7 @@ function createPublication(dir,crashPoint=null){
     operationsEnabled:false,automaticReplay:false,productionJournal:false})});
  }
  function dispose(){if(disposed)return false;close();rmSync(dir,{recursive:true,force:true});disposed=true;return true;}
- return Object.freeze({open,close,transition,complete,select,findBySource,status,dispose});
+ return Object.freeze({open,close,transition,complete,select,findBySource,enqueue,claimNext,queueStatus,status,dispose});
 }
 
 const migrationPoints=Object.freeze(['migration-after-column','migration-before-commit','migration-after-commit']);

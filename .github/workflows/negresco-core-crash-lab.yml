@@ -28,3 +28,5 @@ jobs:
         run: node --test react-prototype/scripts/negresco-core/publication-crash.test.mjs
       - name: Schema migration and actual migration process death
         run: node --test react-prototype/scripts/negresco-core/publication-migration.test.mjs
+      - name: Persistent task admission and scheduling
+        run: node --test react-prototype/scripts/negresco-core/publication-queue.test.mjs
