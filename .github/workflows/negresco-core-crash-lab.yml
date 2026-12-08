@@ -1,0 +1,28 @@
+name: Negresco Core actual process crash recovery lab
+on:
+  push:
+    branches: [lab/a03-core-crash-recovery]
+    paths:
+      - 'react-prototype/scripts/negresco-core/**'
+      - '.github/workflows/negresco-core-crash-lab.yml'
+permissions:
+  contents: read
+jobs:
+  crash-recovery:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Publication and orchestrator regression
+        run: node --test react-prototype/scripts/negresco-core/publication.test.mjs react-prototype/scripts/negresco-core/orchestrator.test.mjs
+      - name: Abrupt child termination at actual transaction checkpoints
+        run: node --test react-prototype/scripts/negresco-core/publication-crash.test.mjs
