@@ -34,3 +34,5 @@ jobs:
         run: node --test react-prototype/scripts/negresco-core/publication-cancellation.test.mjs
       - name: Persistent publication-bound cache
         run: node --test react-prototype/scripts/negresco-core/publication-cache.test.mjs react-prototype/scripts/negresco-core/cache.test.mjs
+      - name: Adaptive resource admission and queue regression
+        run: node --test react-prototype/scripts/negresco-core/adaptive-resource.test.mjs react-prototype/scripts/negresco-core/queue.test.mjs react-prototype/scripts/negresco-core/budget.test.mjs

@@ -14,6 +14,7 @@ export function createFixtureQueue(options){
  if(o.scope!=='synthetic-fixture'||!integer(o.parallelism,1,8)||!integer(o.memoryUnits,1,1048576)||
     !integer(o.workUnits,1,1000000)||!integer(o.maxJobs,1,256))fail();
  const jobs=new Map();let pending=[],active=0,memory=0,spent=0,scheduled=false,closed=false;
+ let dispatchParallelism=o.parallelism,dispatchMemory=o.memoryUnits;
  function view(j){return Object.freeze({id:j.id,priority:j.priority,state:j.state,memoryUnits:j.memoryUnits,
   workUnits:j.workUnits,operationsEnabled:false});}
  function settle(j,state){
@@ -23,8 +24,8 @@ export function createFixtureQueue(options){
   scheduled=false;
   pending.sort((a,b)=>priorities[a.priority]-priorities[b.priority]||a.sequence-b.sequence);
   // Strict priority/FIFO: never bypass a head task that is waiting for memory.
-  while(pending.length&&active<o.parallelism){
-   const j=pending[0];if(memory+j.memoryUnits>o.memoryUnits)break;
+  while(pending.length&&active<dispatchParallelism){
+   const j=pending[0];if(memory+j.memoryUnits>dispatchMemory)break;
    pending.shift();active++;memory+=j.memoryUnits;spent+=j.workUnits;j.state='running';
    const signal=j.controller.signal;
    Promise.resolve().then(()=>{if(signal.aborted)return;return j.worker(Object.freeze({signal,scope:o.scope}));})
@@ -53,10 +54,14 @@ export function createFixtureQueue(options){
   return false;
  }
  function close(){if(closed)return false;closed=true;for(const id of jobs.keys())cancel(id);return true;}
+ function setDispatchLimits(parallelism,memoryUnits){
+  if(closed||!integer(parallelism,0,o.parallelism)||!integer(memoryUnits,0,o.memoryUnits))fail();
+  dispatchParallelism=parallelism;dispatchMemory=memoryUnits;schedule();
+ }
  function snapshot(){
   return Object.freeze({scope:o.scope,closed,active,memoryReserved:memory,workSpent:spent,
    workReserved:pending.reduce((n,j)=>n+j.workUnits,0),queued:pending.length,
    jobs:Object.freeze([...jobs.values()].map(view)),operationsEnabled:false,osResourceLimitsEnforced:false});
  }
- return Object.freeze({enqueue,cancel,close,snapshot});
+ return Object.freeze({enqueue,cancel,close,snapshot,setDispatchLimits});
 }
