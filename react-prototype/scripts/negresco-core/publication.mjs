@@ -189,19 +189,23 @@ function createPublication(dir,crashPoint=null){
  }
  function enqueue(spec){
   const x=taskSpec(spec);if(version()!==3)fail();
-  return atomic(()=>{
+  const result=atomic(()=>{
    const h=read();
    if(h.states.has(x.taskId))fail();
    append(h,x.taskId,'queued');
+   if(x.taskId==='target')checkpoint('queue-after-event');
    const queuedSequence=h.events.length;
    need().prepare('INSERT INTO task_specs(task_id,priority,expected_snapshot_id,queued_seq,spec_hash) VALUES(?,?,?,?,?)')
     .run(x.taskId,x.priority,x.expectedSnapshotId,queuedSequence,hash({...x,queuedSequence}));
+   if(x.taskId==='target')checkpoint('queue-after-spec');
    return Object.freeze({...x,queuedSequence,state:'queued'});
   });
+  if(x.taskId==='target')checkpoint('queue-after-commit');
+  return result;
  }
  function claimNext(){
   if(version()!==3)fail();
-  return atomic(()=>{
+  const result=atomic(()=>{
    const h=read();
    // Single active task until multi-worker resource reservations are qualified.
    if([...h.states.values()].includes('running'))return null;
@@ -209,8 +213,11 @@ function createPublication(dir,crashPoint=null){
     .sort((a,b)=>PRIORITIES.indexOf(a.priority)-PRIORITIES.indexOf(b.priority)||a.queuedSequence-b.queuedSequence)[0];
    if(!next)return null;
    append(h,next.taskId,'running');
+   if(next.taskId==='target')checkpoint('claim-before-commit');
    return Object.freeze({...next,state:'running'});
   });
+  if(result?.taskId==='target')checkpoint('claim-after-commit');
+  return result;
  }
  function queueStatus(){
   if(version()!==3)fail();
@@ -232,6 +239,7 @@ function createPublication(dir,crashPoint=null){
  return Object.freeze({open,close,transition,complete,select,findBySource,enqueue,claimNext,queueStatus,status,dispose});
 }
 
+const queueCrashPoints=Object.freeze(['queue-after-event','queue-after-spec','queue-after-commit','claim-before-commit','claim-after-commit']);
 const migrationPoints=Object.freeze(['migration-after-column','migration-before-commit','migration-after-commit']);
 const crashPoints=Object.freeze(['queued','running','after-snapshot-insert','after-completion-event','after-commit']);
 function crashFixture(letter){
@@ -242,13 +250,17 @@ function crashFixture(letter){
 }
 const self=fileURLToPath(import.meta.url);
 function crashWorker(point){
- if(![...crashPoints,...migrationPoints].includes(point)||process.env.NEGRESCO_PUBLICATION_CRASH_WORKER!=='1')fail();
+ if(![...crashPoints,...migrationPoints,...queueCrashPoints].includes(point)||process.env.NEGRESCO_PUBLICATION_CRASH_WORKER!=='1')fail();
  const dir=process.cwd(),root=realpathSync(tmpdir());
  if(dirname(realpathSync(dir))!==root||!/^negresco-publication-crash-[A-Za-z0-9]+$/.test(basename(dir))||
   !lstatSync(dir).isDirectory()||readdirSync(dir).length!==0)fail();
  const p=createPublication(dir,point);
  p.open();p.transition('seed','queued');p.transition('seed','running');p.complete('seed',crashFixture('a'));
- if(migrationPoints.includes(point)){
+ if(queueCrashPoints.includes(point)){
+  p.close();p.open(3);
+  p.enqueue({taskId:'target',priority:'high',expectedSnapshotId:createFixtureSnapshot(crashFixture('b')).snapshotId});
+  p.claimNext();
+ }else if(migrationPoints.includes(point)){
   p.transition('target','queued');p.close();p.open(2);
  }else{
   p.transition('target','queued');p.transition('target','running');p.complete('target',crashFixture('b'));
@@ -350,5 +362,39 @@ export async function runFixturePublicationMigrationCrashTrial(point){
   return Object.freeze({point,abruptChildDeathObserved:true,schemaAfterDeath:version,
    schemaAfterRecovery:2,seedPreserved:true,historyPreserved:true,interruptedTaskRecovered:true,
    recoveryIdempotent:true,automaticReplay:false,powerLossCertified:false,productionIntegrated:false,operationsEnabled:false});
+ }finally{inspect?.close();if(p)p.dispose();else rmSync(dir,{recursive:true,force:true});}
+}
+
+export async function runFixtureQueueCrashTrial(point){
+ if(!queueCrashPoints.includes(point))fail();
+ const dir=mkdtempSync(join(realpathSync(tmpdir()),'negresco-publication-crash-'));
+ let p,inspect;
+ try{
+  await killAtCheckpoint(dir,point);
+  const admitted=!['queue-after-event','queue-after-spec'].includes(point);
+  const beforeRecovery=!admitted?'absent':point==='claim-after-commit'?'running':'queued';
+  const expected=createFixtureSnapshot(crashFixture('b')).snapshotId;
+  // Inspect actual persisted rows before open() adds interrupted events.
+  inspect=new DatabaseSync(join(dir,'publication.sqlite'));
+  if(inspect.prepare('PRAGMA user_version').get().user_version!==3)fail();
+  const events=inspect.prepare("SELECT state FROM events WHERE task_id='target' ORDER BY seq").all().map(r=>r.state);
+  const specs=inspect.prepare("SELECT priority,expected_snapshot_id,queued_seq FROM task_specs WHERE task_id='target'").all();
+  if(JSON.stringify(events)!==JSON.stringify(!admitted?[]:beforeRecovery==='running'?['queued','running']:['queued'])||
+   specs.length!==(admitted?1:0)||
+   (admitted&&(specs[0].priority!=='high'||specs[0].expected_snapshot_id!==expected||specs[0].queued_seq!==4)))fail();
+  inspect.close();inspect=null;
+  p=createPublication(dir);const recovery=p.open(3);
+  const seed=createFixtureSnapshot(crashFixture('a'));
+  const status=p.status(),queue=p.queueStatus();
+  if(JSON.stringify(recovery.recovered)!==JSON.stringify(admitted?['target']:[])||
+   JSON.stringify(p.select(seed.snapshotId))!==JSON.stringify(seed)||
+   p.select(expected)!==null||status.database.snapshotCount!==1||
+   JSON.stringify(status.journal.publications)!==JSON.stringify([{taskId:'seed',snapshotId:seed.snapshotId}])||
+   p.claimNext()!==null||queue.tasks.length!==(admitted?2:1)||
+   (admitted&&(queue.tasks[1].state!=='interrupted'||queue.tasks[1].spec.expectedSnapshotId!==expected)))fail();
+  p.close();if(p.open(3).recovered.length||JSON.stringify(p.status())!==JSON.stringify(status)||JSON.stringify(p.queueStatus())!==JSON.stringify(queue))fail();
+  return Object.freeze({point,abruptChildDeathObserved:true,beforeRecovery,admissionPersisted:admitted,
+   afterRecovery:admitted?'interrupted':'absent',seedPreserved:true,orphanPublication:false,
+   recoveryIdempotent:true,automaticReplay:false,productionIntegrated:false,operationsEnabled:false});
  }finally{inspect?.close();if(p)p.dispose();else rmSync(dir,{recursive:true,force:true});}
 }

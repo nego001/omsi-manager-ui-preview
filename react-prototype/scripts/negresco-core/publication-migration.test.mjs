@@ -20,7 +20,7 @@ test('V1 to V2 retains exact snapshot IDs, journal chain and duplicate bindings'
  assert.deepEqual(p.findBySource(c.sourceDigest),[c]);assert.deepEqual(p.findBySource('c'.repeat(64)),[]);
  const d=publish(p,'five',fixture('c'));assert.deepEqual(p.findBySource(d.sourceDigest),[d]);
  const final=p.status();p.close();assert.throws(()=>p.open(1),/REFUSED/);
- assert.throws(()=>p.open(3),/REFUSED/);assert.deepEqual(p.open(2).recovered,[]);
+ assert.throws(()=>p.open(4),/REFUSED/);assert.deepEqual(p.open(2).recovered,[]);
  assert.deepEqual(p.status(),final);assert.throws(()=>p.findBySource('../file'),/REFUSED/);
 });
 for(const point of ['migration-after-column','migration-before-commit','migration-after-commit']){

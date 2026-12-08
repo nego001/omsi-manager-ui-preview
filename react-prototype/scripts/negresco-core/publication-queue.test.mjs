@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createFixturePublicationLab as make} from './publication.mjs';
+import {createFixturePublicationLab as make,runFixtureQueueCrashTrial} from './publication.mjs';
 import {MODULES,createFixtureSnapshot} from './snapshot.mjs';
 function fixture(letter='a'){
  const sourceDigest=letter.repeat(64);
@@ -63,4 +63,19 @@ test('legacy unfinished task is interrupted at migration without acquiring a spe
  assert.deepEqual(p.open(3).recovered,['old']);
  assert.deepEqual(p.queueStatus().tasks,[{taskId:'old',state:'interrupted',spec:null,legacyMetadataUnknown:true}]);
  assert.equal(p.claimNext(),null);
+});
+
+for(const point of ['queue-after-event','queue-after-spec','queue-after-commit','claim-before-commit','claim-after-commit']){
+ test('actual queue process death at '+point,{timeout:25000},async()=>{
+  const r=await runFixtureQueueCrashTrial(point);
+  const admitted=!['queue-after-event','queue-after-spec'].includes(point);
+  assert.deepEqual(r,{point,abruptChildDeathObserved:true,
+   beforeRecovery:!admitted?'absent':point==='claim-after-commit'?'running':'queued',
+   admissionPersisted:admitted,afterRecovery:admitted?'interrupted':'absent',seedPreserved:true,
+   orphanPublication:false,recoveryIdempotent:true,automaticReplay:false,productionIntegrated:false,operationsEnabled:false});
+  console.log('NEGRESCO_CORE_QUEUE_CRASH',JSON.stringify(r));
+ });
+}
+test('unsupported queue crash checkpoint refused',async()=>{
+ await assert.rejects(runFixtureQueueCrashTrial('arbitrary'),/REFUSED/);
 });
