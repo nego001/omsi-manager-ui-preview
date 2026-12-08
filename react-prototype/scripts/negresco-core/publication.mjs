@@ -21,7 +21,8 @@ function encode(input){
 function decode(row){
  if(!row||typeof row.payload!=='string'||Buffer.byteLength(row.payload)>65536)fail();
  const {s,payload}=encode(JSON.parse(row.payload));
- if(s.snapshotId!==row.id||payload!==row.payload)fail();return s;
+ if(s.snapshotId!==row.id||payload!==row.payload||
+  (Object.hasOwn(row,'source_digest')&&row.source_digest!==s.sourceDigest))fail();return s;
 }
 function step(states,id,state,snapshotId){
  if(typeof id!=='string'||!ID.test(id))fail();
@@ -53,8 +54,10 @@ function createPublication(dir,crashPoint=null){
   try{const result=fn();d.exec('COMMIT');return result;}
   catch{try{d.exec('ROLLBACK');}catch{}fail();}
  }
+ function version(){return need().prepare('PRAGMA user_version').get().user_version;}
  function read(){
-  const d=need(),rows=d.prepare('SELECT id,payload FROM snapshots ORDER BY id LIMIT 129').all();
+  const d=need(),v=version();if(![1,2].includes(v))fail();
+  const rows=d.prepare(v===1?'SELECT id,payload FROM snapshots ORDER BY id LIMIT 129':'SELECT id,payload,source_digest FROM snapshots ORDER BY id LIMIT 129').all();
   const events=d.prepare('SELECT seq,task_id,state,snapshot_id,previous_hash,event_hash FROM events ORDER BY seq LIMIT 385').all();
   if(rows.length>128||events.length>384)fail();
   const snapshots=new Map(rows.map(r=>[r.id,decode(r)])),states=new Map(),published=new Set();let previous=ROOT;
@@ -77,16 +80,34 @@ function createPublication(dir,crashPoint=null){
   h.events.push(body);h.previous=eventHash;
  }
  function close(){if(!db)return false;db.close();db=null;return true;}
- function open(){
-  if(disposed||db)fail();
+ function open(target=1){
+  if(disposed||db||![1,2].includes(target))fail();
   try{
    db=new DatabaseSync(join(dir,'publication.sqlite'));
    db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;');
    const v=db.prepare('PRAGMA user_version').get().user_version;
    if(v===0)atomic(()=>db.exec("CREATE TABLE snapshots(id TEXT PRIMARY KEY NOT NULL,payload TEXT NOT NULL CHECK(length(payload)<=65536)) STRICT; CREATE TABLE events(seq INTEGER PRIMARY KEY,task_id TEXT NOT NULL,state TEXT NOT NULL,snapshot_id TEXT REFERENCES snapshots(id),previous_hash TEXT NOT NULL,event_hash TEXT NOT NULL,CHECK((state='completed' AND snapshot_id IS NOT NULL) OR (state<>'completed' AND snapshot_id IS NULL))) STRICT; PRAGMA user_version=1;"));
-   else if(v!==1)fail();
+   else if(![1,2].includes(v)||v>target)fail();
    const check=db.prepare('PRAGMA quick_check').all();if(check.length!==1||check[0].quick_check!=='ok')fail();
    if(db.prepare('PRAGMA foreign_key_check').all().length)fail();
+   if(version()===1&&target===2){
+    atomic(()=>{
+     const h=read();
+     db.exec("ALTER TABLE snapshots ADD COLUMN source_digest TEXT NOT NULL DEFAULT '';");
+     checkpoint('migration-after-column');
+     const update=db.prepare('UPDATE snapshots SET source_digest=? WHERE id=?');
+     for(const snapshot of h.snapshots.values()){
+      if(update.run(snapshot.sourceDigest,snapshot.snapshotId).changes!==1)fail();
+     }
+     db.exec('CREATE INDEX snapshots_by_source ON snapshots(source_digest,id); PRAGMA user_version=2;');
+     const migrated=read();
+     if(JSON.stringify([...migrated.snapshots])!==JSON.stringify([...h.snapshots])||
+      migrated.previous!==h.previous||JSON.stringify(migrated.events)!==JSON.stringify(h.events))fail();
+     checkpoint('migration-before-commit');
+    });
+    checkpoint('migration-after-commit');
+   }
+   if(version()!==target)fail();
    const recovered=atomic(()=>{const h=read(),ids=[];for(const [id,state] of h.states)if(state==='queued'||state==='running'){append(h,id,'interrupted');ids.push(id);}return ids;});
    return Object.freeze({recovered:Object.freeze(recovered),automaticReplay:false,operationsEnabled:false});
   }catch{try{close();}catch{}fail();}
@@ -100,7 +121,10 @@ function createPublication(dir,crashPoint=null){
   if(!['none','after-snapshot-insert','after-completion-event'].includes(fault))fail();
   const result=atomic(()=>{
    const h=read(),{s,payload}=encode(input);if(h.states.get(id)!=='running')fail();
-   if(!h.snapshots.has(s.snapshotId))need().prepare('INSERT INTO snapshots(id,payload) VALUES(?,?)').run(s.snapshotId,payload);
+   if(!h.snapshots.has(s.snapshotId)){
+    if(version()===1)need().prepare('INSERT INTO snapshots(id,payload) VALUES(?,?)').run(s.snapshotId,payload);
+    else need().prepare('INSERT INTO snapshots(id,payload,source_digest) VALUES(?,?,?)').run(s.snapshotId,payload,s.sourceDigest);
+   }
    else if(JSON.stringify(h.snapshots.get(s.snapshotId))!==JSON.stringify(s))fail();
    if(id==='target')checkpoint('after-snapshot-insert');
    if(fault==='after-snapshot-insert')fail();
@@ -113,18 +137,27 @@ function createPublication(dir,crashPoint=null){
   return result;
  }
  function select(id){if(typeof id!=='string'||!DIGEST.test(id))fail();return read().snapshots.get(id)??null;}
+ function findBySource(source){
+  if(typeof source!=='string'||!DIGEST.test(source)||version()!==2)fail();
+  const h=read();
+  const rows=need().prepare('SELECT id,payload,source_digest FROM snapshots WHERE source_digest=? ORDER BY id LIMIT 129').all(source).map(decode);
+  const expected=[...h.snapshots.values()].filter(x=>x.sourceDigest===source);
+  if(JSON.stringify(rows)!==JSON.stringify(expected))fail();
+  return Object.freeze(rows);
+ }
  function status(){
   const h=read();
-  return Object.freeze({database:Object.freeze({scope:'synthetic-fixture',schemaVersion:1,snapshotCount:h.snapshots.size,persistentFixtureStorage:true,operationsEnabled:false,productionDatabase:false}),
+  return Object.freeze({database:Object.freeze({scope:'synthetic-fixture',schemaVersion:version(),snapshotCount:h.snapshots.size,persistentFixtureStorage:true,operationsEnabled:false,productionDatabase:false}),
    journal:Object.freeze({scope:'synthetic-fixture',schemaVersion:1,events:h.events.length,chainHead:h.previous,
     tasks:Object.freeze([...h.states].map(([taskId,state])=>Object.freeze({taskId,state}))),
     publications:Object.freeze(h.events.filter(e=>e.state==='completed').map(e=>Object.freeze({taskId:e.task_id,snapshotId:e.snapshot_id}))),
     operationsEnabled:false,automaticReplay:false,productionJournal:false})});
  }
  function dispose(){if(disposed)return false;close();rmSync(dir,{recursive:true,force:true});disposed=true;return true;}
- return Object.freeze({open,close,transition,complete,select,status,dispose});
+ return Object.freeze({open,close,transition,complete,select,findBySource,status,dispose});
 }
 
+const migrationPoints=Object.freeze(['migration-after-column','migration-before-commit','migration-after-commit']);
 const crashPoints=Object.freeze(['queued','running','after-snapshot-insert','after-completion-event','after-commit']);
 function crashFixture(letter){
  const sourceDigest=letter.repeat(64);
@@ -134,13 +167,17 @@ function crashFixture(letter){
 }
 const self=fileURLToPath(import.meta.url);
 function crashWorker(point){
- if(!crashPoints.includes(point)||process.env.NEGRESCO_PUBLICATION_CRASH_WORKER!=='1')fail();
+ if(![...crashPoints,...migrationPoints].includes(point)||process.env.NEGRESCO_PUBLICATION_CRASH_WORKER!=='1')fail();
  const dir=process.cwd(),root=realpathSync(tmpdir());
  if(dirname(realpathSync(dir))!==root||!/^negresco-publication-crash-[A-Za-z0-9]+$/.test(basename(dir))||
   !lstatSync(dir).isDirectory()||readdirSync(dir).length!==0)fail();
  const p=createPublication(dir,point);
  p.open();p.transition('seed','queued');p.transition('seed','running');p.complete('seed',crashFixture('a'));
- p.transition('target','queued');p.transition('target','running');p.complete('target',crashFixture('b'));
+ if(migrationPoints.includes(point)){
+  p.transition('target','queued');p.close();p.open(2);
+ }else{
+  p.transition('target','queued');p.transition('target','running');p.complete('target',crashFixture('b'));
+ }
  fail(); // All valid trials must stop at the checkpoint.
 }
 if(process.argv[1]&&resolve(process.argv[1])===resolve(self)){
@@ -153,15 +190,41 @@ if(process.argv[1]&&resolve(process.argv[1])===resolve(self)){
 export async function runFixturePublicationCrashTrial(point){
  if(!crashPoints.includes(point))fail();
  const dir=mkdtempSync(join(realpathSync(tmpdir()),'negresco-publication-crash-'));
- let child,p;
+ let p;
  try{
-  const observed=await new Promise((resolveTrial,reject)=>{
+  await killAtCheckpoint(dir,point);
+  p=createPublication(dir);
+  const recovered=p.open();
+  const seed=createFixtureSnapshot(crashFixture('a')),target=createFixtureSnapshot(crashFixture('b'));
+  const status=p.status(),committed=point==='after-commit';
+  if(JSON.stringify(p.select(seed.snapshotId))!==JSON.stringify(seed))fail();
+  if(committed?JSON.stringify(p.select(target.snapshotId))!==JSON.stringify(target):p.select(target.snapshotId)!==null)fail();
+  const expectedPublications=[{taskId:'seed',snapshotId:seed.snapshotId},
+   ...(committed?[{taskId:'target',snapshotId:target.snapshotId}]:[])];
+  if(JSON.stringify(status.journal.publications)!==JSON.stringify(expectedPublications)||
+     JSON.stringify(recovered.recovered)!==JSON.stringify(committed?[]:['target'])||
+     status.database.snapshotCount!==(committed?2:1)||
+     status.journal.tasks.find(x=>x.taskId==='target')?.state!==(committed?'completed':'interrupted'))fail();
+  p.close();const second=p.open();
+  if(second.recovered.length!==0||JSON.stringify(p.status())!==JSON.stringify(status))fail();
+  return Object.freeze({point,abruptChildDeathObserved:true,seedPreserved:true,
+   targetCommitted:committed,targetState:committed?'completed':'interrupted',
+   snapshotCount:status.database.snapshotCount,publicationCount:status.journal.publications.length,
+   recoveryIdempotent:true,automaticReplay:false,powerLossCertified:false,
+   productionIntegrated:false,operationsEnabled:false});
+ }finally{
+  if(p)p.dispose();else rmSync(dir,{recursive:true,force:true});
+ }
+}
+
+function killAtCheckpoint(dir,point){
+ return new Promise((resolveTrial,reject)=>{
    let reached=false,killed=false,output='',settled=false;
    const finish=(error,value)=>{
     if(settled)return;settled=true;clearTimeout(timer);
     error?reject(error):resolveTrial(value);
    };
-   child=spawn(process.execPath,[self,'--fixture-crash-worker',point],{
+   const child=spawn(process.execPath,[self,'--fixture-crash-worker',point],{
     cwd:dir,env:{...process.env,NODE_OPTIONS:'',NEGRESCO_PUBLICATION_CRASH_WORKER:'1'},
     stdio:['ignore','pipe','ignore'],windowsHide:true
    });
@@ -183,28 +246,34 @@ export async function runFixturePublicationCrashTrial(point){
     finish(null,true);
    });
   });
-  if(!observed)fail();
-  p=createPublication(dir);
-  const recovered=p.open();
-  const seed=createFixtureSnapshot(crashFixture('a')),target=createFixtureSnapshot(crashFixture('b'));
-  const status=p.status(),committed=point==='after-commit';
-  if(JSON.stringify(p.select(seed.snapshotId))!==JSON.stringify(seed))fail();
-  if(committed?JSON.stringify(p.select(target.snapshotId))!==JSON.stringify(target):p.select(target.snapshotId)!==null)fail();
-  const expectedPublications=[{taskId:'seed',snapshotId:seed.snapshotId},
-   ...(committed?[{taskId:'target',snapshotId:target.snapshotId}]:[])];
-  if(JSON.stringify(status.journal.publications)!==JSON.stringify(expectedPublications)||
-     JSON.stringify(recovered.recovered)!==JSON.stringify(committed?[]:['target'])||
-     status.database.snapshotCount!==(committed?2:1)||
-     status.journal.tasks.find(x=>x.taskId==='target')?.state!==(committed?'completed':'interrupted'))fail();
-  p.close();const second=p.open();
-  if(second.recovered.length!==0||JSON.stringify(p.status())!==JSON.stringify(status))fail();
-  return Object.freeze({point,abruptChildDeathObserved:true,seedPreserved:true,
-   targetCommitted:committed,targetState:committed?'completed':'interrupted',
-   snapshotCount:status.database.snapshotCount,publicationCount:status.journal.publications.length,
-   recoveryIdempotent:true,automaticReplay:false,powerLossCertified:false,
-   productionIntegrated:false,operationsEnabled:false});
- }finally{
-  if(child&&child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL');
-  if(p)p.dispose();else rmSync(dir,{recursive:true,force:true});
- }
+}
+
+export async function runFixturePublicationMigrationCrashTrial(point){
+ if(!migrationPoints.includes(point))fail();
+ const dir=mkdtempSync(join(realpathSync(tmpdir()),'negresco-publication-crash-'));
+ let p,inspect;
+ try{
+  await killAtCheckpoint(dir,point);
+  // Read actual rolled-back/committed schema before invoking recovery or migration.
+  inspect=new DatabaseSync(join(dir,'publication.sqlite'));
+  const version=inspect.prepare('PRAGMA user_version').get().user_version;
+  const columns=inspect.prepare('PRAGMA table_info(snapshots)').all().map(x=>x.name);
+  const index=inspect.prepare("SELECT count(*) AS n FROM sqlite_schema WHERE type='index' AND name='snapshots_by_source'").get().n;
+  const committed=point==='migration-after-commit';
+  if(version!==(committed?2:1)||index!==(committed?1:0)||
+    JSON.stringify(columns)!==JSON.stringify(committed?['id','payload','source_digest']:['id','payload']))fail();
+  inspect.close();inspect=null;
+  p=createPublication(dir);const recovery=p.open(2);
+  const seed=createFixtureSnapshot(crashFixture('a'));
+  const status=p.status();
+  if(JSON.stringify(recovery.recovered)!==JSON.stringify(['target'])||
+    status.database.schemaVersion!==2||status.database.snapshotCount!==1||
+    JSON.stringify(p.findBySource(seed.sourceDigest))!==JSON.stringify([seed])||
+    JSON.stringify(status.journal.publications)!==JSON.stringify([{taskId:'seed',snapshotId:seed.snapshotId}])||
+    status.journal.tasks.find(x=>x.taskId==='target')?.state!=='interrupted')fail();
+  p.close();if(p.open(2).recovered.length||JSON.stringify(p.status())!==JSON.stringify(status))fail();
+  return Object.freeze({point,abruptChildDeathObserved:true,schemaAfterDeath:version,
+   schemaAfterRecovery:2,seedPreserved:true,historyPreserved:true,interruptedTaskRecovered:true,
+   recoveryIdempotent:true,automaticReplay:false,powerLossCertified:false,productionIntegrated:false,operationsEnabled:false});
+ }finally{inspect?.close();if(p)p.dispose();else rmSync(dir,{recursive:true,force:true});}
 }
