@@ -29,7 +29,7 @@ export function createFixtureIncrementalFusionSession(){
   try{return inspect(input,session);}
   catch{session.clear();fail();}
  }
- return Object.freeze({analyze,dispose(){if(closed)return false;closed=true;return session.dispose();}});
+ return Object.freeze({analyze,clear(){if(closed)fail();session.clear();},dispose(){if(closed)return false;closed=true;return session.dispose();}});
 }
 function inspect(input,session=null){
  const x=record(input,['scope','roots','files','encoding','textureRoots','limits']);

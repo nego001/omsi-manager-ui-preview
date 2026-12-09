@@ -2,7 +2,9 @@
 import {createFixtureBudget} from './budget.mjs';
 import {createFixtureQueue} from './queue.mjs';
 import {createFixtureSnapshot,projectFixtureSnapshot,MODULES} from './snapshot.mjs';
-import {inspectFixtureEvidenceFusionWithGraph} from '../negresco-reader/evidence-fusion.mjs';
+import {createAdaptiveFixtureQueue,sampleFixtureHost} from './adaptive-resource.mjs';
+import {createFixtureDatabaseLab} from './database.mjs';
+import {inspectFixtureEvidenceFusionWithGraph,createFixtureIncrementalFusionSession} from '../negresco-reader/evidence-fusion.mjs';
 import {createHash} from 'node:crypto';
 const fail=()=>{throw Error('CORE_FIXTURE_READER_REFUSED');};
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
@@ -15,14 +17,25 @@ function seq(a,max){
  if(!Array.isArray(a)||a.length>max||Reflect.ownKeys(a).length!==a.length+1)fail();
  return Array.from({length:a.length},(_,i)=>{const d=Object.getOwnPropertyDescriptor(a,String(i));if(!d||!Object.hasOwn(d,'value'))fail();return d.value;});
 }
-export function createFixtureReaderBridge(options){
+export function createFixtureReaderBridge(options){return createBridge(options,null);}
+// Separate opt-in fixture composition; original bridge contract is unchanged.
+export function createIntegratedIncrementalReaderLab(options,probe=sampleFixtureHost){
+ if(typeof probe!=='function')fail();return createBridge(options,probe);
+}
+function createBridge(options,probe){
  const o=record(options,['scope','maxJobs']);
  if(o.scope!=='synthetic-fixture'||!int(o.maxJobs,1,128))fail();
  let active=null,closed=false,count=0;
- const issued=new WeakSet(),graphEvidence=new WeakMap();
- function status(){return Object.freeze({scope:o.scope,active:active!==null,closed,acceptedJobs:count,operationsEnabled:false,productionIntegrated:false});}
+ let issued=new WeakSet(),graphEvidence=new WeakMap();
+ const incremental=probe!==null;
+ const session=incremental?createFixtureIncrementalFusionSession():null;
+ const history=incremental?createFixtureDatabaseLab():null;
+ if(history){try{history.open(3);}catch{history.dispose();session.dispose();fail();}}
+ function status(){return Object.freeze({scope:o.scope,active:active!==null,closed,acceptedJobs:count,operationsEnabled:false,productionIntegrated:false,
+  ...(incremental?{history:closed?null:history.status(),adaptive:active?.queue?.snapshot()??null,
+   publicationV4Connected:false,conclusiveCacheConnected:false}: {})});}
  function cancel(){
-  if(!active||active.cancelled)return false;
+  if(!active||active.cancelled||active.deadline)return false;
   active.cancelled=true;active.budget.cancel();active.queue.close();return true;
  }
  async function analyze(request){
@@ -45,20 +58,24 @@ export function createFixtureReaderBridge(options){
    return f;
   });
   const budget=createFixtureBudget({scope:o.scope,...b});
-  const queue=createFixtureQueue({scope:o.scope,parallelism:1,memoryUnits:1,workUnits:1,maxJobs:1});
-  const job={budget,queue,cancelled:false};active=job;count++;
+  const queue=incremental?createAdaptiveFixtureQueue({scope:o.scope,maxParallelism:1,maxMemoryMiB:64,reserveCpuSlots:1,reserveMemoryMiB:128,workUnits:1,maxJobs:1},probe):
+   createFixtureQueue({scope:o.scope,parallelism:1,memoryUnits:1,workUnits:1,maxJobs:1});
+  const job={budget,queue,cancelled:false,deadline:false};active=job;count++;
   const deny=state=>Object.freeze({scope:o.scope,state,report:null,operationsEnabled:false,productionIntegrated:false});
-  let result=null,retained=null;
+  let result=null,retained=null,metrics=null,persistInput=null,timer=null,accepted=false;
   try{
    const handle=budget.openModule('structure');
    // Reserve conservative logical graph/finding work units, not CPU instructions.
    handle.consume({bytes,entries:files.length,steps:1+files.length+l.maxReferences+l.maxFindings,depth});
    handle.checkpoint();
    const owned=files.map(f=>({...f,bytes:Buffer.from(f.bytes)}));
-   const outcome=await queue.enqueue({id:'reader-fusion',priority:'high',memoryUnits:1,workUnits:1},({signal})=>{
+   if(incremental)timer=setTimeout(()=>{if(!job.cancelled){job.deadline=true;queue.close();}},b.durationMs);
+   const outcome=await queue.enqueue({id:'reader-fusion',priority:'high',memoryUnits:incremental?64:1,workUnits:1},({signal})=>{
     if(signal.aborted||job.cancelled)fail();
     handle.checkpoint();
-    const {report:fusion,graph}=inspectFixtureEvidenceFusionWithGraph({scope:o.scope,roots,files:owned,encoding:x.encoding,textureRoots,limits:l});
+    const input={scope:o.scope,roots,files:owned,encoding:x.encoding,textureRoots,limits:l};
+    const run=incremental?session.analyze(input):inspectFixtureEvidenceFusionWithGraph(input);
+    const {report:fusion,graph}=run;metrics=run.metrics??null;
     if(hash(graph)!==fusion.graphEvidenceDigest)fail();
     // Keep only a privately owned graph copy, bounded by the original graph cap.
     retained={graph:JSON.parse(JSON.stringify(graph)),encoding:x.encoding};
@@ -66,21 +83,29 @@ export function createFixtureReaderBridge(options){
     // Never manufacture game identity or module completion from partial reader evidence.
     const coreInput={scope:o.scope,sourceDigest:fusion.graphDigest,gate:'fixture-incomplete',
      observations:MODULES.map(moduleId=>({moduleId,ruleVersion:'3.11.1',sourceDigest:fusion.graphDigest,state:'incomplete',evidence:[]}))};
-    const snapshot=createFixtureSnapshot(coreInput);
+    const snapshot=createFixtureSnapshot(coreInput);persistInput=coreInput;
     const projections=Object.freeze(Object.fromEntries(['library','diagnostics','planner','studio'].map(sector=>[sector,projectFixtureSnapshot(coreInput,sector)])));
     const body={schemaVersion:1,scope:o.scope,readerRuleVersion:'3.11.1',fusion,snapshot,projections,
-     cacheEligible:false,persistencePerformed:false,realSecurityGateVerified:false,realReadsPerformed:false,operationsEnabled:false,productionIntegrated:false};
+     cacheEligible:false,persistencePerformed:incremental,realSecurityGateVerified:false,realReadsPerformed:false,operationsEnabled:false,productionIntegrated:false};
     const candidate=Object.freeze({...body,bridgeDigest:hash(body)});
     if(Buffer.byteLength(JSON.stringify(candidate),'utf8')>l.maxReportBytes)fail();
     handle.checkpoint();result=candidate;
    });
+   if(job.deadline)return deny('budget-refused');
    if(job.cancelled||outcome.state==='cancelled')return deny('cancelled');
    if(outcome.state!=='completed'||!result||budget.snapshot().state!=='active')return deny(budget.snapshot().state==='expired'?'budget-refused':'failed');
    if(!retained)fail();
-   issued.add(result);graphEvidence.set(result,retained);
-   return Object.freeze({scope:o.scope,state:'fixture-report-ready',report:result,operationsEnabled:false,productionIntegrated:false});
+   // This historical store permits incomplete snapshots. The V4 conclusive
+   // publication store deliberately does NOT, and is never called here.
+   if(incremental){
+    if(result.snapshot.status!=='incomplete'||result.cacheEligible!==false||!metrics)fail();
+    history.putBatch([persistInput]);
+   }
+   issued.add(result);graphEvidence.set(result,retained);accepted=true;
+   return Object.freeze({scope:o.scope,state:'fixture-report-ready',report:result,operationsEnabled:false,productionIntegrated:false,
+    ...(incremental?{metrics,historySnapshotPersisted:true,fullReportPersisted:false}: {})});
   }catch{return deny(job.cancelled?'cancelled':['exhausted','expired'].includes(budget.snapshot().state)?'budget-refused':'failed');}
-  finally{budget.close();queue.close();active=null;}
+  finally{clearTimeout(timer);budget.close();queue.close();if(session&&!accepted)session.clear();active=null;}
  }
  // Only reports issued by this live bridge are accepted; a matching public hash
  // alone is not an authentication token. No untrusted getters or serialized reports.
@@ -136,7 +161,7 @@ export function createFixtureReaderBridge(options){
    graphChanged,evidenceChanged,rootsChanged:hash(a.roots)!==hash(b.roots),
    sources:Object.freeze(sources),findings:Object.freeze(findings),
    previousEvidenceCurrent:!graphChanged&&!evidenceChanged&&previous.bridgeDigest===current.bridgeDigest,
-   comparisonOfReparsedFixtureBytes:true,incrementalAnalysisPerformed:false,
+   comparisonOfReparsedFixtureBytes:!incremental,incrementalAnalysisPerformed:false,
    fullAnalysisComplete:false,gameCompatibilityVerified:false,sourceAuthenticityVerified:false,
    operationsEnabled:false,productionIntegrated:false};
   const result=Object.freeze({...body,comparisonDigest:hash(body)});
@@ -208,6 +233,19 @@ export function createFixtureReaderBridge(options){
   if(Buffer.byteLength(JSON.stringify(result),'utf8')>4*1024*1024)fail();
   return result;
  }
- function dispose(){if(active)fail();if(closed)return false;closed=true;return true;}
- return Object.freeze({analyze,cancel,status,verify,project,compare,planImpact,dispose});
+ function refresh(){if(!incremental||!active||active.cancelled||active.deadline)fail();return active.queue.refresh();}
+ function reopen(){
+  if(!incremental||closed||active)fail();
+  // In-memory memo and live report custody are never restored from disk.
+  session.clear();issued=new WeakSet();graphEvidence=new WeakMap();
+  history.close();return history.open(3);
+ }
+ function historicalSnapshot(id){if(!incremental||closed||active)fail();return history.select(id);}
+ function historicalSource(digest){if(!incremental||closed||active)fail();return history.historyBySource(digest);}
+ function dispose(){
+  if(active)fail();if(closed)return false;
+  session?.dispose();history?.dispose();closed=true;return true;
+ }
+ return Object.freeze({analyze,cancel,status,verify,project,compare,planImpact,dispose,
+  ...(incremental?{refresh,reopen,historicalSnapshot,historicalSource}:{})});
 }

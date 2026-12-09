@@ -31,3 +31,5 @@ jobs:
         run: node --test react-prototype/scripts/negresco-reader/incremental-fusion.test.mjs
       - name: Cross-format parser regression
         run: node --test react-prototype/scripts/negresco-reader/omsi.test.mjs react-prototype/scripts/negresco-reader/o3d.test.mjs react-prototype/scripts/negresco-reader/audio.test.mjs react-prototype/scripts/negresco-reader/texture.test.mjs react-prototype/scripts/negresco-reader/pmx-payload.test.mjs react-prototype/scripts/negresco-reader/visual-formats.test.mjs
+      - name: Integrated incremental Reader and Core history
+        run: node --test react-prototype/scripts/negresco-core/reader-bridge-incremental.test.mjs
