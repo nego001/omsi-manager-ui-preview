@@ -40,3 +40,5 @@ jobs:
         run: node --test react-prototype/scripts/negresco-core/adaptive-benchmark.test.mjs
       - name: Integrated V4 fixture lifecycle
         run: node --test react-prototype/scripts/negresco-core/integrated-v4-core.test.mjs
+      - name: V4 publication and cache abrupt process death
+        run: node --test react-prototype/scripts/negresco-core/publication-cache-crash.test.mjs

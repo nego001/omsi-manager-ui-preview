@@ -196,7 +196,7 @@ function createPublication(dir,crashPoint=null,clock=Date.now){
    if(fault==='after-completion-event')fail();
    return s;
   });
-  if(id==='target')checkpoint('after-commit');
+  if(id==='target'){checkpoint('after-commit');if(version()===4)checkpoint('cache-after-publication');}
   return result;
  }
  function select(id){if(typeof id!=='string'||!DIGEST.test(id))fail();return read().snapshots.get(id)??null;}
@@ -317,7 +317,7 @@ function createPublication(dir,crashPoint=null,clock=Date.now){
  }
  function cachePublish(taskId){
   if(typeof taskId!=='string'||!ID.test(taskId)||version()!==4)fail();
-  return atomic(()=>{
+  const result=atomic(()=>{
    const initial=cacheState();
    const p=initial.policies.get(taskId);
    const e=initial.h.events.find(x=>x.task_id===taskId&&x.state==='completed');
@@ -326,15 +326,19 @@ function createPublication(dir,crashPoint=null,clock=Date.now){
    const snapshot=state.h.snapshots.get(e.snapshot_id),key=cacheKey(snapshot,p);
    const existing=state.entries.find(x=>x.key===key);
    if(existing){
-    if(existing.snapshot_id!==snapshot.snapshotId){disableCache('conflict');return 'conflict';}
+    if(existing.snapshot_id!==snapshot.snapshotId){disableCache('conflict');if(taskId==='target')checkpoint('cache-conflict-before-commit');return 'conflict';}
     touchCache(key);return 'unchanged';
    }
    if(state.entries.length>=CACHE_MAX)need().prepare('DELETE FROM cache_entries WHERE key=?').run(state.entries[0].key);
    const serial=touchCache(null);
    need().prepare('INSERT INTO cache_entries(key,task_id,snapshot_id,source_digest,created,last_use) VALUES(?,?,?,?,?,?)')
     .run(key,taskId,snapshot.snapshotId,snapshot.sourceDigest,state.now,serial);
+   if(taskId==='target')checkpoint('cache-insert-before-commit');
    return 'stored';
   });
+  if(taskId==='target'&&result==='stored')checkpoint('cache-insert-after-commit');
+  if(taskId==='target'&&result==='conflict')checkpoint('cache-conflict-after-commit');
+  return result;
  }
  function cacheLookup(policyVersion,input){
   policy(policyVersion);if(version()!==4)fail();
@@ -383,6 +387,7 @@ function createPublication(dir,crashPoint=null,clock=Date.now){
  return Object.freeze({open,close,transition,complete,select,findBySource,enqueue,claimNext,requestCancel,confirmCancellation,cachePublish,cacheLookup,cacheInvalidateSource,cacheStatus,queueStatus,status,dispose});
 }
 
+const cacheCrashPoints=Object.freeze(['cache-insert-before-commit','cache-insert-after-commit','cache-conflict-before-commit','cache-conflict-after-commit','cache-after-publication']);
 const cancelCrashPoints=Object.freeze(['cancel-request-before-commit','cancel-request-after-commit','cancel-confirm-before-commit','cancel-confirm-after-commit']);
 const queueCrashPoints=Object.freeze(['queue-after-event','queue-after-spec','queue-after-commit','claim-before-commit','claim-after-commit']);
 const migrationPoints=Object.freeze(['migration-after-column','migration-before-commit','migration-after-commit']);
@@ -395,13 +400,22 @@ function crashFixture(letter){
 }
 const self=fileURLToPath(import.meta.url);
 function crashWorker(point){
- if(![...crashPoints,...migrationPoints,...queueCrashPoints,...cancelCrashPoints].includes(point)||process.env.NEGRESCO_PUBLICATION_CRASH_WORKER!=='1')fail();
+ if(![...crashPoints,...migrationPoints,...queueCrashPoints,...cancelCrashPoints,...cacheCrashPoints].includes(point)||process.env.NEGRESCO_PUBLICATION_CRASH_WORKER!=='1')fail();
  const dir=process.cwd(),root=realpathSync(tmpdir());
  if(dirname(realpathSync(dir))!==root||!/^negresco-publication-crash-[A-Za-z0-9]+$/.test(basename(dir))||
   !lstatSync(dir).isDirectory()||readdirSync(dir).length!==0)fail();
- const p=createPublication(dir,point);
+ const p=createPublication(dir,point,cacheCrashPoints.includes(point)?()=>100:Date.now);
  p.open();p.transition('seed','queued');p.transition('seed','running');p.complete('seed',crashFixture('a'));
- if(cancelCrashPoints.includes(point)){
+ if(cacheCrashPoints.includes(point)){
+  p.close();p.open(4);
+  const publish=(taskId,input)=>{
+   p.enqueue({taskId,priority:'normal',expectedSnapshotId:createFixtureSnapshot(input).snapshotId},'1.0.0');
+   if(p.claimNext()?.taskId!==taskId)fail();p.complete(taskId,input);
+  };
+  publish('cached-seed',crashFixture('a'));p.cachePublish('cached-seed');
+  publish('target',cacheCrashInput(point));
+  p.cachePublish('target');
+ }else if(cancelCrashPoints.includes(point)){
   p.close();p.open(3);
   p.enqueue({taskId:'target',priority:'high',expectedSnapshotId:createFixtureSnapshot(crashFixture('b')).snapshotId});
   const claim=p.claimNext();p.requestCancel('target');p.confirmCancellation(claim);
@@ -572,5 +586,51 @@ export async function runFixtureCancellationCrashTrial(point){
   return Object.freeze({point,abruptChildDeathObserved:true,beforeRecovery,afterRecovery:terminal,
    seedPreserved:true,latePublicationAbsent:true,recoveryIdempotent:true,automaticReplay:false,
    productionIntegrated:false,operationsEnabled:false});
+ }finally{inspect?.close();if(p)p.dispose();else rmSync(dir,{recursive:true,force:true});}
+}
+
+function cacheCrashInput(point){
+ const conflict=point.startsWith('cache-conflict-'),input=crashFixture(conflict?'a':'b');
+ if(conflict)input.observations.find(x=>x.moduleId==='definitions').evidence[0].game='ats';
+ return input;
+}
+export async function runFixtureCacheCrashTrial(point){
+ if(!cacheCrashPoints.includes(point))fail();
+ const dir=mkdtempSync(join(realpathSync(tmpdir()),'negresco-publication-crash-'));
+ let p,inspect;
+ try{
+  await killAtCheckpoint(dir,point);
+  const seed=createFixtureSnapshot(crashFixture('a')),input=cacheCrashInput(point),target=createFixtureSnapshot(input);
+  const inserted=point==='cache-insert-after-commit',disabled=point==='cache-conflict-after-commit';
+  const expectedIds=disabled?[]:inserted?[seed.snapshotId,target.snapshotId].sort():[seed.snapshotId];
+  // Inspect committed rows before any application recovery or cache lookup.
+  inspect=new DatabaseSync(join(dir,'publication.sqlite'));
+  const ids=inspect.prepare('SELECT snapshot_id FROM cache_entries ORDER BY snapshot_id').all().map(r=>r.snapshot_id);
+  const control=inspect.prepare('SELECT disabled,serial,last_clock FROM cache_control WHERE id=1').get();
+  const binding=inspect.prepare("SELECT snapshot_id FROM events WHERE task_id='target' AND state='completed'").get();
+  if(inspect.prepare('PRAGMA user_version').get().user_version!==4||
+   JSON.stringify(ids)!==JSON.stringify(expectedIds)||control.disabled!==(disabled?'conflict':'')||
+   control.serial!==(inserted?2:1)||control.last_clock!==100||binding?.snapshot_id!==target.snapshotId)fail();
+  inspect.close();inspect=null;
+  p=createPublication(dir,null,()=>100);
+  if(p.open(4).recovered.length)fail();
+  const status=p.status(),cache=p.cacheStatus();
+  if(status.database.snapshotCount!==2||status.journal.publications.length!==3||
+   JSON.stringify(p.select(seed.snapshotId))!==JSON.stringify(seed)||
+   JSON.stringify(p.select(target.snapshotId))!==JSON.stringify(target)||
+   cache.entries!==expectedIds.length||cache.reason!==(disabled?'conflict':null))fail();
+  const seedHit=p.cacheLookup('1.0.0',crashFixture('a'));
+  if(disabled?seedHit!==null:seedHit?.snapshotId!==seed.snapshotId)fail();
+  // Do not look up contradictory input on the rollback case: that would
+  // intentionally initiate a NEW conflict transaction, changing the evidence.
+  if(!point.startsWith('cache-conflict-')){
+   const hit=p.cacheLookup('1.0.0',input);
+   if(inserted?hit?.snapshotId!==target.snapshotId:hit!==null)fail();
+  }
+  p.close();if(p.open(4).recovered.length||JSON.stringify(p.status())!==JSON.stringify(status)||
+   JSON.stringify(p.cacheStatus())!==JSON.stringify(cache))fail();
+  return Object.freeze({point,abruptChildDeathObserved:true,publicationPreserved:true,
+   cacheEntries:expectedIds.length,cacheDisabled:disabled,cacheInsertionCommitted:inserted,
+   noAutomaticReplay:true,recoveryIdempotent:true,powerLossCertified:false,productionIntegrated:false,operationsEnabled:false});
  }finally{inspect?.close();if(p)p.dispose();else rmSync(dir,{recursive:true,force:true});}
 }
