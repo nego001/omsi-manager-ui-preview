@@ -154,3 +154,69 @@ test('comparison refuses forged, serialized, foreign and disposed report handles
  }
  a.dispose();assert.throws(()=>a.compare(x,x),refuse);b.dispose();
 });
+
+function chainRequest(){
+ const x=request();x.roots=['root.sui','other.sui'];
+ x.files=[
+  {path:'root.sui',bytes:Buffer.from('@include "middle.sui"'),cfgKind:null},
+  {path:'middle.sui',bytes:Buffer.from('@include "leaf.sui"'),cfgKind:null},
+  {path:'leaf.sui',bytes:Buffer.from('// leaf'),cfgKind:null},
+  {path:'other.sui',bytes:Buffer.from('// separate'),cfgKind:null}
+ ];return x;
+}
+test('impact traverses direct and transitive references without claiming unrelated root safe',async()=>{
+ const b=create(),x=chainRequest(),a=(await b.analyze(x)).report;
+ x.files[2].bytes=Buffer.from('// changed leaf');
+ const z=(await b.analyze(x)).report,d=b.planImpact(a,z);
+ assert.equal(d.review,'targeted-candidate-review');assert.deepEqual(d.changedSources,['leaf.sui']);
+ assert.deepEqual(d.impactedPaths,['leaf.sui','middle.sui','root.sui']);
+ assert.deepEqual(d.affectedRoots,['root.sui']);assert.equal(d.unaffectedRootsNotCertified,true);
+ assert.equal(d.reuseAuthorized,false);assert.equal(d.incrementalAnalysisPerformed,false);
+ assert.ok(Object.isFrozen(d)&&Object.isFrozen(d.impactedPaths));b.dispose();
+});
+test('impact uses previous and new graphs for removed and restored dependency',async()=>{
+ const b=create(),x=chainRequest(),a=(await b.analyze(x)).report;
+ x.files.splice(2,1);const z=(await b.analyze(x)).report;
+ for(const d of [b.planImpact(a,z),b.planImpact(z,a)]){
+  assert.equal(d.review,'targeted-candidate-review');
+  assert.deepEqual(d.changedSources,['leaf.sui']);
+  assert.deepEqual(d.affectedRoots,['root.sui']);assert.deepEqual(d.impactedPaths,['leaf.sui','middle.sui','root.sui']);
+ }
+ b.dispose();
+});
+test('cycles terminate with unique impacted paths and deterministic digest',async()=>{
+ const b=create(),x=chainRequest();x.files[2].bytes=Buffer.from('@include "middle.sui"');
+ const a=(await b.analyze(x)).report;
+ x.files[2].bytes=Buffer.from('@include "middle.sui"\n// changed');
+ const z=(await b.analyze(x)).report,d=b.planImpact(a,z);
+ assert.deepEqual(d.impactedPaths,['leaf.sui','middle.sui','root.sui']);
+ assert.deepEqual(d.affectedRoots,['root.sui']);assert.deepEqual(d,b.planImpact(a,z));b.dispose();
+});
+test('context change expands review even when source bytes are identical',async()=>{
+ const b=create(),x=chainRequest(),a=(await b.analyze(x)).report;
+ x.encoding='windows-1252';const z=(await b.analyze(x)).report,d=b.planImpact(a,z);
+ assert.equal(d.review,'full-review');assert.ok(d.reasons.includes('analysis-context-changed'));
+ assert.deepEqual(d.changedSources,[]);assert.deepEqual(d.affectedRoots,['other.sui','root.sui']);
+ assert.deepEqual(d.impactedPaths,['leaf.sui','middle.sui','other.sui','root.sui']);b.dispose();
+});
+test('opaque reached leaf conservatively expands review on change',async()=>{
+ const b=create(),x=chainRequest();x.files.push({path:'opaque.bin',bytes:Buffer.from([0]),cfgKind:null});
+ x.roots.push('opaque.bin');const a=(await b.analyze(x)).report;
+ x.files[2].bytes=Buffer.from('// modified');const z=(await b.analyze(x)).report,d=b.planImpact(a,z);
+ assert.equal(d.review,'full-review');assert.ok(d.reasons.includes('opaque-or-unresolved-evidence'));
+ assert.deepEqual(d.affectedRoots,['opaque.bin','other.sui','root.sui']);b.dispose();
+});
+test('unreferenced changes affect identity but no discovered root; exact repeats equivalent only',async()=>{
+ const b=create(),x=chainRequest();x.files.push({path:'unused.txt',bytes:Buffer.from('a'),cfgKind:null});
+ const a=(await b.analyze(x)).report;x.files.at(-1).bytes=Buffer.from('b');
+ const z=(await b.analyze(x)).report,d=b.planImpact(a,z);
+ assert.equal(d.review,'targeted-candidate-review');assert.deepEqual(d.changedSources,['unused.txt']);
+ assert.deepEqual(d.affectedRoots,[]);assert.deepEqual(d.impactedPaths,[]);
+ const same=b.planImpact(z,z);assert.equal(same.review,'equivalent-fixture');assert.deepEqual(same.impactedPaths,[]);
+ assert.equal(same.reuseAuthorized,false);b.dispose();
+});
+test('impact refuses copies and reports from other bridge or after disposal',async()=>{
+ const b=create(),other=create(),a=(await b.analyze(request())).report,z=(await other.analyze(request())).report;
+ for(const bad of [null,{...a},z])assert.throws(()=>b.planImpact(a,bad),refuse);
+ b.dispose();assert.throws(()=>b.planImpact(a,a),refuse);other.dispose();
+});

@@ -2,7 +2,7 @@
 import {createFixtureBudget} from './budget.mjs';
 import {createFixtureQueue} from './queue.mjs';
 import {createFixtureSnapshot,projectFixtureSnapshot,MODULES} from './snapshot.mjs';
-import {inspectFixtureEvidenceFusion} from '../negresco-reader/evidence-fusion.mjs';
+import {inspectFixtureEvidenceFusionWithGraph} from '../negresco-reader/evidence-fusion.mjs';
 import {createHash} from 'node:crypto';
 const fail=()=>{throw Error('CORE_FIXTURE_READER_REFUSED');};
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
@@ -19,7 +19,7 @@ export function createFixtureReaderBridge(options){
  const o=record(options,['scope','maxJobs']);
  if(o.scope!=='synthetic-fixture'||!int(o.maxJobs,1,128))fail();
  let active=null,closed=false,count=0;
- const issued=new WeakSet();
+ const issued=new WeakSet(),graphEvidence=new WeakMap();
  function status(){return Object.freeze({scope:o.scope,active:active!==null,closed,acceptedJobs:count,operationsEnabled:false,productionIntegrated:false});}
  function cancel(){
   if(!active||active.cancelled)return false;
@@ -48,7 +48,7 @@ export function createFixtureReaderBridge(options){
   const queue=createFixtureQueue({scope:o.scope,parallelism:1,memoryUnits:1,workUnits:1,maxJobs:1});
   const job={budget,queue,cancelled:false};active=job;count++;
   const deny=state=>Object.freeze({scope:o.scope,state,report:null,operationsEnabled:false,productionIntegrated:false});
-  let result=null;
+  let result=null,retained=null;
   try{
    const handle=budget.openModule('structure');
    // Reserve conservative logical graph/finding work units, not CPU instructions.
@@ -58,7 +58,10 @@ export function createFixtureReaderBridge(options){
    const outcome=await queue.enqueue({id:'reader-fusion',priority:'high',memoryUnits:1,workUnits:1},({signal})=>{
     if(signal.aborted||job.cancelled)fail();
     handle.checkpoint();
-    const fusion=inspectFixtureEvidenceFusion({scope:o.scope,roots,files:owned,encoding:x.encoding,textureRoots,limits:l});
+    const {report:fusion,graph}=inspectFixtureEvidenceFusionWithGraph({scope:o.scope,roots,files:owned,encoding:x.encoding,textureRoots,limits:l});
+    if(hash(graph)!==fusion.graphEvidenceDigest)fail();
+    // Keep only a privately owned graph copy, bounded by the original graph cap.
+    retained={graph:JSON.parse(JSON.stringify(graph)),encoding:x.encoding};
     handle.checkpoint();
     // Never manufacture game identity or module completion from partial reader evidence.
     const coreInput={scope:o.scope,sourceDigest:fusion.graphDigest,gate:'fixture-incomplete',
@@ -73,7 +76,8 @@ export function createFixtureReaderBridge(options){
    });
    if(job.cancelled||outcome.state==='cancelled')return deny('cancelled');
    if(outcome.state!=='completed'||!result||budget.snapshot().state!=='active')return deny(budget.snapshot().state==='expired'?'budget-refused':'failed');
-   issued.add(result);
+   if(!retained)fail();
+   issued.add(result);graphEvidence.set(result,retained);
    return Object.freeze({scope:o.scope,state:'fixture-report-ready',report:result,operationsEnabled:false,productionIntegrated:false});
   }catch{return deny(job.cancelled?'cancelled':['exhausted','expired'].includes(budget.snapshot().state)?'budget-refused':'failed');}
   finally{budget.close();queue.close();active=null;}
@@ -139,6 +143,71 @@ export function createFixtureReaderBridge(options){
   if(Buffer.byteLength(JSON.stringify(result),'utf8')>4*1024*1024)fail();
   return result;
  }
+ // Conservative impact plan over two FULL independently parsed fixture graphs.
+ // Not a partial parser, runtime dependency proof, or authorization to reuse.
+ function planImpact(previous,current){
+  const delta=compare(previous,current),a=graphEvidence.get(previous),b=graphEvidence.get(current);
+  if(!a||!b||hash(a.graph)!==previous.fusion.graphEvidenceDigest||
+   hash(b.graph)!==current.fusion.graphEvidenceDigest)fail();
+  const graphs=[a.graph,b.graph],roots=[...new Set(graphs.flatMap(g=>g.roots))].sort();
+  const nodes=[...new Set(graphs.flatMap(g=>g.nodes.map(n=>n.path)))].sort();
+  const reverse=new Map(),seeds=new Set(delta.sources.map(x=>x.path));
+  function link(target,dependent){
+   if(typeof target!=='string')return;
+   const key=target.toLowerCase(),list=reverse.get(key)??new Set();
+   list.add(dependent);reverse.set(key,list);
+  }
+  function outgoing(g){
+   const result=new Map(g.nodes.map(n=>[n.path,[]]));
+   for(const e of g.edges){
+    result.get(e.from).push(e);
+    link(e.target,e.from);for(const c of e.candidates??[])link(c,e.from);
+   }
+   return new Map(g.nodes.map(n=>[n.path,hash({node:n,edges:result.get(n.path)})]));
+  }
+  const left=outgoing(a.graph),right=outgoing(b.graph);
+  for(const path of nodes)if(left.get(path)!==right.get(path))seeds.add(path);
+  // Same-stem PMD/PMG checks in fusion are associations rather than graph edges.
+  for(const g of graphs){
+   const paths=new Set(g.nodes.map(n=>n.path));
+   for(const n of g.nodes)if(n.format==='pmd'){
+    const companion=n.path.slice(0,-4)+'.pmg';
+    if(paths.has(companion)){link(companion,n.path);link(n.path,companion);}
+   }
+  }
+  const changedFindings=new Set(delta.findings.map(f=>f.id));
+  for(const r of [previous,current])for(const f of r.fusion.findings)if(changedFindings.has(f.id)){
+   for(const origin of f.origins)seeds.add(origin.path);
+   for(const root of f.affectedFixtureRoots)seeds.add(root);
+  }
+  const contextChanged=a.encoding!==b.encoding||delta.rootsChanged||
+   hash(a.graph.textureRoots)!==hash(b.graph.textureRoots);
+  const opaque=graphs.some(g=>g.nodes.some(n=>n.status!=='parsed-subset')||
+   g.edges.some(e=>e.status==='search-policy-unresolved'||(e.status==='missing'&&e.target===null)));
+  const reasons=[];
+  if(contextChanged)reasons.push('analysis-context-changed');
+  if(opaque&&!delta.previousEvidenceCurrent)reasons.push('opaque-or-unresolved-evidence');
+  if(!delta.previousEvidenceCurrent&&!seeds.size&&!contextChanged)reasons.push('unexplained-evidence-change');
+  const fullReview=reasons.length>0;
+  const visited=new Set(seeds),pending=[...seeds];
+  for(let i=0;i<pending.length;i++){
+   for(const dependent of reverse.get(pending[i].toLowerCase())??[]){
+    if(!visited.has(dependent)){visited.add(dependent);pending.push(dependent);}
+   }
+  }
+  const impactedPaths=Object.freeze(nodes.filter(n=>fullReview||visited.has(n)));
+  const affectedRoots=Object.freeze(roots.filter(n=>fullReview||visited.has(n)));
+  const body={schemaVersion:1,scope:o.scope,comparisonDigest:delta.comparisonDigest,
+   previousSnapshotId:previous.snapshot.snapshotId,currentSnapshotId:current.snapshot.snapshotId,
+   review:delta.previousEvidenceCurrent?'equivalent-fixture':fullReview?'full-review':'targeted-candidate-review',
+   reasons:Object.freeze(reasons),changedSources:Object.freeze(delta.sources.map(x=>x.path)),
+   impactedPaths,affectedRoots,unaffectedRootsNotCertified:true,
+   incrementalAnalysisPerformed:false,reuseAuthorized:false,allDependenciesKnown:false,
+   realReadsPerformed:false,operationsEnabled:false,productionIntegrated:false};
+  const result=Object.freeze({...body,impactDigest:hash(body)});
+  if(Buffer.byteLength(JSON.stringify(result),'utf8')>4*1024*1024)fail();
+  return result;
+ }
  function dispose(){if(active)fail();if(closed)return false;closed=true;return true;}
- return Object.freeze({analyze,cancel,status,verify,project,compare,dispose});
+ return Object.freeze({analyze,cancel,status,verify,project,compare,planImpact,dispose});
 }

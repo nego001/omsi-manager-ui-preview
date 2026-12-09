@@ -17,7 +17,9 @@ const severity=Object.freeze({
  PMX_NO_MATERIAL_LOOK:'warning',MIP_FILTER_WITH_SINGLE_LEVEL:'warning',FMOD_EVENT_UNVERIFIED:'unknown'
 });
 const rank={error:0,warning:1,unknown:2};
-export function inspectFixtureEvidenceFusion(input){try{return inspect(input);}catch{fail();}}
+export function inspectFixtureEvidenceFusion(input){try{return inspect(input).report;}catch{fail();}}
+// Same parse and bounds; internal bridge retains graph evidence separately.
+export function inspectFixtureEvidenceFusionWithGraph(input){try{return inspect(input);}catch{fail();}}
 function inspect(input){
  const x=record(input,['scope','roots','files','encoding','textureRoots','limits']);
  const l=record(x.limits,['maxBytes','maxEntries','maxReferences','maxGraphBytes','maxFindings','maxReportBytes']);
@@ -107,5 +109,5 @@ function inspect(input){
  runtimeImpactVerified:false,realSecurityGateVerified:false,realReadsPerformed:false,operationsEnabled:false};
  const report=Object.freeze({...body,evidenceDigest:hash(body)});
  if(Buffer.byteLength(JSON.stringify(report),'utf8')>l.maxReportBytes)fail();
- return report;
+ return Object.freeze({report,graph:g});
 }
