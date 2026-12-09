@@ -38,3 +38,5 @@ jobs:
         run: node --test react-prototype/scripts/negresco-core/adaptive-resource.test.mjs react-prototype/scripts/negresco-core/queue.test.mjs react-prototype/scripts/negresco-core/budget.test.mjs
       - name: Paired fixed-workload resource benchmark
         run: node --test react-prototype/scripts/negresco-core/adaptive-benchmark.test.mjs
+      - name: Integrated V4 fixture lifecycle
+        run: node --test react-prototype/scripts/negresco-core/integrated-v4-core.test.mjs
