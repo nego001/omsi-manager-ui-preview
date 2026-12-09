@@ -45,7 +45,28 @@ function cycles(paths,edges){
 }
 export function inspectFixtureDependencyGraph(input){try{return inspect(input);}catch{fail();}}
 export function inspectFixtureDependencyGraphWithPolicy(input){try{return inspect(input,true);}catch{fail();}}
-function inspect(input,withPolicy=false){
+// Private per-session memoization. Only successful SII/SUI parser outputs
+// reduced to the source identity and local references; never cache graph edges.
+const MEMO_ENTRIES=64,MEMO_BYTES=2*1024*1024;
+export function createFixtureIncrementalGraphSession(){
+ let entries=new Map(),closed=false;
+ function analyze(input){
+  if(closed)fail();
+  const staged=new Map(entries);
+  const metrics={parserCalls:0,reusedParses:0,cacheableParses:0,evictions:0};
+  try{
+   const graph=inspect(input,true,{entries:staged,metrics});
+   entries=staged;
+   return Object.freeze({graph,metrics:Object.freeze({...metrics,retainedEntries:entries.size,
+    retainedSerializedBytes:[...entries.values()].reduce((n,v)=>n+v.bytes,0),
+    graphRebuilt:true,productionIntegrated:false,operationsEnabled:false})});
+  }catch{entries.clear();fail();}
+ }
+ function clear(){if(closed)fail();entries.clear();}
+ function dispose(){if(closed)return false;entries.clear();closed=true;return true;}
+ return Object.freeze({analyze,clear,dispose});
+}
+function inspect(input,withPolicy=false,memo=null){
  const x=record(input,withPolicy?['scope','roots','files','encoding','limits','textureRoots']:['scope','roots','files','encoding','limits']);
  const textureRoots=withPolicy?array(x.textureRoots,16):[];
  if(textureRoots.some(p=>typeof p!=='string'||p.length>220)||new Set(textureRoots.map(p=>p.toLowerCase())).size!==textureRoots.length)fail();
@@ -90,7 +111,34 @@ function inspect(input,withPolicy=false){
   const path=queue[k],format=ext(path),cfgKind=files.get(path).cfgKind;
   if(!known.has(format)){nodes.set(path,Object.freeze({path,format,cfgKind,status:'indexed-only'}));continue;}
   let r;
-  try{r=parse(path);}catch(e){
+  try{
+   const eligible=memo&&['sii','sui'].includes(format);
+   // Key includes every input that can change local parsing and all graph
+   // limits conservatively. Current source index is rebuilt and checked.
+   const key=eligible?JSON.stringify(['scs-local-v1',path,sourceByPath.get(path).contentDigest,cfgKind,x.encoding,l]):null;
+   const hit=key?memo.entries.get(key):null;
+   if(hit){
+    memo.entries.delete(key);memo.entries.set(key,hit);
+    r=JSON.parse(hit.payload);memo.metrics.reusedParses++;
+   }else{
+    if(memo)memo.metrics.parserCalls++;
+    r=parse(path);
+    if(eligible){
+     if(r.source?.path!==path||r.source.contentDigest!==sourceByPath.get(path).contentDigest)fail();
+     memo.metrics.cacheableParses++;
+     const payload=JSON.stringify({source:{path:r.source.path,contentDigest:r.source.contentDigest},references:r.references});
+     const bytes=Buffer.byteLength(payload)+Buffer.byteLength(key);
+     if(bytes<=MEMO_BYTES){
+      let total=[...memo.entries.values()].reduce((n,v)=>n+v.bytes,0);
+      while(memo.entries.size>=MEMO_ENTRIES||total+bytes>MEMO_BYTES){
+       const oldest=memo.entries.keys().next().value;
+       total-=memo.entries.get(oldest).bytes;memo.entries.delete(oldest);memo.metrics.evictions++;
+      }
+      memo.entries.set(key,{payload,bytes});
+     }
+    }
+   }
+  }catch(e){
    if(!refused.has(e?.message))fail();
    nodes.set(path,Object.freeze({path,format,cfgKind,status:'invalid-or-unsupported'}));issue('UNREADABLE_SUBSET',{path});continue;
   }

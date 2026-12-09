@@ -1,5 +1,5 @@
 // F3.10b: reproducible bounded diagnostic fusion, only from re-parsed synthetic bytes.
-import {inspectFixtureDependencyGraphWithPolicy} from './dependency-graph.mjs';
+import {inspectFixtureDependencyGraphWithPolicy,createFixtureIncrementalGraphSession} from './dependency-graph.mjs';
 import {createHash} from 'node:crypto';
 const fail=()=>{throw Error('READER_FIXTURE_FUSION_REFUSED');};
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
@@ -20,12 +20,25 @@ const rank={error:0,warning:1,unknown:2};
 export function inspectFixtureEvidenceFusion(input){try{return inspect(input).report;}catch{fail();}}
 // Same parse and bounds; internal bridge retains graph evidence separately.
 export function inspectFixtureEvidenceFusionWithGraph(input){try{return inspect(input);}catch{fail();}}
-function inspect(input){
+// No caller-provided graph, cache contents or parser callback.
+export function createFixtureIncrementalFusionSession(){
+ const session=createFixtureIncrementalGraphSession();
+ let closed=false;
+ function analyze(input){
+  if(closed)fail();
+  try{return inspect(input,session);}
+  catch{session.clear();fail();}
+ }
+ return Object.freeze({analyze,dispose(){if(closed)return false;closed=true;return session.dispose();}});
+}
+function inspect(input,session=null){
  const x=record(input,['scope','roots','files','encoding','textureRoots','limits']);
  const l=record(x.limits,['maxBytes','maxEntries','maxReferences','maxGraphBytes','maxFindings','maxReportBytes']);
  if(x.scope!=='synthetic-fixture'||!int(l.maxFindings,0,8192)||!int(l.maxReportBytes,1,4*1024*1024))fail();
- const g=inspectFixtureDependencyGraphWithPolicy({scope:x.scope,roots:x.roots,files:x.files,encoding:x.encoding,textureRoots:x.textureRoots,
- limits:{maxBytes:l.maxBytes,maxEntries:l.maxEntries,maxReferences:l.maxReferences,maxReportBytes:l.maxGraphBytes}});
+ const graphInput={scope:x.scope,roots:x.roots,files:x.files,encoding:x.encoding,textureRoots:x.textureRoots,
+ limits:{maxBytes:l.maxBytes,maxEntries:l.maxEntries,maxReferences:l.maxReferences,maxReportBytes:l.maxGraphBytes}};
+ const run=session?session.analyze(graphInput):null;
+ const g=run?run.graph:inspectFixtureDependencyGraphWithPolicy(graphInput);
  const source=new Map(g.sources.map(s=>[s.path,s]));
  const foldedSources=new Map(g.sources.map(s=>[s.path.toLowerCase(),s.path]));
  const node=new Map(g.nodes.map(n=>[n.path,n]));
@@ -109,5 +122,5 @@ function inspect(input){
  runtimeImpactVerified:false,realSecurityGateVerified:false,realReadsPerformed:false,operationsEnabled:false};
  const report=Object.freeze({...body,evidenceDigest:hash(body)});
  if(Buffer.byteLength(JSON.stringify(report),'utf8')>l.maxReportBytes)fail();
- return Object.freeze({report,graph:g});
+ return Object.freeze({report,graph:g,...(run?{metrics:Object.freeze({...run.metrics,diagnosticsRebuilt:true,reportReusePerformed:false})}:{})});
 }
