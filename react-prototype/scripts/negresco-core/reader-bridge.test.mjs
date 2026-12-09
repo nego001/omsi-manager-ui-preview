@@ -160,13 +160,13 @@ function chainRequest(){
  x.files=[
   {path:'root.sui',bytes:Buffer.from('@include "middle.sui"'),cfgKind:null},
   {path:'middle.sui',bytes:Buffer.from('@include "leaf.sui"'),cfgKind:null},
-  {path:'leaf.sui',bytes:Buffer.from('// leaf'),cfgKind:null},
-  {path:'other.sui',bytes:Buffer.from('// separate'),cfgKind:null}
+  {path:'leaf.sui',bytes:Buffer.from('value: 1'),cfgKind:null},
+  {path:'other.sui',bytes:Buffer.from('value: 10'),cfgKind:null}
  ];return x;
 }
 test('impact traverses direct and transitive references without claiming unrelated root safe',async()=>{
  const b=create(),x=chainRequest(),a=(await b.analyze(x)).report;
- x.files[2].bytes=Buffer.from('// changed leaf');
+ x.files[2].bytes=Buffer.from('value: 2');
  const z=(await b.analyze(x)).report,d=b.planImpact(a,z);
  assert.equal(d.review,'targeted-candidate-review');assert.deepEqual(d.changedSources,['leaf.sui']);
  assert.deepEqual(d.impactedPaths,['leaf.sui','middle.sui','root.sui']);
@@ -202,7 +202,7 @@ test('context change expands review even when source bytes are identical',async(
 test('opaque reached leaf conservatively expands review on change',async()=>{
  const b=create(),x=chainRequest();x.files.push({path:'opaque.bin',bytes:Buffer.from([0]),cfgKind:null});
  x.roots.push('opaque.bin');const a=(await b.analyze(x)).report;
- x.files[2].bytes=Buffer.from('// modified');const z=(await b.analyze(x)).report,d=b.planImpact(a,z);
+ x.files[2].bytes=Buffer.from('value: 3');const z=(await b.analyze(x)).report,d=b.planImpact(a,z);
  assert.equal(d.review,'full-review');assert.ok(d.reasons.includes('opaque-or-unresolved-evidence'));
  assert.deepEqual(d.affectedRoots,['opaque.bin','other.sui','root.sui']);b.dispose();
 });
@@ -219,4 +219,31 @@ test('impact refuses copies and reports from other bridge or after disposal',asy
  const b=create(),other=create(),a=(await b.analyze(request())).report,z=(await other.analyze(request())).report;
  for(const bad of [null,{...a},z])assert.throws(()=>b.planImpact(a,bad),refuse);
  b.dispose();assert.throws(()=>b.planImpact(a,a),refuse);other.dispose();
+});
+
+test('comment-only SUI stays unreadable and requires full review even if only one branch changed',async()=>{
+ const b=create(),x=chainRequest(),a=(await b.analyze(x)).report;
+ assert.equal(a.fusion.summary.fixtureStatus,'no-discovered-findings');
+ x.files[2].bytes=Buffer.from('// intentionally empty fragment');
+ const z=(await b.analyze(x)).report;
+ assert.ok(z.fusion.findings.some(f=>f.code==='UNREADABLE_SUBSET'&&f.origins.some(o=>o.path==='leaf.sui')));
+ assert.ok(z.fusion.findings.some(f=>f.code==='MATCHED_UNREADABLE_TARGET'));
+ const d=b.planImpact(a,z);
+ assert.equal(d.review,'full-review');
+ assert.ok(d.reasons.includes('opaque-or-unresolved-evidence'));
+ assert.deepEqual(d.affectedRoots,['other.sui','root.sui']);
+ assert.equal(d.reuseAuthorized,false);b.dispose();
+});
+test('case-only target correction propagates through the old and new graph',async()=>{
+ const b=create(),x=chainRequest();
+ x.files[2].path='Leaf.sui';
+ const a=(await b.analyze(x)).report;
+ assert.ok(a.fusion.findings.some(f=>f.code==='CASE_MISMATCH'));
+ x.files[2].path='leaf.sui';
+ const z=(await b.analyze(x)).report,d=b.planImpact(a,z);
+ assert.equal(d.review,'targeted-candidate-review');
+ assert.deepEqual(d.changedSources,['Leaf.sui','leaf.sui']);
+ assert.deepEqual(d.affectedRoots,['root.sui']);
+ assert.deepEqual(d.impactedPaths,['leaf.sui','middle.sui','root.sui']);
+ assert.equal(d.reuseAuthorized,false);b.dispose();
 });

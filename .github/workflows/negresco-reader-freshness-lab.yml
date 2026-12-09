@@ -26,4 +26,4 @@ jobs:
       - name: Reader bridge and freshness contracts
         run: node --test react-prototype/scripts/negresco-core/reader-bridge.test.mjs
       - name: Underlying Reader regression
-        run: node --test react-prototype/scripts/negresco-reader/dependency-graph.test.mjs react-prototype/scripts/negresco-reader/evidence-fusion.test.mjs
+        run: node --test react-prototype/scripts/negresco-reader/dependency-graph.test.mjs react-prototype/scripts/negresco-reader/evidence-fusion.test.mjs react-prototype/scripts/negresco-reader/scs-definition.test.mjs
