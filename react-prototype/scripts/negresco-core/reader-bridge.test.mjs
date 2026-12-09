@@ -102,3 +102,55 @@ test('end-to-end malformed binary leaf cannot become a validated or actionable d
  const page=b.project(bad,{sector:'diagnostics',offset:0,limit:64});assert.equal(page.total,2);assert.equal(page.operationsEnabled,false);
  b.dispose();
 });
+
+test('freshness comparison detects content change and changed finding provenance even with same finding ID',async()=>{
+ const b=create(),x=request(),a=(await b.analyze(x)).report;
+ x.files[0].bytes=Buffer.from('@include "missing.sui"\n// changed comment');
+ const z=(await b.analyze(x)).report,d=b.compare(a,z);
+ assert.equal(d.graphChanged,true);assert.equal(d.evidenceChanged,true);assert.equal(d.previousEvidenceCurrent,false);
+ assert.deepEqual(d.sources.map(s=>[s.path,s.state]),[['a.sui','changed']]);
+ assert.equal(d.sources[0].before.sha256,a.fusion.sources[0].sha256);
+ assert.equal(d.sources[0].after.sha256,z.fusion.sources[0].sha256);
+ assert.equal(a.fusion.findings[0].id,z.fusion.findings[0].id);
+ assert.equal(d.findings[0].state,'changed');assert.notEqual(d.findings[0].beforeDigest,d.findings[0].afterDigest);
+ assert.ok(Object.isFrozen(d)&&Object.isFrozen(d.sources)&&Object.isFrozen(d.findings));
+ assert.equal(d.operationsEnabled,false);b.dispose();
+});
+test('added missing dependency and removed unrelated source do not imply compatibility',async()=>{
+ const b=create(),x=request();x.files.push({path:'unused.txt',bytes:Buffer.from('old'),cfgKind:null});
+ const a=(await b.analyze(x)).report;
+ x.files.pop();x.files.push({path:'missing.sui',bytes:Buffer.from('// fixture'),cfgKind:null});
+ const z=(await b.analyze(x)).report,d=b.compare(a,z);
+ assert.deepEqual(d.sources.map(s=>[s.path,s.state]),[['missing.sui','added'],['unused.txt','removed']]);
+ assert.ok(d.findings.some(f=>f.id===a.fusion.findings[0].id&&f.state==='no-longer-observed'));
+ assert.equal(d.fullAnalysisComplete,false);assert.equal(d.gameCompatibilityVerified,false);
+ assert.equal(z.snapshot.status,'incomplete');assert.equal(z.cacheEligible,false);b.dispose();
+});
+test('identical reparsed input yields deterministic empty delta, not authorization',async()=>{
+ const b=create(),a=(await b.analyze(request())).report,z=(await b.analyze(request())).report;
+ const d=b.compare(a,z);assert.deepEqual(d,b.compare(a,z));
+ assert.equal(d.previousEvidenceCurrent,true);assert.equal(d.graphChanged,false);
+ assert.deepEqual(d.sources,[]);assert.deepEqual(d.findings,[]);assert.equal(d.incrementalAnalysisPerformed,false);
+ assert.equal(d.sourceAuthenticityVerified,false);assert.equal(d.operationsEnabled,false);b.dispose();
+});
+test('changed analysis context invalidates old evidence even with identical file bytes',async()=>{
+ const b=create(),x=request(),a=(await b.analyze(x)).report;
+ x.encoding='windows-1252';const z=(await b.analyze(x)).report,d=b.compare(a,z);
+ assert.equal(d.graphChanged,true);assert.equal(d.previousEvidenceCurrent,false);assert.deepEqual(d.sources,[]);
+ assert.equal(d.rootsChanged,false);b.dispose();
+});
+test('new findings and root changes use independently reparsed evidence',async()=>{
+ const b=create(),x=request(),a=(await b.analyze(x)).report;
+ x.roots=['b.sui'];x.files.push({path:'b.sui',bytes:Buffer.from('@include "other.sui"'),cfgKind:null});
+ const z=(await b.analyze(x)).report,d=b.compare(a,z);
+ assert.equal(d.rootsChanged,true);assert.equal(d.previousEvidenceCurrent,false);
+ assert.ok(d.findings.some(f=>f.state==='added'));assert.ok(d.findings.some(f=>f.state==='no-longer-observed'));
+ assert.deepEqual(d.sources.map(s=>[s.path,s.state]),[['b.sui','added']]);b.dispose();
+});
+test('comparison refuses forged, serialized, foreign and disposed report handles',async()=>{
+ const a=create(),b=create(),x=(await a.analyze(request())).report,y=(await b.analyze(request())).report;
+ for(const bad of [null,{...x},JSON.parse(JSON.stringify(x)),y]){
+  assert.throws(()=>a.compare(x,bad),refuse);assert.throws(()=>a.compare(bad,x),refuse);
+ }
+ a.dispose();assert.throws(()=>a.compare(x,x),refuse);b.dispose();
+});

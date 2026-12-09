@@ -1,0 +1,29 @@
+name: Negresco Reader freshness laboratory
+on:
+  push:
+    branches: [lab/a04-reader-freshness]
+    paths:
+      - 'react-prototype/scripts/negresco-core/reader-bridge*'
+      - 'react-prototype/scripts/negresco-reader/**'
+      - '.github/workflows/negresco-reader-freshness-lab.yml'
+permissions:
+  contents: read
+jobs:
+  reader-freshness:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reader bridge and freshness contracts
+        run: node --test react-prototype/scripts/negresco-core/reader-bridge.test.mjs
+      - name: Underlying Reader regression
+        run: node --test react-prototype/scripts/negresco-reader/dependency-graph.test.mjs react-prototype/scripts/negresco-reader/evidence-fusion.test.mjs

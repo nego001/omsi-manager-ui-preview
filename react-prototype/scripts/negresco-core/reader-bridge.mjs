@@ -105,6 +105,40 @@ export function createFixtureReaderBridge(options){
   if(q.sector==='library')return Object.freeze({...common,summary:report.fusion.summary});
   return Object.freeze(common);
  }
+ // Compare only two reports issued by this live bridge. Never use old
+ // evidence as a substitute for reparsing changed bytes.
+ function compare(previous,current){
+  if(!verify(previous)||!verify(current))fail();
+  const a=previous.fusion,b=current.fusion;
+  const old=new Map(a.sources.map(x=>[x.path,x])),fresh=new Map(b.sources.map(x=>[x.path,x]));
+  const sources=[];
+  for(const path of [...new Set([...old.keys(),...fresh.keys()])].sort()){
+   const before=old.get(path)??null,after=fresh.get(path)??null;
+   const state=!before?'added':!after?'removed':
+    before.sha256!==after.sha256||before.cfgKind!==after.cfgKind?'changed':'unchanged';
+   if(state!=='unchanged')sources.push(Object.freeze({path,state,before,after}));
+  }
+  const oldFindings=new Map(a.findings.map(f=>[f.id,f])),newFindings=new Map(b.findings.map(f=>[f.id,f]));
+  const findings=[];
+  for(const id of [...new Set([...oldFindings.keys(),...newFindings.keys()])].sort()){
+   const before=oldFindings.get(id)??null,after=newFindings.get(id)??null;
+   const state=!before?'added':!after?'no-longer-observed':hash(before)!==hash(after)?'changed':'unchanged';
+   if(state!=='unchanged')findings.push(Object.freeze({id,state,
+    beforeDigest:before?hash(before):null,afterDigest:after?hash(after):null}));
+  }
+  const graphChanged=a.graphDigest!==b.graphDigest,evidenceChanged=a.evidenceDigest!==b.evidenceDigest;
+  const body={schemaVersion:1,scope:o.scope,previousBridgeDigest:previous.bridgeDigest,currentBridgeDigest:current.bridgeDigest,
+   previousSnapshotId:previous.snapshot.snapshotId,currentSnapshotId:current.snapshot.snapshotId,
+   graphChanged,evidenceChanged,rootsChanged:hash(a.roots)!==hash(b.roots),
+   sources:Object.freeze(sources),findings:Object.freeze(findings),
+   previousEvidenceCurrent:!graphChanged&&!evidenceChanged&&previous.bridgeDigest===current.bridgeDigest,
+   comparisonOfReparsedFixtureBytes:true,incrementalAnalysisPerformed:false,
+   fullAnalysisComplete:false,gameCompatibilityVerified:false,sourceAuthenticityVerified:false,
+   operationsEnabled:false,productionIntegrated:false};
+  const result=Object.freeze({...body,comparisonDigest:hash(body)});
+  if(Buffer.byteLength(JSON.stringify(result),'utf8')>4*1024*1024)fail();
+  return result;
+ }
  function dispose(){if(active)fail();if(closed)return false;closed=true;return true;}
- return Object.freeze({analyze,cancel,status,verify,project,dispose});
+ return Object.freeze({analyze,cancel,status,verify,project,compare,dispose});
 }
