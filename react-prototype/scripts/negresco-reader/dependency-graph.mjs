@@ -9,6 +9,7 @@ import {inspectFixtureO3d} from './o3d.mjs';
 import {inspectFixtureTexture} from './texture.mjs';
 import {inspectFixtureAudio} from './audio.mjs';
 import {createHash} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
 const fail=()=>{throw Error('READER_FIXTURE_DEPENDENCY_REFUSED');};
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 function record(o,keys){
@@ -45,8 +46,8 @@ function cycles(paths,edges){
 }
 export function inspectFixtureDependencyGraph(input){try{return inspect(input);}catch{fail();}}
 export function inspectFixtureDependencyGraphWithPolicy(input){try{return inspect(input,true);}catch{fail();}}
-// Private per-session memoization. Only successful SII/SUI parser outputs
-// reduced to the source identity and local references; never cache graph edges.
+// Private per-session memoization of successful local parser projections.
+// No opaque nodes, bank signature candidates, resolved edges or fused reports.
 const MEMO_ENTRIES=64,MEMO_BYTES=2*1024*1024;
 export function createFixtureIncrementalGraphSession(){
  let entries=new Map(),closed=false;
@@ -107,28 +108,44 @@ function inspect(input,withPolicy=false,memo=null){
   if(audio.has(format))return inspectFixtureAudio({...base,limits:{maxBytes:l.maxBytes,maxChunks:4096,maxChannels:8,maxSampleRate:384000,maxSamples:2**32}});
   return null;
  }
+ function localProjection(path){
+  const format=ext(path),r=parse(path);
+  if(r.source?.path!==path||r.source.contentDigest!==sourceByPath.get(path).contentDigest)fail();
+  const detail=textures.has(format)?{width:r.width,height:r.height,compression:r.compression,mipmapCount:r.mipmapCount}:
+   audio.has(format)?{codec:r.codec,channels:r.channels,sampleRate:r.sampleRate,durationSeconds:r.durationSeconds,durationBasis:r.durationBasis}:
+   format==='pmd'?{pieceCount:r.counts.pieces,partCount:r.counts.parts,materialCount:r.counts.materials,lookCount:r.counts.looks}:
+   format==='pmg'?{vertexCount:r.vertexCount,triangleCount:r.triangleCount,bounds:r.bounds,pieceCount:r.counts.pieces,partCount:r.counts.parts,
+    maxMaterialIndex:r.pieces.reduce((max,p)=>Math.max(max,p.materialIndex),-1)}:
+   ['o3d','pmc'].includes(format)?{vertexCount:r.vertexCount,triangleCount:r.triangleCount,bounds:r.bounds}:
+   format==='tobj'?{sampler:r.sampler}:format==='mat'?{effect:r.effect}:
+   format==='bank'?{signature:r.bankSignature}:null;
+  const refs=format==='o3d'?r.materials.filter(m=>m.textureCandidate!==null).map(m=>({path:m.textureCandidate,role:'o3d-texture-candidate',position:m.index,namespace:'unresolved-texture-search'})):r.references??[];
+  return {source:{path:r.source.path,contentDigest:r.source.contentDigest},detail,refs};
+ }
  for(let k=0;k<queue.length;k++){
   const path=queue[k],format=ext(path),cfgKind=files.get(path).cfgKind;
   if(!known.has(format)){nodes.set(path,Object.freeze({path,format,cfgKind,status:'indexed-only'}));continue;}
   let r;
   try{
-   const eligible=memo&&['sii','sui'].includes(format);
+   const eligible=memo&&format!=='bank';
    // Key includes every input that can change local parsing and all graph
    // limits conservatively. Current source index is rebuilt and checked.
-   const key=eligible?JSON.stringify(['scs-local-v1',path,sourceByPath.get(path).contentDigest,cfgKind,x.encoding,l]):null;
+   const key=eligible?JSON.stringify(['cross-format-local-v2',format,path,sourceByPath.get(path).contentDigest,cfgKind,x.encoding,l]):null;
    const hit=key?memo.entries.get(key):null;
    if(hit){
     memo.entries.delete(key);memo.entries.set(key,hit);
     r=JSON.parse(hit.payload);memo.metrics.reusedParses++;
    }else{
     if(memo)memo.metrics.parserCalls++;
-    r=parse(path);
+    r=localProjection(path);
     if(eligible){
      if(r.source?.path!==path||r.source.contentDigest!==sourceByPath.get(path).contentDigest)fail();
-     memo.metrics.cacheableParses++;
-     const payload=JSON.stringify({source:{path:r.source.path,contentDigest:r.source.contentDigest},references:r.references});
+     const payload=JSON.stringify(r);
      const bytes=Buffer.byteLength(payload)+Buffer.byteLength(key);
-     if(bytes<=MEMO_BYTES){
+     // Refuse memoization if serialization would change any projected value
+     // (undefined, negative zero, non-finite number, or non-plain object).
+     if(bytes<=MEMO_BYTES&&isDeepStrictEqual(JSON.parse(payload),r)){
+      memo.metrics.cacheableParses++;
       let total=[...memo.entries.values()].reduce((n,v)=>n+v.bytes,0);
       while(memo.entries.size>=MEMO_ENTRIES||total+bytes>MEMO_BYTES){
        const oldest=memo.entries.keys().next().value;
@@ -143,16 +160,8 @@ function inspect(input,withPolicy=false,memo=null){
    nodes.set(path,Object.freeze({path,format,cfgKind,status:'invalid-or-unsupported'}));issue('UNREADABLE_SUBSET',{path});continue;
   }
   if(r.source?.path!==path||r.source.contentDigest!==sourceByPath.get(path).contentDigest)fail();
-  const detail=textures.has(format)?{width:r.width,height:r.height,compression:r.compression,mipmapCount:r.mipmapCount}:
-   audio.has(format)?{codec:r.codec,channels:r.channels,sampleRate:r.sampleRate,durationSeconds:r.durationSeconds,durationBasis:r.durationBasis}:
-   format==='pmd'?{pieceCount:r.counts.pieces,partCount:r.counts.parts,materialCount:r.counts.materials,lookCount:r.counts.looks}:
-   format==='pmg'?{vertexCount:r.vertexCount,triangleCount:r.triangleCount,bounds:r.bounds,pieceCount:r.counts.pieces,partCount:r.counts.parts,
-    maxMaterialIndex:r.pieces.reduce((max,p)=>Math.max(max,p.materialIndex),-1)}:
-   ['o3d','pmc'].includes(format)?{vertexCount:r.vertexCount,triangleCount:r.triangleCount,bounds:r.bounds}:
-   format==='tobj'?{sampler:r.sampler}:format==='mat'?{effect:r.effect}:
-   format==='bank'?{signature:r.bankSignature}:null;
+  const {detail,refs}=r;
   nodes.set(path,Object.freeze({path,format,cfgKind,status:format==='bank'?'signature-candidate':'parsed-subset',detail:detail?Object.freeze(detail):null}));
-  const refs=format==='o3d'?r.materials.filter(m=>m.textureCandidate!==null).map(m=>({path:m.textureCandidate,role:'o3d-texture-candidate',position:m.index,namespace:'unresolved-texture-search'})):r.references??[];
   for(const ref of refs){
    if(edges.length>=l.maxReferences)fail();
    const parent=path.slice(0,path.lastIndexOf('/')+1);
